@@ -4,7 +4,7 @@
   "execution": "data",
   "id": "qq-theme",
   "name": "QQ-Theme",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A QQ-inspired Orca theme with flat chat surfaces, blue message accents, and dense contact-list contrast.",
   "author": { "name": "Arukasaeled" },
   "repository": "https://github.com/Arukasaeled/QQ-Theme",
@@ -15,8 +15,8 @@
     "alt": "Latest QQ-inspired dark Orca layout with a contact list, conversation pane, and task rail"
   },
   "screenshots": [
-    { "path": "images/qq-theme-dark-latest.png", "alt": "Latest QQ-inspired dark theme preview with sanitized sample content" },
-    { "path": "images/qq-theme-light-latest.png", "alt": "Latest QQ-inspired light theme preview with sanitized sample content" }
+    { "path": "images/qq-theme-dark-latest.png", "alt": "QQ-inspired dark theme with account profile, three-column chat, and composer" },
+    { "path": "images/qq-theme-light-latest.png", "alt": "QQ-inspired light theme with account profile, three-column chat, and composer" }
   ],
   "contributes": {
     "themes": [
@@ -25,3 +25,4 @@
     ]
   }
 }
+
