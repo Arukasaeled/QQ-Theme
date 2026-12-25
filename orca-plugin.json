@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "data",
+  "id": "qq-theme",
+  "name": "QQ-Theme",
+  "version": "1.0.0",
+  "description": "A QQ-inspired Orca theme with flat chat surfaces, blue message accents, and dense contact-list contrast.",
+  "author": { "name": "Arukasaeled" },
+  "repository": "https://github.com/Arukasaeled/QQ-Theme",
+  "license": "MIT",
+  "engines": { "orca": ">=1.4.246" },
+  "cover": {
+    "path": "images/reference.png",
+    "alt": "QQ-inspired dark group chat layout with a contact list, conversation pane, and member rail"
+  },
+  "screenshots": [
+    { "path": "images/reference.png", "alt": "QQ-inspired dark group chat layout" }
+  ],
+  "contributes": {
+    "themes": [
+      { "id": "qq-dark", "title": "QQ Dark", "path": "themes/qq-dark.json" },
+      { "id": "qq-light", "title": "QQ Light", "path": "themes/qq-light.json" }
+    ]
+  }
+}
