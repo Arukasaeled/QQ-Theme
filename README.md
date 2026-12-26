@@ -1,54 +1,44 @@
 # QQ-Theme
 
-让 Orca 拥有更熟悉的 QQ 式聊天布局。主题采用紧凑会话列表、明确的消息层级和蓝色强调色，并提供深色与浅色两种外观。
+**市场版提供 QQ Dark 和 QQ Light 两套配色，保留 Orca 原有的窗口布局。** 安装后，账户仍在原来的位置，输入框高度、侧栏内容和模型选择也由 Orca 控制。
 
-## 最新界面
+## 安装后在哪看变化
 
-下面两张图由当前原型重新生成。画面中的联系人、项目和消息是为展示布局编写的虚构内容，三栏都保留了完整信息，没有用大面积遮挡处理。
+在插件市场安装 QQ-Theme，打开「设置 → 外观」，确认深色主题选中了 QQ Dark，浅色主题选中了 QQ Light。跟随系统时，Orca 会根据系统外观切换这两套配色。
 
-### 深色主题
+| 观察位置 | QQ Dark | QQ Light |
+| --- | --- | --- |
+| 工作区侧栏 | 深蓝底，选中行带亮蓝边 | 浅蓝底，选中行带蓝边 |
+| 原生聊天中自己发出的消息 | 深蓝气泡，浅色文字 | 浅蓝气泡，深色文字 |
+| 主按钮 | 蓝底白字 | 蓝底白字 |
 
-![QQ-Theme 深色主题最新版截图](images/qq-theme-dark-latest.png)
+如果显示 **In use**，说明主题已被选中。先查看插件版本。1.0.2 的部分蓝色会被 Orca 的对比度检查过滤，1.0.3 已调整主按钮、气泡和文本选区的配色。
 
-### 浅色主题
+如果只有聊天区或者左侧栏的颜色没变，检查这些区域是否单独设置了跟随终端配色。终端本身使用独立的颜色方案。
 
-![QQ-Theme 浅色主题最新版截图](images/qq-theme-light-latest.png)
+## QQ 布局设计稿（仅供预览）
 
+以下是独立 HTML 原型的截图。顶栏头像、昵称、签名、三栏会话和加高的输入区均为布局设计，**安装市场主题不会出现这些控件**。图中的对话和任务为虚构内容，Opus 5.6 是演示文字，插件不会切换模型。
 
-## 功能
+<details>
+<summary>查看深色与浅色布局原型</summary>
 
-- QQ Dark 深色主题与 QQ Light 浅色主题
-- 顶栏账户入口，展示头像、昵称和 motto
-- 自定义头像并按 Orca Profile 保存
-- 编辑个人 motto 并按 Orca Profile 保存
-- 恢复默认头像
-- 紧凑会话列表、蓝色消息强调色、未读提示和任务状态
-- 聊天输入区提供附件、提及、代码引用、模型选择和发送操作
+### 深色布局原型
 
-## 使用
+![深色布局原型，展示顶栏资料和三栏对话](images/qq-theme-dark-latest.png)
 
-1. 在 Orca 插件目录安装 QQ-Theme。
-2. 打开设置中的外观页面。
-3. 选择 QQ Dark 或 QQ Light。
-4. 使用顶栏账户入口更换头像或编辑 motto。
+### 浅色布局原型
 
-选择头像后，扩展会将图片居中裁成正方形，再缩放为 256 × 256 PNG 并保存在当前 Orca Profile 的本地存储中。支持 PNG、JPEG、WebP、GIF 和 BMP，文件上限为 10 MB，单边尺寸上限为 8192 像素。恢复默认头像会清除保存的头像数据。图片不会上传到云账户。
+![浅色布局原型，展示顶栏资料和三栏对话](images/qq-theme-light-latest.png)
 
-## 组成与兼容范围
+</details>
 
-公共插件通过 Orca 支持的主题 API 提供两套主题文件：
+## 本地检查
 
-- themes/qq-dark.json
-- themes/qq-light.json
+在仓库根目录运行以下命令。
 
-顶栏账户、头像上传和 motto 编辑由配套的 Orca 主窗口扩展实现。它们不属于公开主题 API，也不会随本市场主题包自动安装。需要使用已集成该扩展的 Orca 构建版本。头像和 motto 按 Orca Profile 保存，同一 Profile 切换云登录身份不会创建另一份资料。
-
-## 本地校验
-
-orca plugin validate <plugin-directory> --json
-orca plugin check <plugin-directory> --json
-
-截图中的命令和对话仅用于视觉展示，不会执行。
+    orca plugin validate . --json
+    orca plugin check . --json
 
 ## License
 
