@@ -14,11 +14,6 @@
 
 ![QQ-Theme 浅色主题最新版截图](images/qq-theme-light-latest.png)
 
-## 账户资料
-
-配套 Orca 主窗口扩展会在顶栏 Orca 标识旁显示账户头像、昵称和个人 motto，并提供更换头像与编辑 motto 的入口。README 中的头像是用户提供图片的圆形裁切版本。
-
-![QQ-Theme 自定义账户头像示例](images/profile-avatar.png)
 
 ## 功能
 
