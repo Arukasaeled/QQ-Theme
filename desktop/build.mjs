@@ -1,0 +1,78 @@
+// Run against a dedicated checkout of the tag matching the installed Windows app.
+import { execFileSync, spawnSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { resolve, join } from 'node:path'
+
+const here = import.meta.dirname
+const paths = process.argv.slice(2).filter((arg) => arg !== '--renderer-only')
+const source = resolve(paths[0] || join(here, '../../orca-323'))
+const dest = resolve(paths[1] || join(here, '../../QQ-Theme-Desktop'))
+const installed = join(process.env.LOCALAPPDATA, 'Programs/orca/resources')
+const version = '1.4.323'
+const commit = 'd0ea8932dcc60124d16507afa9c7b3b31a541d27'
+const json = (path) => JSON.parse(readFileSync(path, 'utf8'))
+const run = (cmd, args) => execFileSync(cmd, args, { cwd: source, stdio: 'inherit', windowsHide: true })
+const release = json(join(installed, 'app.asar.unpacked/out/package.json'))
+const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: source, encoding: 'utf8' }).trim()
+if (release.commit !== commit || release.version !== version || head !== commit ||
+    json(join(source, 'package.json')).version !== version) {
+  throw new Error('Checkout and installed Orca must both match v' + version)
+}
+
+const patches = join(here, 'patches')
+const runtime = join(dest, 'runtime')
+const electron = join(source, 'node_modules/electron')
+if (!existsSync(join(runtime, 'electron.exe'))) {
+  if (!existsSync(join(electron, 'dist/electron.exe'))) {
+    throw new Error('A local Windows Electron runtime is required in ' + runtime)
+  }
+  cpSync(join(electron, 'dist'), runtime, { recursive: true })
+}
+const runtimeVersion = readFileSync(join(runtime, 'version'), 'utf8').trim()
+const pinned = json(join(electron, 'package.json')).version
+if (runtimeVersion.split('.')[0] !== pinned.split('.')[0]) {
+  throw new Error('Use the Electron major version pinned by Orca')
+}
+if (runtimeVersion !== pinned) console.warn('Using local Electron ' + runtimeVersion + ', Orca pins ' + pinned)
+if (existsSync(patches)) {
+  for (const file of readdirSync(patches).filter((name) => name.endsWith('.patch')).sort()) {
+    const path = join(patches, file)
+    const applied = spawnSync('git', ['apply', '--reverse', '--check', path], { cwd: source, windowsHide: true })
+    if (applied.status !== 0) run('git', ['apply', path])
+  }
+}
+const overlay = join(here, 'src')
+if (existsSync(overlay)) cpSync(overlay, join(source, 'src/renderer/src'), { recursive: true })
+
+// Build one target at a time so local builds can run alongside a working desktop.
+const node = (script, ...args) => run(process.execPath, ['config/scripts/' + script + '.mjs', ...args])
+process.env.RAYON_NUM_THREADS ??= '2'
+process.env.ROLLDOWN_WORKER_THREADS ??= '2'
+process.env.GOMAXPROCS ??= '2'
+node('workspace-package-build/build-workspace-packages')
+const uiOnly = process.argv.includes('--renderer-only')
+if (!uiOnly) {
+  node('cli-build/build-cli')
+  node('cli-build/verify-cli-bin', '--fix-executable', '--fix-package-json')
+} else {
+  const built = json(join(source, 'out/package.json'))
+  if (built.commit !== commit || built.version !== version) throw new Error('Build the matching desktop first')
+  node('cli-build/verify-cli-bin')
+}
+for (const target of uiOnly ? ['renderer'] : ['main', 'preload', 'renderer']) {
+  node('development/launch/run-electron-vite-targets-in-parallel', '--targets=' + target, '--logLevel', 'warn')
+}
+node('development/web-client/project-renderer-web-client', '--manifest-only')
+
+const app = join(dest, 'qq')
+mkdirSync(app, { recursive: true })
+for (const file of ['resources', 'LICENSE', 'out/main', 'out/preload', 'out/renderer', 'out/cli', 'out/shared', 'out/package.json']) {
+  cpSync(join(source, file), join(app, file), { recursive: true })
+}
+// Reuse just the matching Windows application modules, including its native terminal bindings.
+cpSync(join(installed, 'node_modules'), join(app, 'node_modules'), { recursive: true })
+writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'orca', version, private: true, main: 'index.cjs' }))
+cpSync(join(here, 'index.cjs'), join(app, 'index.cjs'))
+const launcher = 'Orca (QQ UI).cmd'
+cpSync(join(here, launcher), join(dest, launcher))
+console.log('Orca ' + version + ' / Electron ' + runtimeVersion + ' · ' + join(dest, launcher))
