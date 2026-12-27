@@ -58,7 +58,7 @@ export function NativeChatComposerResizeHandle({
   // Retained panes can switch workspace or profile without remounting the editor.
   useLayoutEffect(() => {
     const handle = handleRef.current
-    if (!inWorkspace || !handle?.closest('[data-qq-workspace] [data-native-chat-root]')) {
+    if (!inWorkspace || !handle?.closest('[data-qq-chat] [data-native-chat-root]')) {
       return
     }
     const card = handle.parentElement

@@ -1,5 +1,5 @@
 /* The terminal colour scheme supplies its own paired canvas and foreground. */
-[data-qq-workspace] .native-chat-appearance[data-native-chat-root] {
+[data-qq-chat] .native-chat-appearance[data-native-chat-root] {
   --qq-chat-accent: var(--qq-send-bg);
   --qq-chat-on-accent: var(--qq-on-accent, white);
   --qq-chat-rule: var(--border);

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { createContext, useContext } from 'react'
 import { Pin } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
@@ -8,12 +8,12 @@ import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session
 import { projectedStructuredChatTabSavedName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import { useLiveTabLabel } from '@/store/keyed-subscriptions/use-keyed-store-hooks'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { useAppStoreEntry, useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import type { Bot } from '../../../shared/bot-types'
 import { isBotHomeTab } from '../../../shared/bots/bot-home-tab'
 import { useAppearance, useQQProfileId } from './appearance'
-import { useConversationDisplays } from './conversation-displays'
+import { type Display, useConversationDisplays } from './conversation-displays'
 import { agentIdentity } from './conversation-model'
 
 function useSessionDisplay(
@@ -70,33 +70,30 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
   )
 }
 
-// Only the active pane owns the avatar. Message rows retain their existing memo and scroll state.
-export function usePaneAvatar(
-  ref: React.RefObject<HTMLElement | null>,
-  tab: Pick<Tab, 'worktreeId' | 'executionHostId' | 'entityId'>,
-  bot: Bot | null
-) {
-  const display = useSessionDisplay({ ...tab, contentType: 'agent-session' }, bot)
-  const avatar = display?.avatar
-  const name = display?.name
-  useLayoutEffect(() => {
-    const root = ref.current?.closest<HTMLElement>('[data-native-chat-root]')
-    if (!root?.closest('[data-qq-workspace]')) {
-      return
-    }
-    if (avatar) {
-      root.style.setProperty('--qq-peer-avatar', `url("${avatar}")`)
-      root.dataset.qqPeerAvatar = ''
-    }
-    if (name) {
-      root.style.setProperty('--qq-peer-name', JSON.stringify(name))
-      root.dataset.qqPeerName = ''
-    }
-    return () => {
-      root.style.removeProperty('--qq-peer-avatar')
-      delete root.dataset.qqPeerAvatar
-      root.style.removeProperty('--qq-peer-name')
-      delete root.dataset.qqPeerName
-    }
-  }, [avatar, name, ref, tab.entityId])
+// Keep identity with the session, even when the pane header is hidden or portaled.
+const Peer = createContext<Display | undefined>(undefined)
+export const useQQPeer = () => useContext(Peer)
+
+export function QQPeer({
+  worktreeId,
+  tabId,
+  sessionId,
+  children
+}: {
+  worktreeId: string
+  tabId: string
+  sessionId: string
+  children: React.ReactNode
+}) {
+  const executionHostId = useAppStoreEntry(
+    'unifiedTabsByWorktree',
+    worktreeId,
+    (tabs) => tabs?.find((tab) => tab.id === tabId)?.executionHostId
+  )
+  const bot = useBotForChatTab(worktreeId, executionHostId)
+  const display = useSessionDisplay(
+    { worktreeId, executionHostId, contentType: 'agent-session', entityId: sessionId },
+    bot
+  )
+  return <Peer value={display}>{children}</Peer>
 }

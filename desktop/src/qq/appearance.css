@@ -223,7 +223,7 @@
 }
 
 :root[data-qq-user-initial]:not([data-qq-user-avatar])
-  [data-qq-workspace]
+  [data-qq-chat]
   [data-native-chat-root]
   [data-native-chat-message-author='user']
   > [data-native-chat-avatar] {
@@ -239,22 +239,7 @@
   }
 }
 
-[data-qq-workspace]
-  .native-chat-appearance[data-native-chat-root]
-  [data-native-chat-transcript-column] {
-  [data-native-chat-message-author='agent'] > [data-native-chat-avatar] {
-    background-image: var(--qq-peer-avatar, none);
-    background-size: cover;
-  }
-}
-
-[data-qq-peer-avatar] [data-native-chat-message-author='agent'] > [data-native-chat-avatar] > * {
-  display: none;
-}
-[data-qq-peer-name] [data-native-chat-message-author='agent'] > [data-native-chat-sender] {
-  font-size: 0;
-  &::before {
-    content: var(--qq-peer-name);
-    font-size: 12px;
-  }
+[data-qq-popup] [data-shell-top-strip] {
+  background: var(--qq-list);
+  border-bottom: 1px solid var(--qq-line);
 }

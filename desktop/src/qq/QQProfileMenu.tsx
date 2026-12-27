@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppearance, useAppearanceStyles } from './appearance'
 import { cropAvatar } from './qq-avatar'
 
 type QQProfile = { nickname: string; motto: string; avatar: string | null }
@@ -44,12 +45,20 @@ function Avatar({ profile, name }: { profile: QQProfile; name: string }): React.
   )
 }
 
-export function QQProfileMenu(): React.JSX.Element {
+export function QQProfileMenu({ stylesOnly = false }: { stylesOnly?: boolean }) {
+  const { value } = useAppearance()
+  useAppearanceStyles(value)
   const profileId = useAppStoreKey('activeOrcaProfileId') || 'local-default'
-  return <ProfileMenu key={profileId} storageKey={`orca-qq-profile-v1-${profileId}`} />
+  return (
+    <ProfileMenu
+      stylesOnly={stylesOnly}
+      key={profileId}
+      storageKey={`orca-qq-profile-v1-${profileId}`}
+    />
+  )
 }
 
-function ProfileMenu({ storageKey }: { storageKey: string }): React.JSX.Element {
+function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnly: boolean }) {
   const fallbackName = useAppStoreKey(
     'orcaProfileAuthStatus',
     (auth) => auth?.cloud?.displayName?.trim() || '本地用户'
@@ -87,6 +96,7 @@ function ProfileMenu({ storageKey }: { storageKey: string }): React.JSX.Element 
     return () => window.removeEventListener('storage', onStorage)
   }, [storageKey])
 
+  if (stylesOnly) return null
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>

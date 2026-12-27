@@ -28,7 +28,6 @@ import {
   accents,
   defaults,
   useAppearance,
-  useAppearanceStyles,
   type Appearance
 } from './appearance'
 import { QQAppearanceTransfer } from './QQAppearanceTransfer'
@@ -169,7 +168,6 @@ export function QQTitlebarActions() {
   const dark = useDocumentDarkTheme()
   const [open, setOpen] = useState(false)
   const { value, update } = useAppearance()
-  useAppearanceStyles(value)
   return (
     <div className="qq-title-actions titlebar-no-drag">
       <QQWorkspaceActions />

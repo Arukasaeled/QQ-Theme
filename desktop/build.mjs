@@ -47,9 +47,10 @@ if (existsSync(overlay)) cpSync(overlay, join(source, 'src/renderer/src'), { rec
 
 // Build one target at a time so local builds can run alongside a working desktop.
 const node = (script, ...args) => run(process.execPath, ['config/scripts/' + script + '.mjs', ...args])
-process.env.RAYON_NUM_THREADS ??= '2'
-process.env.ROLLDOWN_WORKER_THREADS ??= '2'
-process.env.GOMAXPROCS ??= '2'
+process.env.RAYON_NUM_THREADS ??= '1'
+process.env.ROLLDOWN_WORKER_THREADS ??= '1'
+process.env.GOMAXPROCS ??= '1'
+process.env.GOMEMLIMIT ??= '900MiB'
 node('workspace-package-build/build-workspace-packages')
 const uiOnly = process.argv.includes('--renderer-only')
 if (!uiOnly) {

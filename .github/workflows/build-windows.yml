@@ -11,9 +11,10 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 55
     env:
-      RAYON_NUM_THREADS: '2'
-      ROLLDOWN_WORKER_THREADS: '2'
-      GOMAXPROCS: '2'
+      RAYON_NUM_THREADS: '1'
+      ROLLDOWN_WORKER_THREADS: '1'
+      GOMAXPROCS: '1'
+      GOMEMLIMIT: '900MiB'
     steps:
       - uses: actions/checkout@v6
         with:

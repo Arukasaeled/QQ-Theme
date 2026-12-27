@@ -1,8 +1,13 @@
 diff --git a/src/renderer/src/app-shell/AppWorkspaceShell.tsx b/src/renderer/src/app-shell/AppWorkspaceShell.tsx
-index b6d733a8e..b8e05eeb5 100644
+index b6d733a8e4a638ad759f5e7810058853e7aae596..838699d63525e9a588ca72663f91b3f685636318 100644
 --- a/src/renderer/src/app-shell/AppWorkspaceShell.tsx
 +++ b/src/renderer/src/app-shell/AppWorkspaceShell.tsx
-@@ -134,7 +134,9 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element
+@@ -1,3 +1,4 @@
++import { QQProfileMenu } from '@/qq/QQProfileMenu'
+ import { appStoreActions } from '@/store/actions'
+ import { memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+ import { lazyWithLocalRetry, lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
+@@ -134,7 +135,9 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element
        {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
          <PendingCreationSurface
            creationId={activePendingCreationId}
@@ -13,7 +18,7 @@ index b6d733a8e..b8e05eeb5 100644
          />
        ) : null}
        {layout.showLanding ? <Landing /> : null}
-@@ -174,7 +176,8 @@ export function AppWorkspaceShell(props: {
+@@ -174,7 +177,8 @@ export function AppWorkspaceShell(props: {
        : undefined
    // With a docked rail and collapsed sidebar, keep the top 36px on the frame so traffic lights and left controls
    // never cross the card edge; the rounded card starts cleanly below the header row.
@@ -23,10 +28,11 @@ index b6d733a8e..b8e05eeb5 100644
    // Keep the workspace panel flush against the open right sidebar's 1px seam instead of separating them.
    const connectedToRightSidebar = layout.showRightSidebarControls && layout.rightSidebarOpen
    // Defer fetching RightSidebar until opened, then retain it when closed so plugin panels survive toggles.
-@@ -197,11 +200,18 @@ export function AppWorkspaceShell(props: {
+@@ -197,11 +201,21 @@ export function AppWorkspaceShell(props: {
          'The app is still running. Retry the shell or use the menu to report the crash details.'
        )}
      >
++      {layout.qqChat && !layout.qqChrome && <QQProfileMenu stylesOnly />}
 +      {layout.qqChrome && (
 +        <div className="titlebar qq-titlebar">
 +          {titlebarLeftControls}
@@ -38,11 +44,13 @@ index b6d733a8e..b8e05eeb5 100644
        <div
          className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
          data-shell-card=""
++        data-qq-chat={layout.qqChat ? '' : undefined}
++        data-qq-popup={layout.qqPopup ? '' : undefined}
 +        data-qq-workspace={layout.qqChrome ? '' : undefined}
          data-shell-card-no-status-bar={layout.statusBarShown === false ? '' : undefined}
          data-workspace-window={layout.workspaceWindowMode ? '' : undefined}
          data-bot-window={layout.botWindowMode ? '' : undefined}
-@@ -209,7 +219,7 @@ export function AppWorkspaceShell(props: {
+@@ -209,7 +223,7 @@ export function AppWorkspaceShell(props: {
          {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
          <div className="flex flex-col flex-1 min-w-0 min-h-0">
            {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
@@ -51,7 +59,7 @@ index b6d733a8e..b8e05eeb5 100644
              <div className="titlebar">
                <div
                  className="flex items-center shrink-0 mr-2"
-@@ -249,14 +259,17 @@ export function AppWorkspaceShell(props: {
+@@ -249,14 +263,17 @@ export function AppWorkspaceShell(props: {
                  data-shell-card-page={layout.terminalWorkbenchVisible ? undefined : ''}
                  style={cardLeftTint}
                >
@@ -73,7 +81,7 @@ index b6d733a8e..b8e05eeb5 100644
                        data-window-controls-inset=""
                        className="fixed top-0 right-(--window-controls-width) z-10 flex h-(--app-header-height) items-center pb-px right-sidebar-header-no-drag"
 diff --git a/src/renderer/src/app-shell/chrome/AppShellLeftColumn.tsx b/src/renderer/src/app-shell/chrome/AppShellLeftColumn.tsx
-index 8fc34e45d..1efc54eec 100644
+index 8fc34e45db2eb1bfb9407cf80f965378e6e2ef9c..1efc54eecec07f8d9a47ecd760c0775420326196 100644
 --- a/src/renderer/src/app-shell/chrome/AppShellLeftColumn.tsx
 +++ b/src/renderer/src/app-shell/chrome/AppShellLeftColumn.tsx
 @@ -7,6 +7,7 @@ type LeftColumnLayout = Pick<
@@ -106,7 +114,7 @@ index 8fc34e45d..1efc54eec 100644
                        ? ' w-0 overflow-hidden'
                        : ' w-0'
 diff --git a/src/renderer/src/app-shell/chrome/TitleBarOverlaySync.tsx b/src/renderer/src/app-shell/chrome/TitleBarOverlaySync.tsx
-index feeb55690..5b00ff6ec 100644
+index feeb556909e9f9f9ceb45b8631271b5f7fa0e5e1..5b00ff6ecf3f81bb47bd1a1de3c55ae33bdd1b55 100644
 --- a/src/renderer/src/app-shell/chrome/TitleBarOverlaySync.tsx
 +++ b/src/renderer/src/app-shell/chrome/TitleBarOverlaySync.tsx
 @@ -64,17 +64,19 @@ export function TitleBarOverlaySync({
@@ -150,7 +158,7 @@ index feeb55690..5b00ff6ec 100644
    useEffect(() => {
      // Re-sync when root theme, plugin palette, terminal pane surface, or window backdrop attributes change.
 diff --git a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
-index 4ec00c7d5..68195dd2c 100644
+index 4ec00c7d5a9d5d30f76e0de9dd0799c1193c1986..68195dd2c84504ac31fe7868d26eb16648250bfa 100644
 --- a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
 +++ b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
 @@ -1,6 +1,7 @@
@@ -193,7 +201,7 @@ index 4ec00c7d5..68195dd2c 100644
              <TooltipTrigger asChild>
                <button
 diff --git a/src/renderer/src/app-shell/chrome/TitlebarMainStrip.tsx b/src/renderer/src/app-shell/chrome/TitlebarMainStrip.tsx
-index f5a1bdfaa..356491d7f 100644
+index f5a1bdfaa63d0b5ef8b1ed0e59b1cf233713671f..356491d7f86e772751eb8c4e530ead07e74e5f86 100644
 --- a/src/renderer/src/app-shell/chrome/TitlebarMainStrip.tsx
 +++ b/src/renderer/src/app-shell/chrome/TitlebarMainStrip.tsx
 @@ -1,3 +1,4 @@
@@ -219,13 +227,14 @@ index f5a1bdfaa..356491d7f 100644
        {layout.showRightSidebarControls && !layout.rightSidebarOpen ? <RightSidebarToggle /> : null}
        {/* Reserve the custom window-controls overlay’s width. */}
 diff --git a/src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts b/src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts
-index d4bca56b9..595c36bfc 100644
+index d4bca56b9b8d240dc8751ce72547a7019a7eb488..94b61f3aef597bb4789348f42243e2738778ea73 100644
 --- a/src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts
 +++ b/src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts
-@@ -6,8 +6,10 @@ import { canShowRightSidebarForView } from '@/store/slices/right-sidebar/right-s
+@@ -6,8 +6,11 @@ import { canShowRightSidebarForView } from '@/store/slices/right-sidebar/right-s
  import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
  import { resolveLeftTitlebarChromeLayout } from '@/app-shell/chrome/titlebar-left-chrome'
  import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
++import { isTabWindow } from '@/lib/workspace/ownership/window-ownership-identity'
 +import { isWebClientLocation } from '../platform/web-client-location'
  import {
    isBotWindow,
@@ -233,15 +242,32 @@ index d4bca56b9..595c36bfc 100644
    isSecondarySidebarWindow,
    isSingleWorkspaceWindow,
    useWindowSupportsStatusBar
-@@ -36,6 +38,7 @@ export function useAppChromeLayout() {
+@@ -36,11 +39,14 @@ export function useAppChromeLayout() {
    const secondarySidebarMode = isSecondarySidebarWindow()
    const supportsStatusBar = useWindowSupportsStatusBar()
    const activeView = useAppStoreKey('activeView')
-+  const qqChrome = activeView === 'terminal' && isMainWindow() && !isWebClientLocation()
++  const qqChat = activeView === 'terminal' && !isWebClientLocation()
++  const qqChrome = qqChat && isMainWindow()
++  const qqPopup = qqChat && isTabWindow()
    const savedSidebarOpen = useAppStoreKey('sidebarOpen')
    const sidebarWidth = useAppStoreKey('sidebarWidth')
    // With the rail on, a rail page fills the width: the list collapses for layout only and the saved state is kept.
-@@ -144,7 +147,7 @@ export function useAppChromeLayout() {
+   const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
+-  const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage
++  const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage && !qqPopup
+   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+   const rightSidebarTab = useAppStoreKey('rightSidebarTab')
+   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
+@@ -119,7 +125,7 @@ export function useAppChromeLayout() {
+   const workspaceChromeActive =
+     activeView === 'terminal' && hasActiveWorktree && !creationLayoutActive
+   // Activity/Space own full pages and hide the workspace sidebar; popped-out windows show a scoped sidebar.
+-  const showSidebar = showsWorkspaceSidebarForView(activeView)
++  const showSidebar = !qqPopup && showsWorkspaceSidebarForView(activeView)
+   // Tasks/Landing keep sidebar-width chrome when open; creation suppresses stacked chrome.
+   const stackedSidebarOpen =
+     !workspaceChromeActive && !creationLayoutActive && showSidebar && sidebarOpen
+@@ -144,7 +150,7 @@ export function useAppChromeLayout() {
    const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
    useLayoutEffect(() => {
      const controls = titlebarLeftControlsRef.current
@@ -250,7 +276,7 @@ index d4bca56b9..595c36bfc 100644
        return
      }
  
-@@ -157,6 +160,7 @@ export function useAppChromeLayout() {
+@@ -157,6 +163,7 @@ export function useAppChromeLayout() {
      observer.observe(controls)
      return () => observer.disconnect()
    }, [
@@ -258,26 +284,30 @@ index d4bca56b9..595c36bfc 100644
      isFullScreen,
      showTitlebarAppNameSetting,
      showSidebar,
-@@ -183,7 +187,8 @@ export function useAppChromeLayout() {
+@@ -183,7 +190,10 @@ export function useAppChromeLayout() {
        appRailWidth,
        botWindowMode,
        // Tab strips start right of the rail, so they only reserve the header's overhang past it.
 -      collapsedSidebarHeaderWidth: effectiveCollapsedSidebarHeaderWidth,
 +      collapsedSidebarHeaderWidth: qqChrome ? 0 : effectiveCollapsedSidebarHeaderWidth,
 +      qqChrome,
++      qqChat,
++      qqPopup,
        creationLayoutActive,
        // Until the session restore picks the active workspace, "none" only means "not yet": no empty-state flash.
        showLanding:
-@@ -233,6 +238,7 @@ export function useAppChromeLayout() {
+@@ -233,6 +243,9 @@ export function useAppChromeLayout() {
        leftSidebarStyle,
        leftTitlebarChromeLayout,
        listHiddenByRailPage,
 +      qqChrome,
++      qqChat,
++      qqPopup,
        rightSidebarExplorerView,
        rightSidebarOpen,
        rightSidebarTab,
 diff --git a/src/renderer/src/assets/main.css b/src/renderer/src/assets/main.css
-index 9107ff899..ab73bd0f7 100644
+index 9107ff899b688994d9ffab1dc5053143fce1f74d..ab73bd0f7e893ae94dd1b79d1cababecb35f2339 100644
 --- a/src/renderer/src/assets/main.css
 +++ b/src/renderer/src/assets/main.css
 @@ -5,6 +5,7 @@
@@ -289,7 +319,7 @@ index 9107ff899..ab73bd0f7 100644
  @font-face {
    font-family: 'Geist';
 diff --git a/src/renderer/src/components/app-rail/AppRail.tsx b/src/renderer/src/components/app-rail/AppRail.tsx
-index e5b75c96f..171b0ff84 100644
+index e5b75c96fd0f45387c577ad5a24560f46df9f280..171b0ff841a41bb3c9342d9ff30e8898ca18d3e7 100644
 --- a/src/renderer/src/components/app-rail/AppRail.tsx
 +++ b/src/renderer/src/components/app-rail/AppRail.tsx
 @@ -5,7 +5,7 @@ import {
@@ -311,7 +341,7 @@ index e5b75c96f..171b0ff84 100644
                    strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
                    aria-hidden
 diff --git a/src/renderer/src/components/tab-bar/strip/tab-bar-surface.tsx b/src/renderer/src/components/tab-bar/strip/tab-bar-surface.tsx
-index 8f1016d5b..3a394f179 100644
+index 8f1016d5bc3e63a06ab540f32375ef68f9a60266..3a394f17966389d6e1f0bb677beb158317cdb321 100644
 --- a/src/renderer/src/components/tab-bar/strip/tab-bar-surface.tsx
 +++ b/src/renderer/src/components/tab-bar/strip/tab-bar-surface.tsx
 @@ -1,5 +1,6 @@

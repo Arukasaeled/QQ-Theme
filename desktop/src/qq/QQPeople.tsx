@@ -1,28 +1,20 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Bot as BotIcon, ChevronRight, Plus, Search, Settings2, UsersRound } from 'lucide-react'
+import { Bot as BotIcon, ChevronRight, Search, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { openBotFromSidebar } from '@/components/bots/BotRow'
-import { botErrorText } from '@/components/bots/bot-presentation'
-import { LazyBotGroupMembersDialog } from '@/components/bots/create/lazy-bot-dialogs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { readBots, useBots, useBotsEnabled } from '@/lib/bot-catalog'
-import { BotGroupRoomUnavailableError, openBotGroup } from '@/lib/bot-group-catalog'
-import { useBotGroups } from '@/lib/bot-group-list'
 import { botRefKey, isSameBot } from '@/lib/bot-hosts'
 import { readBotListsRead, subscribeToBotLists } from '@/lib/bot-lists-read'
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
-import { routeWorkspaceSelectionToOwner } from '@/lib/workspace/ownership/window-ownership-client'
 import {
   EXECUTION_HOST_LABEL_FIELDS,
   selectExecutionHostDisplayLabel
 } from '@/runtime/hosts/display/execution-host-display-label'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../shared/bot-types'
-import type { BotGroup } from '../../../shared/bots/bot-group'
-import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 
 function needsNativeSidebar(bot: Bot) {
   return bot.firstRun === true || isSharedBotPlaceholder(bot)
@@ -34,8 +26,6 @@ const readHostFields = <T,>(state: T): T => state
 export function QQPeople({ onShowProjects }: { onShowProjects: () => void }) {
   const enabled = useBotsEnabled()
   const [open, setOpen] = useState(false)
-  const [dialog, setDialog] = useState<{ group?: BotGroup } | null>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
   const handingOff = useRef(false)
 
   function closeForNavigation() {
@@ -58,116 +48,69 @@ export function QQPeople({ onShowProjects }: { onShowProjects: () => void }) {
     openBotFromSidebar(current, () => {})
   }
 
-  function openGroup(group: BotGroup) {
-    closeForNavigation()
-    if (routeWorkspaceSelectionToOwner(folderWorkspaceKey(group.folderWorkspaceId), group.hostId)) {
-      return
-    }
-    void openBotGroup(group).catch((error: unknown) => {
-      if (!(error instanceof BotGroupRoomUnavailableError && error.userNotified)) {
-        toast.error(botErrorText(error))
-      }
-    })
-  }
-
-  function showGroupDialog(group?: BotGroup) {
-    // The native dialog captures its opener for focus restoration.
-    trigger.current?.focus()
-    closeForNavigation()
-    setDialog(group ? { group } : {})
-  }
-
   if (!enabled) {
     return null
   }
 
   return (
-    <>
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          if (next) {
-            handingOff.current = false
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          handingOff.current = false
+        }
+        setOpen(next)
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="智能体通讯录"
+          title="智能体通讯录"
+        >
+          <UsersRound aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        aria-label="智能体通讯录"
+        align="end"
+        sideOffset={6}
+        collisionPadding={8}
+        tone="panel"
+        wheelScroll
+        className="w-80 max-w-(--radix-popover-content-available-width)"
+        onCloseAutoFocus={(event) => {
+          if (handingOff.current) {
+            event.preventDefault()
           }
-          setOpen(next)
         }}
       >
-        <PopoverTrigger asChild>
-          <Button
-            ref={trigger}
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="智能体与群协作"
-            title="智能体与群协作"
-          >
-            <UsersRound aria-hidden="true" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent
-          aria-label="智能体与群协作"
-          align="end"
-          sideOffset={6}
-          collisionPadding={8}
-          tone="panel"
-          wheelScroll
-          className="w-80 max-w-(--radix-popover-content-available-width)"
-          onCloseAutoFocus={(event) => {
-            if (handingOff.current) {
-              event.preventDefault()
-            }
-          }}
-        >
-          {open && (
-            <QQPeopleDirectory
-              onOpenBot={openBot}
-              onOpenGroup={openGroup}
-              onShowGroupDialog={showGroupDialog}
-            />
-          )}
-        </PopoverContent>
-      </Popover>
-      {dialog && <LazyBotGroupMembersDialog group={dialog.group} onClose={() => setDialog(null)} />}
-    </>
+        {open && <QQPeopleDirectory onOpenBot={openBot} />}
+      </PopoverContent>
+    </Popover>
   )
 }
 
-function QQPeopleDirectory({
-  onOpenBot,
-  onOpenGroup,
-  onShowGroupDialog
-}: {
-  onOpenBot: (bot: Bot) => void
-  onOpenGroup: (group: BotGroup) => void
-  onShowGroupDialog: (group?: BotGroup) => void
-}) {
+function QQPeopleDirectory({ onOpenBot }: { onOpenBot: (bot: Bot) => void }) {
   const bots = useBots(true, 'roster')
-  const groups = useBotGroups()
   const ready = useSyncExternalStore(subscribeToBotLists, readBotListsRead)
   const hostState = useAppStoreFields(EXECUTION_HOST_LABEL_FIELDS, readHostFields)
   const [query, setQuery] = useState('')
   const match = query.trim().toLocaleLowerCase()
-  const hostLabel = (entry: Bot | BotGroup) =>
-    selectExecutionHostDisplayLabel(hostState, entry.hostId)
-  const matches = (entry: Bot | BotGroup) =>
+  const hostLabel = (entry: Bot) => selectExecutionHostDisplayLabel(hostState, entry.hostId)
+  const matches = (entry: Bot) =>
     !match ||
     [entry.name, hostLabel(entry)].some((part) => part.toLocaleLowerCase().includes(match))
   const visibleBots = bots.filter(matches)
-  const visibleGroups = groups.filter(matches)
   const emptyText = (count: number, label: string) =>
     count && match ? '没有匹配的结果' : ready ? label : '目录尚未加载完成'
   const listClass = 'min-h-0 overflow-y-auto overscroll-contain scrollbar-sleek px-2 pb-2'
 
   return (
-    <Tabs
-      defaultValue="bots"
-      className="max-h-[min(27rem,var(--radix-popover-content-available-height))] gap-0"
-    >
+    <div className="flex flex-col max-h-[min(27rem,var(--radix-popover-content-available-height))]">
       <div className="grid shrink-0 gap-2 border-b border-border/60 p-2">
-        <TabsList aria-label="目录类别" className="w-full" size="segmented">
-          <TabsTrigger value="bots">智能体</TabsTrigger>
-          <TabsTrigger value="groups">群协作</TabsTrigger>
-        </TabsList>
         <div className="relative">
           <Search
             aria-hidden="true"
@@ -177,14 +120,14 @@ function QQPeopleDirectory({
             type="search"
             variant="sidebarSearch"
             inset="leadingIcon"
-            aria-label="按名称或主机搜索智能体和群组"
+            aria-label="按名称或主机搜索智能体"
             placeholder="按名称或主机搜索"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
       </div>
-      <TabsContent value="bots" className={listClass}>
+      <div className={listClass}>
         {visibleBots.length ? (
           <ul className="space-y-0.5 pt-2">
             {visibleBots.map((bot) => (
@@ -207,60 +150,8 @@ function QQPeopleDirectory({
             {emptyText(bots.length, '暂无智能体')}
           </p>
         )}
-      </TabsContent>
-      <TabsContent value="groups" className="flex min-h-0 flex-col data-[state=inactive]:hidden">
-        <div className="flex shrink-0 items-center justify-between gap-2 px-2 py-1.5">
-          <span className="px-2 text-xs text-muted-foreground">
-            {bots.length < 2 ? '创建群组至少需要两个智能体' : '在原生对话框中设置成员'}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={bots.length < 2}
-            onClick={() => onShowGroupDialog()}
-          >
-            <Plus aria-hidden="true" />
-            新建群组
-          </Button>
-        </div>
-        <div className={listClass}>
-          {visibleGroups.length ? (
-            <ul className="space-y-0.5">
-              {visibleGroups.map((group) => (
-                <li key={botRefKey(group)} className="flex items-center gap-1">
-                  <DirectoryRow
-                    icon={UsersRound}
-                    name={group.name}
-                    detail={
-                      hostLabel(group) +
-                      ' · ' +
-                      (group.members.length + (group.remoteMembers?.length ?? 0)) +
-                      ' 位成员'
-                    }
-                    onOpen={() => onOpenGroup(group)}
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={'管理群成员 ' + group.name}
-                    title="管理群成员"
-                    onClick={() => onShowGroupDialog(group)}
-                  >
-                    <Settings2 aria-hidden="true" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p role="status" className="px-2 py-3 text-xs text-muted-foreground">
-              {emptyText(groups.length, '暂无群组')}
-            </p>
-          )}
-        </div>
-      </TabsContent>
-    </Tabs>
+      </div>
+    </div>
   )
 }
 
