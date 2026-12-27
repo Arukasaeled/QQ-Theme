@@ -1,2 +1,2 @@
-patches/*.patch text eol=lf
+patches/*.patch text eol=lf whitespace=-blank-at-eol
 *.cmd text eol=crlf

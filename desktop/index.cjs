@@ -3,8 +3,9 @@ const { existsSync, mkdirSync, readFileSync } = require('node:fs')
 const { join } = require('node:path')
 
 const preview = process.env.ORCA_BACKGROUND_LAUNCH === '1'
+const previewRoot = join(__dirname, '..', 'preview')
 const data = preview
-  ? join(__dirname, '..', 'preview', 'data')
+  ? join(previewRoot, 'profile')
   : join(app.getPath('appData'), 'orca')
 
 function checkProfile() {
@@ -12,7 +13,11 @@ function checkProfile() {
     throw new Error('请从 Orca (QQ UI) 入口启动，勿传入额外的用户目录。')
   }
   if (preview) {
+    const home = join(previewRoot, 'home')
+    mkdirSync(home, { recursive: true })
     mkdirSync(data, { recursive: true })
+    process.env.HOME = process.env.USERPROFILE = home
+    app.setPath('home', home)
     return
   }
   const installed = join(process.env.LOCALAPPDATA, 'Programs', 'orca', 'resources',

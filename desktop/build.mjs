@@ -66,11 +66,15 @@ node('development/web-client/project-renderer-web-client', '--manifest-only')
 
 const app = join(dest, 'qq')
 mkdirSync(app, { recursive: true })
+const previous = join(app, 'out/package.json')
+const sameRelease = existsSync(previous) && json(previous).commit === commit
 for (const file of ['resources', 'LICENSE', 'out/main', 'out/preload', 'out/renderer', 'out/cli', 'out/shared', 'out/package.json']) {
   cpSync(join(source, file), join(app, file), { recursive: true })
 }
-// Reuse just the matching Windows application modules, including its native terminal bindings.
-cpSync(join(installed, 'node_modules'), join(app, 'node_modules'), { recursive: true })
+// A surviving Orca terminal can keep native modules loaded between UI builds.
+cpSync(join(installed, 'node_modules'), join(app, 'node_modules'), {
+  recursive: true, force: !sameRelease
+})
 writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'orca', version, private: true, main: 'index.cjs' }))
 cpSync(join(here, 'index.cjs'), join(app, 'index.cjs'))
 const launcher = 'Orca (QQ UI).cmd'
