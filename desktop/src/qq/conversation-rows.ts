@@ -132,7 +132,7 @@ export function conversationRows(
           : undefined
       const bot =
         findBotForChatTab(bots, workspaceId, tab.executionHostId, hostlessLocal) ?? undefined
-      const identity = agentIdentity(tab.agentSessionAgent ?? entry?.agentType)
+      const identity = agentIdentity(entry?.agentType ?? tab.agentSessionAgent)
       const launch = state.structuredSessionLaunchDirectoryByTabId[tab.id]
       const root =
         (launch?.sessionId === sessionId && launch.launchDirectory) ||
@@ -164,6 +164,7 @@ export function conversationRows(
         tabId: tab.id,
         entityId: sessionId,
         paneKey,
+        chatTab: bot ? undefined : tab,
         agent: identity.agent,
         name: bot?.name ?? identity.name,
         bot,

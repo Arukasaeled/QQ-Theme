@@ -1,3 +1,4 @@
+import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import type { TerminalAgent } from '../../../shared/agent-status/identity/terminal-agent'
 import type { AgentRowState } from '../../../shared/agent-status/presentation/agent-row-decay-state'
 import type { Bot } from '../../../shared/bot-types'
@@ -11,6 +12,7 @@ export type ConversationItem = {
   title: string
   root: string
   agent?: TerminalAgent
+  chatTab?: Tab
   bot?: Bot
   status?: AgentRowState
   preview?: string

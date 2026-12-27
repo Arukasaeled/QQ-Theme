@@ -11,6 +11,8 @@ import {
 import { Folder, MailOpen, Moon, Pencil, Pin, PinOff, Star, UserPen, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
+import { useStructuredChatTabPresentation } from '@/runtime/native-chat/naming/structured-conversation-name'
+import { agentIdentity } from './conversation-model'
 import { QQNumber } from './QQNumber'
 import { needsAttention } from './use-conversation-list'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
@@ -51,7 +53,7 @@ function DraftLabel({ scope }: { scope: string }) {
 }
 
 export const ConversationRow = memo(function ConversationRow({
-  row,
+  row: item,
   display,
   favorite,
   setFavorite,
@@ -64,6 +66,13 @@ export const ConversationRow = memo(function ConversationRow({
   unread?: ConversationUnread
   lock: (key: string) => () => void
 }) {
+  // Orca stages a pick on an empty chat without rewriting the original tab.
+  const { preWork } = useStructuredChatTabPresentation(
+    item.chatTab, item.agent, item.title, Boolean(item.bot), undefined, item.hostId
+  )
+  const row = preWork?.agent && preWork.agent !== item.agent
+    ? { ...item, ...agentIdentity(preWork.agent), title: preWork.label }
+    : item
   const [editing, setEditing] = useState<'rename' | 'display' | null>(null)
   const [menu, setMenu] = useState(false)
   const holding = menu || editing !== null

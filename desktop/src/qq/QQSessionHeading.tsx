@@ -7,6 +7,8 @@ import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-o
 import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { projectedStructuredChatTabSavedName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
+import { useStructuredChatTabPresentation } from '@/runtime/native-chat/naming/structured-conversation-name'
+import { chatPaneKey } from '../../../shared/agent-session/view/chat-pane-address'
 import { useLiveTabLabel } from '@/store/keyed-subscriptions/use-keyed-store-hooks'
 import { useAppStoreEntry, useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
@@ -37,8 +39,13 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
   const display = useSessionDisplay(tab, bot)
   const label = useLiveTabLabel(tab.id, tab.label)
   const names = useStructuredChatTabNames()
-  const agent = agentIdentity(tab.agentSessionAgent)
-  const title = projectedStructuredChatTabSavedName(tab, names) || label || '新会话'
+  const liveAgent = useAppStoreFields(['agentStatusByPaneKey', 'agentStatusEpoch'], (state) => {
+    const entry = state.agentStatusByPaneKey.get(chatPaneKey(tab.entityId))
+    return entry?.worktreeId === tab.worktreeId ? entry.agentType : undefined
+  })
+  const { preWork } = useStructuredChatTabPresentation(tab, liveAgent, label, Boolean(bot), undefined)
+  const agent = agentIdentity(preWork?.agent ?? liveAgent ?? tab.agentSessionAgent)
+  const title = projectedStructuredChatTabSavedName(tab, names) || preWork?.label || label || '新会话'
   const name = display?.name || bot?.name || agent.name
   if (!value.sessions) {
     return null
