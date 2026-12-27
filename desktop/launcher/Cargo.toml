@@ -1,0 +1,18 @@
+[package]
+name = "orca-qq"
+version = "1.0.0-beta.2"
+edition = "2021"
+publish = false
+
+[dependencies]
+serde_json = "1"
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_System_Threading", "Win32_UI_Controls",
+  "Win32_UI_WindowsAndMessaging"
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"

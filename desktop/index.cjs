@@ -1,5 +1,5 @@
 const { app, dialog } = require('electron')
-const { existsSync, mkdirSync, readFileSync, statSync } = require('node:fs')
+const { existsSync, mkdirSync, readFileSync, realpathSync, statSync, symlinkSync } = require('node:fs')
 const { basename, isAbsolute, join } = require('node:path')
 
 // The portable package and developer build use separate entry points and layouts.
@@ -41,6 +41,16 @@ function checkPortable() {
   if (!statSync(join(data, 'orca-profile-index.json'), { throwIfNoEntry: false })?.isFile()) {
     throw new Error('当前 Windows 账户没有已初始化的 Orca Profile。请先打开原版 Orca。')
   }
+
+  // Keep the original app.asar and updater out of Electron's app search path.
+  const resources = realpathSync.native(join(original, 'resources'))
+  for (const name of config.resourceDirs) {
+    const dest = join(process.resourcesPath, name)
+    if (!existsSync(dest)) symlinkSync(join(resources, name), dest, 'junction')
+  }
+  // Workers and the CLI resolve modules relative to the unpacked application.
+  const modules = join(__dirname, 'node_modules')
+  if (!existsSync(modules)) symlinkSync(join(resources, 'node_modules'), modules, 'junction')
 
   // Orca uses the executable path for Windows notifications in unpackaged runs.
   // Keep its own startup, profile lock and identity rules in charge after this point.
@@ -87,10 +97,8 @@ try {
   checkProfile()
 } catch (error) {
   if (preview) throw error
-  dialog.showErrorBox('Orca · QQ 布局', portable
-    ? error.message + '\n\n请退出 QQ 便携版，再运行 Open Original Orca.cmd 打开原版。'
-    : error.message)
-  app.exit(1)
+  if (!portable) dialog.showErrorBox('Orca · QQ 布局', error.message)
+  app.exit(portable ? 10 : 1)
   return
 }
 

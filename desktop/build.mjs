@@ -2,9 +2,10 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
-import { version, commit, installedRoot, launcher } from './portable-config.cjs'
+import { version, commit, installedRoot } from './portable-config.cjs'
 
 const here = import.meta.dirname
+const launcher = 'Orca (QQ UI).cmd'
 const flags = new Set(['--renderer-only', '--preview'])
 const paths = process.argv.slice(2).filter((arg) => !flags.has(arg))
 const preview = process.argv.includes('--preview')

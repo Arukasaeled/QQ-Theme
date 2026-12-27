@@ -11,14 +11,7 @@ const appFiles = [
   'LICENSE', 'resources', 'out/package.json', 'out/main', 'out/preload', 'out/renderer',
   'out/cli', 'out/shared'
 ]
-const runtimeFiles = [
-  config.executable, 'version', 'LICENSE', 'LICENSES.chromium.html', 'locales',
-  'resources/default_app.asar', 'chrome_100_percent.pak', 'chrome_200_percent.pak',
-  'd3dcompiler_47.dll', 'dxcompiler.dll', 'ffmpeg.dll', 'icudtl.dat', 'resources.pak',
-  'snapshot_blob.bin', 'v8_context_snapshot.bin', 'vk_swiftshader_icd.json', 'vk_swiftshader.dll',
-  'vulkan-1.dll'
-]
-const optionalRuntimeFiles = ['dxil.dll', 'electron_wer.dll', 'libEGL.dll', 'libGLESv2.dll']
+const runtimeFiles = [config.executable, 'version', 'LICENSE', 'resources/default_app.asar']
 const agentBrowserLicenses = [
   'LICENSE', 'cli/src/native/a11y/LICENSE-axe-core.txt',
   'cli/src/native/a11y/LICENSE-axe-core-THIRD-PARTY.txt'
@@ -26,10 +19,8 @@ const agentBrowserLicenses = [
 // Match the fixed upstream version's Windows extra resources. Its updater, installer,
 // app.asar and machine-local caches are intentionally outside this list.
 const installedFiles = [
-  'node_modules', 'bin/journal-file-lock.exe', 'bin/orca-agent-hook.exe', 'bin/orca-sidecar.exe',
-  'bin/orca-terminal-host.exe', 'computer-use-windows', 'native-chat-visuals', 'onboarding',
-  'orcad-template', 'plugins', 'relay', 'ripgrep', 'runtime', 'skill-data', 'skills',
-  'agent-browser-win32-x64.exe'
+  ...config.resourceDirs, 'bin/journal-file-lock.exe', 'bin/orca-agent-hook.exe',
+  'bin/orca-sidecar.exe', 'bin/orca-terminal-host.exe', 'agent-browser-win32-x64.exe'
 ]
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'))
 const stat = (file) => lstatSync(file, { throwIfNoEntry: false })
@@ -126,18 +117,25 @@ function packagePortable(args) {
 
   const name = 'Orca-QQ-Theme-' + config.desktopVersion + '-win-x64'
   const stage = join(output, name)
-  const runtime = join(stage, 'runtime')
-  const resources = join(runtime, 'resources')
-  const app = join(resources, config.appDirectory)
+  const target = resolve(process.env.CARGO_TARGET_DIR || join(import.meta.dirname, 'launcher/target'))
+  execFileSync('cargo', ['build', '--manifest-path', join(import.meta.dirname, 'launcher/Cargo.toml'),
+    '--target-dir', target, '--release', '--locked'], {
+    env: { ...process.env, RUSTFLAGS: `${process.env.RUSTFLAGS ?? ''} -C target-feature=+crt-static` },
+    stdio: 'inherit', windowsHide: true
+  })
+  const exe = join(target, 'release/orca-qq.exe')
+  requireWindowsX64(exe)
+  const app = join(stage, config.appDirectory)
   mkdirSync(output)
   mkdirSync(app, { recursive: true })
-  copy(electron, runtime, [...runtimeFiles, ...optionalRuntimeFiles.filter((file) => stat(join(electron, file)))])
-  copy(installed, resources, installedFiles)
+  cpSync(exe, join(stage, config.launcher))
+  cpSync(join(electron, 'resources/default_app.asar'), join(stage, 'default_app.asar'))
+  cpSync(join(electron, 'LICENSE'), join(stage, 'LICENSE-Electron.txt'))
   copy(source, app, appFiles)
+  // Orca checks real paths for its Windows security and registry bindings.
+  copy(installed, join(app, 'out'), ['node_modules/@orca'])
   copy(agentBrowser, join(app, 'resources/licenses/agent-browser'), agentBrowserLicenses)
-  copy(import.meta.dirname, app, ['index.cjs', 'portable-config.cjs'])
-  cpSync(join(import.meta.dirname, 'portable-launch.cmd'), join(stage, config.launcher))
-  cpSync(join(import.meta.dirname, config.recovery), join(stage, config.recovery))
+  copy(import.meta.dirname, app, ['index.cjs', 'portable-config.cjs', 'versions.json'])
   cpSync(join(import.meta.dirname, '../LICENSE'), join(stage, 'LICENSE-QQ-Theme.txt'))
   cpSync(join(import.meta.dirname, '../docs/INSTALL.md'), join(stage, 'INSTALL.md'))
   writeJson(join(app, 'package.json'), {
