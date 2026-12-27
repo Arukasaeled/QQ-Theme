@@ -31,7 +31,7 @@ export function ConversationAvatar({ row, avatar }: { row: Conversation; avatar?
   return (
     <span className="qq-conversation-avatar" aria-hidden>
       {avatar ? (
-        <img src={avatar} alt="" draggable={false} />
+        <img src={avatar} alt="" draggable={false} loading="lazy" decoding="async" />
       ) : row.bot ? (
         <BotAvatar bot={row.bot} className="size-full rounded-full" />
       ) : row.room ? (

@@ -27,6 +27,7 @@ import {
   resolveRootlessTerminalLayoutLeafId
 } from '../../../shared/workspace-layout/terminal-topology/terminal-pane-tree'
 import {
+  activityTime,
   agentIdentity,
   conversationHost,
   ownsTab,
@@ -283,7 +284,7 @@ export function terminalConversations(
         title,
         root: workspace?.path || terminal.startupCwd || provider?.cwd || '',
         updatedAt:
-          entry?.updatedAt ?? sleeping?.updatedAt ?? tab.lastFocusedAt ?? terminal.createdAt,
+          activityTime(entry) ?? sleeping?.updatedAt ?? tab.lastFocusedAt ?? terminal.createdAt,
         active:
           front === tab &&
           (!state.activeWorkspaceExecutionHostId ||

@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useState } from 'react'
+import { useCallback, useLayoutEffect } from 'react'
+import { profilePreference } from './profile-preferences'
 import { toast } from 'sonner'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 
@@ -65,22 +66,11 @@ export function useQQProfileId() {
   return useAppStoreKey('activeOrcaProfileId') || 'local-default'
 }
 
+const useLayoutPreference = profilePreference(read)
+
 export function useAppearance() {
   const key = `orca-qq-layout-v1-${useQQProfileId()}`
-  const [state, setState] = useState(() => ({ key, value: read(key) }))
-  const value = state.key === key ? state.value : read(key)
-  useLayoutEffect(() => {
-    const sync = (event?: StorageEvent) => {
-      if (!event?.key || event.key === key) {
-        setState({ key, value: read(key) })
-      }
-    }
-    if (state.key !== key) {
-      sync()
-    }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [key, state.key])
+  const value = useLayoutPreference(key)
   const update = useCallback(
     (patch: Partial<Appearance>) => {
       try {

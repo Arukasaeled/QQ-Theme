@@ -1,10 +1,13 @@
-import { useMemo, useRef } from 'react'
+import { useCallback } from 'react'
+import { VirtualizedList } from '@/components/ui/virtualized-list'
+import { getRowKey, useConversationList } from './use-conversation-list'
+import { useAppearance } from './appearance'
 import { FolderTree, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { ConversationSnapshot } from './conversation-service'
+import type { ConversationSnapshot, Conversation } from './conversation-service'
 import { ConversationRow } from './ConversationRow'
 import { useConversationDisplays } from './conversation-displays'
 
@@ -26,27 +29,26 @@ export function QQConversationSidebar({
   createButton
 }: SidebarProps) {
   const { displays, save } = useConversationDisplays(profile)
-  const search = useRef<HTMLInputElement>(null)
+  const { value: appearance } = useAppearance()
+  const { search, scroller, setScroller, visible, lock, activeRowKey, move, setFocused } =
+    useConversationList(rows, query, displays)
+  const renderRow = useCallback(
+    (row: Conversation) => (
+      <ConversationRow
+        key={row.key}
+        row={row}
+        display={displays[row.key]}
+        save={save}
+        lock={lock}
+      />
+    ),
+    [displays, save, lock]
+  )
 
   function clearSearch() {
     setQuery('')
     search.current?.focus()
   }
-
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    return rows
-      .filter((row) => {
-        const display = displays[row.key]
-        return (
-          !needle ||
-          [row.name, row.title, row.root, display?.name, display?.project].some((text) =>
-            text?.toLowerCase().includes(needle)
-          )
-        )
-      })
-      .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt)
-  }, [rows, query, displays])
 
   function handleSearchKeys(event: React.KeyboardEvent<HTMLElement>) {
     const target = event.target
@@ -77,17 +79,8 @@ export function QQConversationSidebar({
       if (!event.repeat) {
         visible[0].open()
       }
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const buttons = Array.from(
-        event.currentTarget.querySelectorAll<HTMLButtonElement>('.qq-conversation-row')
-      )
-      const index = target instanceof HTMLButtonElement ? buttons.indexOf(target) : -1
-      const next = index + (event.key === 'ArrowDown' ? 1 : -1)
-      const focus = next === -1 ? search.current : buttons[next]
-      if (focus) {
-        event.preventDefault()
-        focus.focus()
-      }
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      move(event)
     }
   }
 
@@ -125,7 +118,21 @@ export function QQConversationSidebar({
           </TooltipContent>
         </Tooltip>
       </div>
-      <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto" aria-busy={!ready}>
+      <div
+        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto"
+        aria-busy={!ready}
+        ref={setScroller}
+        onFocus={(event) => {
+          if (event.target instanceof HTMLButtonElement) {
+            setFocused(event.target.dataset.qqRow)
+          }
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setFocused(undefined)
+          }
+        }}
+      >
         {visible.length === 0 ? (
           <div className="qq-conversation-empty" role="status">
             {!ready ? (
@@ -147,9 +154,16 @@ export function QQConversationSidebar({
             )}
           </div>
         ) : (
-          visible.map((row) => (
-            <ConversationRow key={row.key} row={row} display={displays[row.key]} save={save} />
-          ))
+          <VirtualizedList
+            rows={visible}
+            getRowKey={getRowKey}
+            renderRow={renderRow}
+            scrollElement={scroller}
+            estimateRowHeightPx={appearance.compact ? 54 : 78}
+            activeRowKey={activeRowKey}
+            revealActiveRowOnKeyChangeOnly
+            announceListPosition
+          />
         )}
       </div>
     </section>

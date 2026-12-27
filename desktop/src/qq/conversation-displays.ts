@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
+import { profilePreference } from './profile-preferences'
 
 export type Display = { name: string; project: string; avatar: string | null }
 type Displays = Record<string, Display>
@@ -21,22 +22,11 @@ function readDisplays(storageKey: string): Displays {
   }
 }
 
+const useDisplayPreference = profilePreference(readDisplays)
+
 export function useConversationDisplays(profile: string) {
   const storageKey = `orca-qq-conversations-v1-${profile}`
-  const [record, setRecord] = useState(() => ({ storageKey, values: readDisplays(storageKey) }))
-  const displays = record.storageKey === storageKey ? record.values : readDisplays(storageKey)
-  useEffect(() => {
-    function refresh(event: StorageEvent) {
-      if (event.key === storageKey || event.key === null) {
-        setRecord({ storageKey, values: readDisplays(storageKey) })
-      }
-    }
-    if (record.storageKey !== storageKey) {
-      setRecord({ storageKey, values: readDisplays(storageKey) })
-    }
-    window.addEventListener('storage', refresh)
-    return () => window.removeEventListener('storage', refresh)
-  }, [storageKey, record.storageKey])
+  const displays = useDisplayPreference(storageKey)
 
   const save = useCallback(
     (key: string, display: Display) => {

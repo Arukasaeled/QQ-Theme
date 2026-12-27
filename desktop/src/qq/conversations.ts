@@ -4,48 +4,12 @@ import { useBotHomeWorkspaces, useBots, useBotsEnabled, useHasBot } from '@/lib/
 import { useBotGroups } from '@/lib/bot-group-list'
 import { useWindowOwnershipSnapshot } from '@/lib/workspace/ownership/window-ownership-client'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
-import { shallow } from '@/store/shallow'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
-import { bindConversation, type ChatRenames } from './conversation-actions'
+import type { ChatRenames } from './conversation-actions'
 import { useLiveBotSideChats } from './conversation-bot-chats'
-import {
-  conversationFields,
-  type ConversationItem,
-  type ConversationState,
-  type ConversationSources
-} from './conversation-model'
-import { conversationRows } from './conversation-rows'
-import type { Conversation, ConversationSnapshot } from './conversation-service'
-
-function createSelector(renames: ChatRenames) {
-  let previous: ConversationState | undefined
-  let previousSources: ConversationSources | undefined
-  let cursor = -1
-  let rows: Conversation[] = []
-  let items = new Map<string, ConversationItem>()
-  let indexed = new Map<string, Conversation>()
-  return (state: ConversationState, sources: ConversationSources) => {
-    // A foreground/title update can change the live projection without replacing its store handle.
-    const revision = state.agentStatusByPaneKey.projection.changeCursor()
-    if (previous === state && previousSources === sources && cursor === revision) {
-      return rows
-    }
-    const next = conversationRows(state, sources)
-    const list = Array.from(next, ([key, item]) => {
-      const old = indexed.get(key)
-      return old && shallow(items.get(key), item) ? old : bindConversation(item, renames)
-    })
-    if (!shallow(rows, list)) {
-      rows = list
-      items = next
-      indexed = new Map(rows.map((row) => [row.key, row]))
-    }
-    previous = state
-    previousSources = sources
-    cursor = revision
-    return rows
-  }
-}
+import { conversationFields } from './conversation-model'
+import { createConversationSelector } from './conversation-index'
+import type { ConversationSnapshot } from './conversation-service'
 
 export function useNativeConversations(): ConversationSnapshot {
   const hydrated = useAppStoreKey('startupSessionHydrated')
@@ -62,7 +26,7 @@ export function useNativeConversations(): ConversationSnapshot {
   const names = useStructuredChatTabNames()
   const ownership = useWindowOwnershipSnapshot()
   const renames = useMemo<ChatRenames>(() => new Map(), [])
-  const select = useMemo(() => createSelector(renames), [renames])
+  const select = useMemo(() => createConversationSelector(renames), [renames])
   const sources = useMemo(
     () => ({ bots, background, groups, homes, pins: new Set(keys), names, ownership }),
     [bots, background, groups, homes, keys, names, ownership]

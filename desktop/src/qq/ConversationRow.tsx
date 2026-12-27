@@ -1,4 +1,4 @@
-import { lazy, Suspense, memo, useRef, useState } from 'react'
+import { lazy, Suspense, memo, useLayoutEffect, useRef, useState } from 'react'
 import { Folder, Moon, Pencil, Pin, PinOff, UserPen, X } from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { MiddleEllipsisLabel } from '@/components/new-workspace/run-target/MiddleEllipsisLabel'
@@ -24,15 +24,18 @@ const ConversationNativeMenu = lazy(() => import('./ConversationNativeMenu'))
 export const ConversationRow = memo(function ConversationRow({
   row,
   display,
-  save
-}: ConversationDisplayProps) {
+  save,
+  lock
+}: ConversationDisplayProps & { lock: (key: string) => () => void }) {
   const [editing, setEditing] = useState<'rename' | 'display' | null>(null)
-  const [canPin, setCanPin] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const holding = menu || editing !== null
+  useLayoutEffect(() => (holding ? lock(row.key) : undefined), [holding, lock, row.key])
   const trigger = useRef<HTMLButtonElement>(null)
   const locale = useIntlLocale()
   const showTime = !row.pinned && row.updatedAt > 0
   const time = useNowSnapshot(
-    30000,
+    60000,
     (now) => (showTime ? formatUiShortTimeAgo(row.updatedAt, locale, now) : ''),
     showTime
   )
@@ -40,7 +43,7 @@ export const ConversationRow = memo(function ConversationRow({
   const title = row.title || '未命名会话'
   return (
     <>
-      <ContextMenu onOpenChange={(open) => setCanPin(open && row.canPin())}>
+      <ContextMenu onOpenChange={setMenu}>
         <ContextMenuTrigger asChild>
           <button
             ref={trigger}
@@ -48,6 +51,7 @@ export const ConversationRow = memo(function ConversationRow({
             className="qq-conversation-row"
             aria-current={row.active || undefined}
             data-current={row.active}
+            data-qq-row={row.key}
             aria-keyshortcuts="Shift+F10"
             onKeyDown={openKeyboardContextMenu}
             onClick={row.open}
@@ -110,7 +114,7 @@ export const ConversationRow = memo(function ConversationRow({
           </button>
         </ContextMenuTrigger>
         <ContextMenuContent aria-label="会话操作">
-          {canPin && (
+          {menu && row.canPin() && (
             <ContextMenuItem onSelect={row.togglePin}>
               {row.pinned ? <PinOff /> : <Pin />}
               {row.pinned ? '取消置顶' : row.kind === 'bot' ? '置顶智能体' : '置顶会话'}

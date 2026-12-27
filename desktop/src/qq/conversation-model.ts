@@ -17,6 +17,7 @@ import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session
 import type { AppState } from '@/store/types'
 import { agentTypeToIconAgent } from '../../../shared/agent-status/presentation/agent-type-icon-agent'
 import { formatAgentTypeLabel } from '../../../shared/agent-status/presentation/agent-type-label'
+import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { Bot } from '../../../shared/bot-types'
 import { findBotGroupRoom, type BotGroup } from '../../../shared/bots/bot-group'
 import {
@@ -128,6 +129,17 @@ export function conversationHost(state: ConversationState, tab: Tab, ptyId?: str
     return null
   }
   return tab.executionHostId ?? host ?? getExecutionHostIdForWorktree(state, tab.worktreeId)
+}
+
+// Tool pings and reconnect replays change updatedAt without beginning a new turn.
+export function activityTime(entry?: AgentStatusEntry) {
+  if (!entry) {
+    return undefined
+  }
+  if (entry.state === 'working') {
+    return entry.turnStartedAt ?? entry.stateStartedAt
+  }
+  return Math.max(entry.stateStartedAt, entry.turnEndedAt ?? 0)
 }
 
 export function agentIdentity(type: string | undefined) {
