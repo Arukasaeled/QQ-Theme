@@ -6,7 +6,7 @@ import { useWindowOwnershipSnapshot } from '@/lib/workspace/ownership/window-own
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import { shallow } from '@/store/shallow'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
-import { bindConversation, type ChatRenames, type Conversation } from './conversation-actions'
+import { bindConversation, type ChatRenames } from './conversation-actions'
 import { useLiveBotSideChats } from './conversation-bot-chats'
 import {
   conversationFields,
@@ -15,8 +15,7 @@ import {
   type ConversationSources
 } from './conversation-model'
 import { conversationRows } from './conversation-rows'
-
-export type { Conversation } from './conversation-actions'
+import type { Conversation, ConversationSnapshot } from './conversation-service'
 
 function createSelector(renames: ChatRenames) {
   let previous: ConversationState | undefined
@@ -48,7 +47,7 @@ function createSelector(renames: ChatRenames) {
   }
 }
 
-export function useConversations(): { rows: Conversation[]; ready: boolean } {
+export function useNativeConversations(): ConversationSnapshot {
   const hydrated = useAppStoreKey('startupSessionHydrated')
   const enabled = useBotsEnabled()
   const bots = useBots(enabled, 'roster')

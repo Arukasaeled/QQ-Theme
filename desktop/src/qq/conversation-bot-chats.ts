@@ -4,36 +4,76 @@ import {
   subscribeBotBackgroundSessionTabs
 } from '@/components/bots/bot-background-sessions'
 import { openBotSession } from '@/components/bots/bot-session-open'
-import { hasStructuredAgentSessionLaunchCancellationTombstone } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
-import { wasStructuredAgentLaunchClosedByLocalCancel } from '@/lib/agent-session/launch/structured-agent-session-local-launch-cancel'
+import { subscribeStructuredAgentLaunchStatus } from '@/lib/agent-session/launch/structured-agent-session-launch-state-store'
 import { readHostBots } from '@/lib/bot-catalog-snapshot'
 import { ownBotHost } from '@/lib/bot-hosts'
-import { readBotOwnChats } from '@/lib/bot-own-work'
+import { readBotOwnChats, refreshBotOwnChats, useBotOwnChatsSnapshot } from '@/lib/bot-own-work'
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
+import {
+  getWindowOwnershipSnapshot,
+  isWorkspaceOwnedByThisWindow,
+  subscribeWindowOwnershipSnapshot
+} from '@/lib/workspace/ownership/window-ownership-client'
 import { structuredChatShownName } from '@/runtime/native-chat/naming/structured-chat-shown-name'
 import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
-import { useAppStore } from '@/store'
 import { shallow } from '@/store/shallow'
 import { chatPaneKey } from '../../../shared/agent-session/view/chat-pane-address'
 import { structuredAgentSessionAgentStatus } from '../../../shared/agent-session/view/structured-agent-session-agent-status'
 import type { Bot } from '../../../shared/bot-types'
 import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
+import type { BotRowLineChat } from '../../../shared/bots/bot-row-line'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-import { agentIdentity, wasChatClosed, type ConversationItem } from './conversation-model'
+import { agentIdentity, wasChatCancelled, type ConversationItem } from './conversation-model'
 
 function subscribe(listener: () => void) {
-  const stopTabs = subscribeBotBackgroundSessionTabs(listener)
-  const stopStatus = getStructuredAgentSessionStatusFeed(ownBotHost().target).subscribe(
-    (change) => {
-      if (!change || readBotBackgroundSessionTabs().some((tab) => change.has(tab.entityId))) {
-        listener()
+  const { hostId, target } = ownBotHost()
+  let ownership = getWindowOwnershipSnapshot()
+  const stopOwnership = subscribeWindowOwnershipSnapshot(() => {
+    const before = ownership
+    ownership = getWindowOwnershipSnapshot()
+    // The native reader skips changes for homes held by another window.
+    for (const bot of readHostBots(hostId)) {
+      const home = folderWorkspaceKey(bot.folderWorkspaceId)
+      if (
+        !isWorkspaceOwnedByThisWindow(home, hostId, before) &&
+        isWorkspaceOwnedByThisWindow(home, hostId, ownership)
+      ) {
+        void refreshBotOwnChats(hostId)
+        break
       }
     }
-  )
+  })
+  const stopTabs = subscribeBotBackgroundSessionTabs(listener)
+  const feed = getStructuredAgentSessionStatusFeed(target)
+  const stopStatus = feed.subscribe((change) => {
+    if (!change || readBotBackgroundSessionTabs().some((tab) => change.has(tab.entityId))) {
+      listener()
+    }
+  })
+  const deactivate = feed.activate()
+  const stopLaunch = subscribeStructuredAgentLaunchStatus(listener)
   return () => {
+    stopLaunch()
     stopStatus()
     stopTabs()
+    stopOwnership()
+    deactivate()
   }
+}
+
+const sideChats = new WeakMap<readonly BotRowLineChat[], Map<string, BotRowLineChat>>()
+
+function ownSideChat(bot: Bot, paneKey: string) {
+  const chats = readBotOwnChats(bot)
+  if (!chats?.length) {
+    return undefined
+  }
+  let byPane = sideChats.get(chats)
+  if (!byPane) {
+    byPane = new Map(chats.map((chat) => [chat.paneKey, chat]))
+    sideChats.set(chats, byPane)
+  }
+  return byPane.get(paneKey)
 }
 
 function liveSideChat(bot: Bot, sessionId: string): ConversationItem | undefined {
@@ -53,16 +93,24 @@ function liveSideChat(bot: Bot, sessionId: string): ConversationItem | undefined
     !summary.keepRunningOnClose ||
     summary.stopping ||
     summary.commandOnly ||
-    (summary.status !== 'working' && summary.status !== 'attention') ||
-    wasStructuredAgentLaunchClosedByLocalCancel(sessionId) ||
-    hasStructuredAgentSessionLaunchCancellationTombstone(workspaceId, sessionId)
+    wasChatCancelled(hostId, sessionId)
   ) {
     return undefined
   }
   // The native background list also includes runs, workers and connector threads.
   const paneKey = chatPaneKey(sessionId)
-  const side = readBotOwnChats(bot)?.find((chat) => chat.paneKey === paneKey)
+  const side = ownSideChat(bot, paneKey)
   if (!side) {
+    return undefined
+  }
+  const { state } = structuredAgentSessionAgentStatus({
+    status: summary.status ?? 'idle',
+    childWork: summary.children ?? summary.backgroundTasks,
+    turnOutcome: summary.turnOutcome,
+    awaitsAnswer: summary.awaitsAnswer,
+    attentionAsksOnlyQuestions: summary.attentionAsksOnlyQuestions
+  })
+  if (state === 'done') {
     return undefined
   }
   return {
@@ -78,11 +126,7 @@ function liveSideChat(bot: Bot, sessionId: string): ConversationItem | undefined
     title: structuredChatShownName(feed, sessionId) || side.title || '侧聊',
     root: summary.launchDirectory ?? '',
     updatedAt: summary.updatedAt,
-    status: structuredAgentSessionAgentStatus({
-      status: summary.status,
-      awaitsAnswer: summary.awaitsAnswer,
-      attentionAsksOnlyQuestions: summary.attentionAsksOnlyQuestions
-    }).state,
+    status: state,
     active: false,
     pinned: false
   }
@@ -113,7 +157,7 @@ export function useLiveBotSideChats(bots: readonly Bot[], hydrated: boolean) {
       const rows: ConversationItem[] = []
       for (const tab of readBotBackgroundSessionTabs()) {
         const bot = homes.get(tab.worktreeId)
-        const row = bot && liveSideChat(bot, tab.entityId)
+        const row = bot && tab.executionHostId === bot.hostId && liveSideChat(bot, tab.entityId)
         if (row) {
           rows.push(row)
         }
@@ -127,6 +171,8 @@ export function useLiveBotSideChats(bots: readonly Bot[], hydrated: boolean) {
       return previous
     }
   }, [homes])
+  // A confirmed own-chats read can land after the last status event, or finish unchanged.
+  useBotOwnChatsSnapshot(homes.size > 0, snapshot)
   return useSyncExternalStore(homes.size ? subscribe : skip, snapshot)
 }
 
@@ -139,9 +185,11 @@ export function openLiveBotSideChat(item: ConversationItem): void {
   if (
     bot &&
     sessionId &&
-    !wasChatClosed(useAppStore.getState(), item) &&
     readBotBackgroundSessionTabs().some(
-      (tab) => tab.entityId === sessionId && tab.worktreeId === workspaceId
+      (tab) =>
+        tab.entityId === sessionId &&
+        tab.worktreeId === workspaceId &&
+        tab.executionHostId === hostId
     ) &&
     liveSideChat(bot, sessionId)
   ) {

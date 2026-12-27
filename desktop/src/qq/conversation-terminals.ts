@@ -1,13 +1,18 @@
 import { findKnownWorktreeById } from '@/store/slices/worktrees/listing/detected-worktree-meta'
 import { findLastTabWithId } from '@/lib/agent-session/identity/pane-tab-conversation-resolution'
+import { agentResumeOriginNamesAnotherExecutionHost } from '@/lib/agent-session/resume/sleeping-record-execution-host-scope'
 import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import { getActivityThreadTaskTitle } from '@/lib/workspace/activity/activity-thread-display'
+import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
 import { legacyStatusTitleRowKey } from '@/store/slices/agent-status/projection/legacy-status-title-row-key'
 import { sleepingAgentRecordIndex } from '@/store/terminals/sleep/sleeping-agent-record-index'
-import { chatPaneKeySessionId } from '../../../shared/agent-session/view/chat-pane-address'
 import { isPaneSleepRecord } from '../../../shared/agent-session/lifecycle/agent-session-resume'
+import { agentProviderSessionsEqual } from '../../../shared/agent-session/lifecycle/resume/agent-provider-session-equality'
 import { aiVaultTitleOfSession } from '../../../shared/ai-vault/contracts/ai-vault-session-title'
+import { sameAgentStatusTerminalOwner } from '../../../shared/agent-status/identity/agent-status-terminal-owner'
 import { isProgramStatusRow } from '../../../shared/program-status/program-status-row'
+import { getPtyExecutionHost } from '../../../shared/terminal/pty/lifecycle/terminal-execution-host'
+import { isWorktreeRetiredByRemoval } from '../../../shared/worktree/removal/removal-visibility'
 import { resolveTabNameSource } from '../../../shared/workspace-layout/tab-groups/tab-title-resolution'
 import { isValidTerminalTabId } from '../../../shared/workspace-layout/terminal-surfaces/terminal-tab-id'
 import { hasClosedTerminalTabRecord } from '../../../shared/workspace-layout/terminal-surfaces/closed-terminal-tab-tombstones'
@@ -29,26 +34,7 @@ import {
   type ConversationItem,
   type ConversationState
 } from './conversation-model'
-
-const groupedRows = new WeakMap<readonly DashboardAgentRow[], Map<string, DashboardAgentRow[]>>()
-
-function rowsByTab(rows: readonly DashboardAgentRow[]) {
-  const cached = groupedRows.get(rows)
-  if (cached) {
-    return cached
-  }
-  const panes = new Map<string, DashboardAgentRow[]>()
-  for (const row of rows) {
-    if (row.rowSource === 'subagent' || chatPaneKeySessionId(row.paneKey)) {
-      continue
-    }
-    const group = panes.get(row.tab.id) ?? []
-    group.push(row)
-    panes.set(row.tab.id, group)
-  }
-  groupedRows.set(rows, panes)
-  return panes
-}
+import { rowsByTab, terminalConversationKey } from './terminal-pane-index'
 
 export function terminalConversations(
   state: ConversationState,
@@ -115,7 +101,10 @@ export function terminalConversations(
     }
     const group = new Map<string, DashboardAgentRow | undefined>()
     for (const row of projected) {
-      if (row.entry.worktreeId && row.entry.worktreeId !== workspaceId) {
+      if (
+        (row.entry.worktreeId && row.entry.worktreeId !== workspaceId) ||
+        (row.entry.tabId && row.entry.tabId !== terminal.id)
+      ) {
         continue
       }
       const stable = parsePaneKey(row.paneKey)
@@ -175,8 +164,29 @@ export function terminalConversations(
     }
     for (const [key, row] of group) {
       const leafId = parsePaneKey(key)?.leafId
-      const hostId = conversationHost(state, tab, leafId, terminal.ptyId)
+      // A split's first PTY may belong to a sibling on a different host.
+      const pty =
+        (leafId && layout?.ptyIdsByLeafId?.[leafId]) ||
+        (!split && (terminal.ptyId || state.ptyIdsByTabId[terminal.id]?.[0])) ||
+        row?.entry.terminalHandle
+      const hostId = conversationHost(state, tab, pty)
       if (!hostId || !ownsTab(tab, hostId, ownership)) {
+        continue
+      }
+      const workspace = findKnownWorktreeById(state, workspaceId, hostId)
+      if (workspace && (workspace.isArchived || isWorktreeRetiredByRemoval(workspace))) {
+        continue
+      }
+      const entryHost = getPtyExecutionHost(row?.entry.terminalHandle)
+      if (
+        (entryHost && !isExecutionHostForWorktree(state, workspaceId, hostId, entryHost)) ||
+        (row &&
+          agentResumeOriginNamesAnotherExecutionHost(row.entry.connectionId, hostId) &&
+          !(
+            hostId === 'local' &&
+            sameAgentStatusTerminalOwner(row.entry, { worktreeId: workspaceId, connectionId: null })
+          ))
+      ) {
         continue
       }
       const sleep = state.sleepingAgentSessionsByPaneKey[key]
@@ -194,7 +204,9 @@ export function terminalConversations(
         continue
       }
       const saved =
-        sleep?.worktreeId === workspaceId && (!sleep.tabId || sleep.tabId === terminal.id)
+        sleep?.worktreeId === workspaceId &&
+        (!sleep.tabId || sleep.tabId === terminal.id) &&
+        !agentResumeOriginNamesAnotherExecutionHost(sleep.connectionId, hostId)
           ? sleep
           : undefined
       const agent = row?.agentType ?? processAgent ?? saved?.agent ?? launch
@@ -203,13 +215,18 @@ export function terminalConversations(
       }
       const sleeping =
         saved?.agent === agent &&
-        (!entry?.providerSession || entry.providerSession.id === saved.providerSession.id)
+        (!entry?.providerSession ||
+          agentProviderSessionsEqual(agent, entry.providerSession, saved.providerSession))
           ? saved
           : undefined
       const recorded = state.agentConversationsByPaneKey[key]
       const reported =
         recorded?.executionHostId === hostId &&
         recorded.worktreeId === workspaceId &&
+        recorded.paneKey === key &&
+        (!entry ||
+          entry.connectionId === undefined ||
+          sameAgentStatusTerminalOwner(recorded, entry)) &&
         recorded.agent === agent
           ? recorded.providerSession
           : undefined
@@ -244,13 +261,15 @@ export function terminalConversations(
           paneTitle ||
           titleTab.title
       add({
-        key: JSON.stringify([
+        key: terminalConversationKey(
           hostId,
           workspaceId,
-          'terminal',
           agent,
-          provider?.id ?? sessionId ?? (split ? key : terminal.id)
-        ]),
+          provider,
+          sessionId,
+          terminal.id,
+          split ? key : undefined
+        ),
         kind: 'terminal',
         hostId,
         workspaceId,
@@ -262,11 +281,7 @@ export function terminalConversations(
         split,
         ...identity,
         title,
-        root:
-          findKnownWorktreeById(state, workspaceId, hostId)?.path ||
-          terminal.startupCwd ||
-          provider?.cwd ||
-          '',
+        root: workspace?.path || terminal.startupCwd || provider?.cwd || '',
         updatedAt:
           entry?.updatedAt ?? sleeping?.updatedAt ?? tab.lastFocusedAt ?? terminal.createdAt,
         active:

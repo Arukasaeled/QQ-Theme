@@ -4,7 +4,9 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync
 import { resolve, join } from 'node:path'
 
 const here = import.meta.dirname
-const paths = process.argv.slice(2).filter((arg) => arg !== '--renderer-only')
+const flags = new Set(['--renderer-only', '--preview'])
+const paths = process.argv.slice(2).filter((arg) => !flags.has(arg))
+const preview = process.argv.includes('--preview')
 const source = resolve(paths[0] || join(here, '../../orca-323'))
 const dest = resolve(paths[1] || join(here, '../../QQ-Theme-Desktop'))
 const installed = join(process.env.LOCALAPPDATA, 'Programs/orca/resources')
@@ -64,7 +66,8 @@ for (const target of uiOnly ? ['renderer'] : ['main', 'preload', 'renderer']) {
 }
 node('development/web-client/project-renderer-web-client', '--manifest-only')
 
-const app = join(dest, 'qq')
+// Never replace files loaded by a running desktop while iterating in the isolated preview.
+const app = join(dest, preview ? 'qq-preview' : 'qq')
 mkdirSync(app, { recursive: true })
 const previous = join(app, 'out/package.json')
 const sameRelease = existsSync(previous) && json(previous).commit === commit
@@ -78,5 +81,5 @@ cpSync(join(installed, 'node_modules'), join(app, 'node_modules'), {
 writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'orca', version, private: true, main: 'index.cjs' }))
 cpSync(join(here, 'index.cjs'), join(app, 'index.cjs'))
 const launcher = 'Orca (QQ UI).cmd'
-cpSync(join(here, launcher), join(dest, launcher))
-console.log('Orca ' + version + ' / Electron ' + runtimeVersion + ' · ' + join(dest, launcher))
+if (!preview) cpSync(join(here, launcher), join(dest, launcher))
+console.log('Orca ' + version + ' / Electron ' + runtimeVersion + ' · ' + (preview ? app : join(dest, launcher)))

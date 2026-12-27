@@ -1,28 +1,32 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef } from 'react'
 import { FolderTree, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useConversations } from './conversations'
+import type { ConversationSnapshot } from './conversation-service'
 import { ConversationRow } from './ConversationRow'
 import { useConversationDisplays } from './ConversationEditor'
-import { QQNewConversation, useNewConversation } from './QQNewConversation'
 
-type SidebarProps = { onShowProjects: () => void }
-
-export function QQConversationSidebar({ onShowProjects }: SidebarProps): React.JSX.Element {
-  const profile = useAppStoreKey('activeOrcaProfileId') || 'local-default'
-  return <ConversationList key={profile} profile={profile} onShowProjects={onShowProjects} />
+export type SidebarProps = ConversationSnapshot & {
+  profile: string
+  onShowProjects: () => void
+  query: string
+  setQuery: (query: string) => void
+  createButton: (showLabel: boolean) => React.ReactNode
 }
 
-function ConversationList({ profile, onShowProjects }: SidebarProps & { profile: string }) {
-  const { rows, ready } = useConversations()
+export function QQConversationSidebar({
+  rows,
+  ready,
+  profile,
+  onShowProjects,
+  query,
+  setQuery,
+  createButton
+}: SidebarProps) {
   const { displays, save } = useConversationDisplays(profile)
-  const [query, setQuery] = useState('')
   const search = useRef<HTMLInputElement>(null)
-  const newConversation = useNewConversation(() => setQuery(''))
 
   function clearSearch() {
     setQuery('')
@@ -103,7 +107,7 @@ function ConversationList({ profile, onShowProjects }: SidebarProps & { profile:
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        <QQNewConversation {...newConversation} />
+        {createButton(false)}
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -137,7 +141,7 @@ function ConversationList({ profile, onShowProjects }: SidebarProps & { profile:
                     清空搜索
                   </Button>
                 ) : (
-                  <QQNewConversation {...newConversation} showLabel />
+                  createButton(true)
                 )}
               </div>
             )}

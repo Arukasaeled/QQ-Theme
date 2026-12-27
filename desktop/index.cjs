@@ -1,8 +1,9 @@
 const { app, dialog } = require('electron')
 const { existsSync, mkdirSync, readFileSync } = require('node:fs')
-const { join } = require('node:path')
+const { basename, join } = require('node:path')
 
-const preview = process.env.ORCA_BACKGROUND_LAUNCH === '1'
+const preview = basename(__dirname) === 'qq-preview' || process.env.ORCA_BACKGROUND_LAUNCH === '1'
+if (preview) process.env.ORCA_BACKGROUND_LAUNCH = '1'
 const previewRoot = join(__dirname, '..', 'preview')
 const data = preview
   ? join(previewRoot, 'profile')

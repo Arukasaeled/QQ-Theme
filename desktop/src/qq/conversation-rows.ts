@@ -11,6 +11,7 @@ import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-ent
 import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-workspace-owner'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { projectedStructuredChatTabSavedName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
+import { getStructuredAgentSessionTabsByPaneKey } from '@/runtime/native-chat/tab-inventory/structured-agent-session-tabs'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { findKnownWorktreeById } from '@/store/slices/worktrees/listing/detected-worktree-meta'
 import { chatPaneKey } from '../../../shared/agent-session/view/chat-pane-address'
@@ -29,7 +30,7 @@ import {
   conversationHost,
   conversationRoom,
   ownsTab,
-  wasChatClosed,
+  wasChatCancelled,
   type ConversationState,
   type ConversationItem,
   type ConversationSources
@@ -61,6 +62,7 @@ export function conversationRows(state: ConversationState, sources: Conversation
   }
   const botHomes = indexBotHomes(bots, homes)
   const homeChats = new Map<string, ConversationItem>()
+  const projectedTabs = getStructuredAgentSessionTabsByPaneKey(state.unifiedTabsByWorktree)
   for (const [workspaceId, tabs] of ownWorkspaceEntries(state.unifiedTabsByWorktree)) {
     const hostlessLocal = hostlessChatsAreLocal(state, workspaceId)
     for (const tab of tabs) {
@@ -102,7 +104,16 @@ export function conversationRows(state: ConversationState, sources: Conversation
       }
       const paneKey = chatPaneKey(sessionId)
       const status = state.agentStatusByPaneKey.get(paneKey)
-      const entry = status?.worktreeId && status.worktreeId !== workspaceId ? undefined : status
+      // The native projection keeps one tab per pane key, even across hosts.
+      const projected = projectedTabs.get(paneKey)
+      const entry =
+        status &&
+        projected?.worktreeId === workspaceId &&
+        (!status.worktreeId || status.worktreeId === workspaceId) &&
+        (!status.tabId || status.tabId === projected.id) &&
+        (projected === tab || conversationHost(state, projected) === hostId)
+          ? status
+          : undefined
       const bot =
         findBotForChatTab(bots, workspaceId, tab.executionHostId, hostlessLocal) ?? undefined
       const identity = agentIdentity(tab.agentSessionAgent ?? entry?.agentType)
@@ -162,7 +173,15 @@ export function conversationRows(state: ConversationState, sources: Conversation
     terminalConversations(state, workspaceId, tabs, front, ownership, add)
   }
   for (const item of sources.background ?? []) {
-    if (!item.bot || rows.has(item.key) || wasChatClosed(state, item)) {
+    if (
+      !item.bot ||
+      !item.sessionId ||
+      rows.has(item.key) ||
+      wasChatCancelled(item.hostId, item.sessionId) ||
+      !isWorkspaceOwnedByThisWindow(item.workspaceId, item.hostId, ownership) ||
+      ownerWindowKeyOfAgentSession(item.workspaceId, item.sessionId, item.hostId, ownership) !==
+        currentWindowKey()
+    ) {
       continue
     }
     const workspace = findKnownWorktreeById(state, item.workspaceId, item.hostId)
@@ -175,6 +194,7 @@ export function conversationRows(state: ConversationState, sources: Conversation
   for (const bot of bots) {
     if (
       isSharedBotPlaceholder(bot) ||
+      (bot.chatSessionId && wasChatCancelled(bot.hostId, bot.chatSessionId)) ||
       (!bot.chatSessionId && bot.hostId !== LOCAL_EXECUTION_HOST_ID)
     ) {
       continue

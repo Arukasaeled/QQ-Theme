@@ -1,5 +1,11 @@
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import {
+  hasStructuredAgentLaunchCancellationTombstonePersisted,
+  readStructuredAgentLaunchCancellationTombstoneSessionIds
+} from '@/lib/agent-session/launch/structured-agent-session-launch-persistence'
+import { wasStructuredAgentLaunchClosedByLocalCancel } from '@/lib/agent-session/launch/structured-agent-session-local-launch-cancel'
+import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
+import {
   currentWindowKey,
   isTabOwnedByThisWindow,
   ownerWindowKeyOfAgentSession
@@ -9,18 +15,22 @@ import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-o
 import type { StructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import type { AppState } from '@/store/types'
-import type { TerminalAgent } from '../../../shared/agent-status/identity/terminal-agent'
 import { agentTypeToIconAgent } from '../../../shared/agent-status/presentation/agent-type-icon-agent'
 import { formatAgentTypeLabel } from '../../../shared/agent-status/presentation/agent-type-label'
-import type { AgentRowState } from '../../../shared/agent-status/presentation/agent-row-decay-state'
 import type { Bot } from '../../../shared/bot-types'
 import { findBotGroupRoom, type BotGroup } from '../../../shared/bots/bot-group'
-import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  type ExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
 import { getPtyExecutionHost } from '../../../shared/terminal/pty/lifecycle/terminal-execution-host'
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import type { WindowOwnershipSnapshot } from '../../../shared/window-ownership/window-claims'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
+import type { ConversationItem } from './conversation-service'
+
+export type { ConversationItem } from './conversation-service'
 
 export const conversationFields = [
   ...workspaceOwnerKeys,
@@ -30,7 +40,6 @@ export const conversationFields = [
   'activeGroupIdByWorktree',
   'groupsByWorktree',
   'unifiedTabsByWorktree',
-  'recentlyClosedChatTabsByWorktree',
   'tabsByWorktree',
   'closedTerminalTabTombstonesByTabId',
   'terminalLayoutsByTabId',
@@ -54,34 +63,13 @@ export type ConversationSources = {
   ownership: WindowOwnershipSnapshot
 }
 
-export type ConversationItem = {
-  key: string
-  kind: 'chat' | 'terminal' | 'bot'
-  name: string
-  title: string
-  root: string
-  agent?: TerminalAgent
-  bot?: Bot
-  status?: AgentRowState
-  updatedAt: number
-  active: boolean
-  pinned: boolean
-  hostId: ExecutionHostId
-  workspaceId: string
-  sessionId?: string
-  tabId?: string
-  entityId?: string
-  paneKey?: string
-  leafId?: string
-  split?: boolean
-  room?: boolean
-}
-
-export function wasChatClosed(state: ConversationState, row: ConversationItem): boolean {
+export function wasChatCancelled(hostId: ExecutionHostId, sessionId: string): boolean {
+  // A local cancel may leave no tombstone. A paired host's tombstone belongs only to it.
   return (
-    state.recentlyClosedChatTabsByWorktree[row.workspaceId]?.some(
-      (closed) => closed.executionHostId === row.hostId && closed.sessionId === row.sessionId
-    ) ?? false
+    (hostId === LOCAL_EXECUTION_HOST_ID &&
+      wasStructuredAgentLaunchClosedByLocalCancel(sessionId)) ||
+    (hasStructuredAgentLaunchCancellationTombstonePersisted(sessionId) &&
+      readStructuredAgentLaunchCancellationTombstoneSessionIds(hostId).includes(sessionId))
   )
 }
 
@@ -111,8 +99,9 @@ export function ownsTab(
   }
   if (tab.contentType === 'agent-session') {
     return (
+      !wasChatCancelled(hostId, tab.entityId) &&
       ownerWindowKeyOfAgentSession(tab.worktreeId, tab.entityId, hostId, snapshot) ===
-      currentWindowKey()
+        currentWindowKey()
     )
   }
   return (
@@ -122,26 +111,23 @@ export function ownsTab(
   )
 }
 
-export function conversationHost(
-  state: ConversationState,
-  tab: Tab,
-  leafId?: string,
-  ptyId?: string | null
-) {
+export function conversationHost(state: ConversationState, tab: Tab, ptyId?: string | null) {
   if (tab.contentType === 'room') {
     return tab.executionHostId ?? getExecutionHostIdForWorktree(state, tab.worktreeId)
   }
   if (tab.contentType === 'agent-session') {
     return structuredAgentSessionOwnerForTab(state, tab)
   }
-  const layout = state.terminalLayoutsByTabId[tab.entityId]
-  const pty =
-    (leafId && layout?.ptyIdsByLeafId?.[leafId]) || ptyId || state.ptyIdsByTabId[tab.entityId]?.[0]
-  const host = getPtyExecutionHost(pty)
-  return (
-    tab.executionHostId ??
-    (host === 'foreign' ? null : (host ?? getExecutionHostIdForWorktree(state, tab.worktreeId)))
-  )
+  const host = getPtyExecutionHost(ptyId)
+  if (
+    host === 'foreign' ||
+    (host &&
+      tab.executionHostId &&
+      !isExecutionHostForWorktree(state, tab.worktreeId, tab.executionHostId, host))
+  ) {
+    return null
+  }
+  return tab.executionHostId ?? host ?? getExecutionHostIdForWorktree(state, tab.worktreeId)
 }
 
 export function agentIdentity(type: string | undefined) {

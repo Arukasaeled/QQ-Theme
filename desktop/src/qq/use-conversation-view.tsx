@@ -11,8 +11,8 @@ import { SeveredTerminalDaemonBanner } from '@/components/maintenance/terminal-d
 import { StalledTerminalDaemonBanner } from '@/components/maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 
 const Conversations = lazyWithPreload(() =>
-  import('@/qq/QQConversationSidebar').then(({ QQConversationSidebar }) => ({
-    default: QQConversationSidebar
+  import('@/qq/NativeConversationSidebar').then(({ NativeConversationSidebar }) => ({
+    default: NativeConversationSidebar
   }))
 )
 

@@ -17,9 +17,10 @@ import { normalizeAgentSessionConversationName } from '../../../shared/agent-ses
 import { readStructuredChatTabSavedName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { activateTabAndFocusPane } from '@/lib/workspace/tabs/activate-tab-and-focus-pane'
-import { createWorkspaceTabCloseCommands } from '@/lib/workspace/tabs/close/workspace-tab-close-commands'
 import { activateTerminalTabOnOwner } from '@/lib/workspace/tabs/terminal-tab-owner-activation'
+import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 import { structuredAgentSessionTargetForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { isTabClosePending } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -30,19 +31,14 @@ import {
   conversationHost,
   conversationRoom,
   ownsTab,
+  wasChatCancelled,
   type ConversationItem
 } from './conversation-model'
 import { terminalConversations } from './conversation-terminals'
 import { openLiveBotSideChat } from './conversation-bot-chats'
+import type { Conversation } from './conversation-service'
 
 export type ChatRenames = Map<string, { tabId: string; previous: string; name: string }>
-
-export type Conversation = ConversationItem & {
-  open: () => void
-  togglePin: () => void
-  rename?: (name: string) => void
-  close?: () => void
-}
 
 // A menu can outlive its tab or a slot can be reused for a different session.
 function currentTab(item: ConversationItem, scoped = false): Tab | undefined {
@@ -54,6 +50,7 @@ function currentTab(item: ConversationItem, scoped = false): Tab | undefined {
     : item.tabId && state.getTab(item.tabId)
   if (
     !tab ||
+    isTabClosePending(tab.id) ||
     tab.worktreeId !== item.workspaceId ||
     tab.entityId !== item.entityId ||
     tab.contentType !== (item.room ? 'room' : item.kind === 'chat' ? 'agent-session' : 'terminal')
@@ -77,6 +74,9 @@ function currentTab(item: ConversationItem, scoped = false): Tab | undefined {
 }
 
 export function canPinConversation(item: ConversationItem): boolean {
+  if (item.split) {
+    return false
+  }
   if (item.pinned || item.kind === 'bot') {
     return true
   }
@@ -206,10 +206,12 @@ export function bindConversation(item: ConversationItem, renames: ChatRenames): 
           entry.id === bot.id &&
           entry.folderWorkspaceId === bot.folderWorkspaceId &&
           entry.chatSessionId === bot.chatSessionId &&
+          (!entry.chatSessionId || !wasChatCancelled(entry.hostId, entry.chatSessionId)) &&
           !isSharedBotPlaceholder(entry)
       )
     return {
       ...item,
+      canPin: () => canPinConversation(item),
       open: () => {
         const current = currentBot()
         if (current) {
@@ -228,8 +230,12 @@ export function bindConversation(item: ConversationItem, renames: ChatRenames): 
   }
   const row: Conversation = {
     ...item,
+    canPin: () => canPinConversation(item),
     open: () => (item.tabId ? openTab(item) : openLiveBotSideChat(item)),
     togglePin: () => {
+      if (item.split) {
+        return
+      }
       const tab = currentTab(item)
       if (tab?.isPinned) {
         appStoreActions.unpinTab(tab.id)
@@ -243,9 +249,10 @@ export function bindConversation(item: ConversationItem, renames: ChatRenames): 
     row.close = () => {
       const tab = currentTab(item)
       if (tab) {
-        createWorkspaceTabCloseCommands({ worktreeId: tab.worktreeId, groupTabs: [tab] }).closeItem(
-          tab.id
-        )
+        dispatchWorkspaceTabCommand({
+          type: 'close',
+          target: { kind: 'tab', worktreeId: tab.worktreeId, tabId: tab.id }
+        })
       }
     }
   }

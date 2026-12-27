@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { AGENT_SESSION_CONVERSATION_NAME_MAX_LENGTH } from '../../../shared/agent-session/conversation-naming/agent-session-conversation-name'
-import type { Conversation } from './conversations'
+import type { Conversation } from './conversation-service'
 import { cropAvatar } from './qq-avatar'
 
 type Display = { name: string; project: string; avatar: string | null }

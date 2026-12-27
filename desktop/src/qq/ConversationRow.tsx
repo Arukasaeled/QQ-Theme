@@ -13,7 +13,6 @@ import {
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale } from '@/i18n/use-translate'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
-import { canPinConversation } from './conversation-actions'
 import {
   ConversationAvatar,
   ConversationEditor,
@@ -39,7 +38,7 @@ export const ConversationRow = memo(function ConversationRow({
   const title = row.title || '未命名会话'
   return (
     <>
-      <ContextMenu onOpenChange={(open) => setCanPin(open && canPinConversation(row))}>
+      <ContextMenu onOpenChange={(open) => setCanPin(open && row.canPin())}>
         <ContextMenuTrigger asChild>
           <button
             ref={trigger}
@@ -101,7 +100,7 @@ export const ConversationRow = memo(function ConversationRow({
           </button>
         </ContextMenuTrigger>
         <ContextMenuContent aria-label="会话操作">
-          {(row.pinned || row.kind === 'bot' || (row.tabId && canPin)) && (
+          {canPin && (
             <ContextMenuItem onSelect={row.togglePin}>
               {row.pinned ? <PinOff /> : <Pin />}
               {row.pinned ? '取消置顶' : row.kind === 'bot' ? '置顶智能体' : '置顶会话'}
