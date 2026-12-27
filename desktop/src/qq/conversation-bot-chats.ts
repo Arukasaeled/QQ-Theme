@@ -1,0 +1,150 @@
+import { useMemo, useSyncExternalStore } from 'react'
+import {
+  readBotBackgroundSessionTabs,
+  subscribeBotBackgroundSessionTabs
+} from '@/components/bots/bot-background-sessions'
+import { openBotSession } from '@/components/bots/bot-session-open'
+import { hasStructuredAgentSessionLaunchCancellationTombstone } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
+import { wasStructuredAgentLaunchClosedByLocalCancel } from '@/lib/agent-session/launch/structured-agent-session-local-launch-cancel'
+import { readHostBots } from '@/lib/bot-catalog-snapshot'
+import { ownBotHost } from '@/lib/bot-hosts'
+import { readBotOwnChats } from '@/lib/bot-own-work'
+import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
+import { structuredChatShownName } from '@/runtime/native-chat/naming/structured-chat-shown-name'
+import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
+import { useAppStore } from '@/store'
+import { shallow } from '@/store/shallow'
+import { chatPaneKey } from '../../../shared/agent-session/view/chat-pane-address'
+import { structuredAgentSessionAgentStatus } from '../../../shared/agent-session/view/structured-agent-session-agent-status'
+import type { Bot } from '../../../shared/bot-types'
+import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
+import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
+import { agentIdentity, wasChatClosed, type ConversationItem } from './conversation-model'
+
+function subscribe(listener: () => void) {
+  const stopTabs = subscribeBotBackgroundSessionTabs(listener)
+  const stopStatus = getStructuredAgentSessionStatusFeed(ownBotHost().target).subscribe(
+    (change) => {
+      if (!change || readBotBackgroundSessionTabs().some((tab) => change.has(tab.entityId))) {
+        listener()
+      }
+    }
+  )
+  return () => {
+    stopStatus()
+    stopTabs()
+  }
+}
+
+function liveSideChat(bot: Bot, sessionId: string): ConversationItem | undefined {
+  const { hostId, target } = ownBotHost()
+  const workspaceId = folderWorkspaceKey(bot.folderWorkspaceId)
+  const feed = getStructuredAgentSessionStatusFeed(target)
+  const summary = feed.getSnapshot().get(sessionId)
+  if (
+    bot.hostId !== hostId ||
+    isSharedBotPlaceholder(bot) ||
+    bot.chatSessionId === sessionId ||
+    isBotGroupMemberSession(sessionId) ||
+    summary?.workspaceId !== workspaceId ||
+    feed.getSessionObservation(sessionId) !== 'live' ||
+    !summary.hostExecutionOwned ||
+    summary.hostExecutionPhase !== 'ready' ||
+    !summary.keepRunningOnClose ||
+    summary.stopping ||
+    summary.commandOnly ||
+    (summary.status !== 'working' && summary.status !== 'attention') ||
+    wasStructuredAgentLaunchClosedByLocalCancel(sessionId) ||
+    hasStructuredAgentSessionLaunchCancellationTombstone(workspaceId, sessionId)
+  ) {
+    return undefined
+  }
+  // The native background list also includes runs, workers and connector threads.
+  const paneKey = chatPaneKey(sessionId)
+  const side = readBotOwnChats(bot)?.find((chat) => chat.paneKey === paneKey)
+  if (!side) {
+    return undefined
+  }
+  return {
+    key: JSON.stringify([hostId, workspaceId, 'chat', sessionId]),
+    kind: 'chat',
+    hostId,
+    workspaceId,
+    sessionId,
+    paneKey,
+    bot,
+    name: bot.name,
+    agent: agentIdentity(summary.agent).agent,
+    title: structuredChatShownName(feed, sessionId) || side.title || '侧聊',
+    root: summary.launchDirectory ?? '',
+    updatedAt: summary.updatedAt,
+    status: structuredAgentSessionAgentStatus({
+      status: summary.status,
+      awaitsAnswer: summary.awaitsAnswer,
+      attentionAsksOnlyQuestions: summary.attentionAsksOnlyQuestions
+    }).state,
+    active: false,
+    pinned: false
+  }
+}
+
+const empty: readonly ConversationItem[] = []
+const skip = () => () => {}
+
+export function useLiveBotSideChats(bots: readonly Bot[], hydrated: boolean) {
+  const homes = useMemo(() => {
+    const { hostId } = ownBotHost()
+    const byWorkspace = new Map<string, Bot>()
+    if (hydrated) {
+      for (const bot of bots) {
+        if (bot.hostId === hostId && !isSharedBotPlaceholder(bot)) {
+          byWorkspace.set(folderWorkspaceKey(bot.folderWorkspaceId), bot)
+        }
+      }
+    }
+    return byWorkspace
+  }, [bots, hydrated])
+  const snapshot = useMemo(() => {
+    let previous = empty
+    return () => {
+      if (!homes.size) {
+        return empty
+      }
+      const rows: ConversationItem[] = []
+      for (const tab of readBotBackgroundSessionTabs()) {
+        const bot = homes.get(tab.worktreeId)
+        const row = bot && liveSideChat(bot, tab.entityId)
+        if (row) {
+          rows.push(row)
+        }
+      }
+      if (
+        rows.length !== previous.length ||
+        rows.some((row, index) => !shallow(row, previous[index]))
+      ) {
+        previous = rows
+      }
+      return previous
+    }
+  }, [homes])
+  return useSyncExternalStore(homes.size ? subscribe : skip, snapshot)
+}
+
+export function openLiveBotSideChat(item: ConversationItem): void {
+  const { workspaceId, sessionId, hostId } = item
+  const bot = readHostBots(hostId).find(
+    (entry) =>
+      entry.id === item.bot?.id && folderWorkspaceKey(entry.folderWorkspaceId) === workspaceId
+  )
+  if (
+    bot &&
+    sessionId &&
+    !wasChatClosed(useAppStore.getState(), item) &&
+    readBotBackgroundSessionTabs().some(
+      (tab) => tab.entityId === sessionId && tab.worktreeId === workspaceId
+    ) &&
+    liveSideChat(bot, sessionId)
+  ) {
+    openBotSession(bot, sessionId, workspaceId)
+  }
+}
