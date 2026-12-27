@@ -1,0 +1,230 @@
+:root {
+  --qq-header-height: 52px;
+  --qq-titlebar-height: 40px;
+}
+
+/* The native caption overlay samples the frame on .app-layout. */
+:root .app-layout:has(> .titlebar.qq-titlebar) {
+  --shell-frame: var(--qq-frame);
+  --shell-frame-foreground: var(--qq-text);
+}
+
+.titlebar.qq-titlebar {
+  flex: none;
+  height: var(--qq-titlebar-height);
+  min-height: var(--qq-titlebar-height);
+  color: var(--qq-text);
+  background: var(--qq-frame);
+  border-bottom: 1px solid var(--qq-line);
+
+  .titlebar-logo {
+    order: -1;
+    height: 18px;
+    margin-inline: 12px 2px;
+  }
+
+  .window-controls-leading-spacer {
+    order: -2;
+  }
+
+  [aria-label].titlebar-icon-button {
+    margin-inline-start: 0;
+  }
+
+  :is(.sidebar-toggle, .titlebar-icon-button) {
+    color: var(--qq-muted);
+  }
+
+  :is(.sidebar-toggle, .titlebar-icon-button):enabled:hover {
+    color: var(--qq-text);
+    background: var(--qq-hover);
+  }
+
+  .window-controls-titlebar-spacer {
+    margin-inline-start: 6px;
+  }
+}
+
+.qq-titlebar ~ .window-controls {
+  height: var(--qq-titlebar-height);
+}
+
+.qq-profile-trigger {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: min(44vw, 420px);
+  margin-inline: 4px 24px;
+  padding: 4px 8px;
+  gap: 8px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+
+  &:hover,
+  &[data-state='open'] {
+    background: var(--qq-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qq-blue);
+  }
+
+  strong {
+    flex: 0 0 auto;
+    max-width: min(45%, 160px);
+  }
+}
+
+.qq-profile-motto {
+  color: var(--qq-muted);
+}
+
+.qq-profile-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  font-weight: 600;
+  color: var(--qq-text);
+  background: color-mix(in srgb, var(--qq-blue) 24%, var(--qq-canvas));
+}
+
+.qq-profile-popover {
+  -webkit-app-region: no-drag;
+  max-width: calc(100vw - 24px);
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+}
+
+@media (max-width: 680px) {
+  .qq-profile-motto {
+    display: none;
+  }
+
+  .qq-profile-trigger strong {
+    max-width: calc(100% - 32px);
+  }
+}
+
+/* Keep the top strips, their retained placeholders and both sidebars on the same row. */
+.app-shell-frame[data-qq-workspace] {
+  --app-header-height: var(--qq-header-height);
+  --shell-card-inset: 0px;
+  background-color: var(--qq-frame);
+
+  [data-workspace-shell-content] {
+    border-radius: 0;
+    border-color: var(--qq-line);
+    border-bottom-width: 0;
+    border-right-width: 0;
+  }
+
+  :is(.right-sidebar-header-inset, .right-sidebar-header-side-inset) {
+    --window-controls-width: 0px;
+    border-color: var(--qq-line);
+  }
+
+  :is([data-shell-top-strip], [data-teammate-viewing-row]) [data-window-controls-inset],
+  [data-shell-top-strip] .workspace-tab-drag-handle {
+    display: none;
+  }
+
+  .qq-legacy-tabs {
+    display: flex;
+    flex: none;
+    align-items: center;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  :is([data-shell-top-strip], [data-creation-tab-strip], .qq-legacy-tabs) {
+    height: var(--qq-header-height);
+    background-color: var(--qq-canvas);
+    border-bottom: 1px solid var(--qq-line);
+    color: var(--qq-text);
+  }
+
+  :is([data-shell-top-strip], .qq-legacy-tabs) {
+    --tab-active-foreground: var(--qq-text);
+    --tab-inactive-foreground: var(--qq-muted);
+    --tab-strip-divider: var(--qq-line);
+    padding-inline: 3px 5px;
+
+    .terminal-tab-strip > [data-active-tab-dock] {
+      --tab-dock-fill: var(--qq-canvas);
+    }
+  }
+
+  :is([data-shell-top-strip], .qq-legacy-tabs) [data-contextual-tour-target='tab-create-menu'] {
+    margin-inline-start: auto;
+  }
+
+  [data-shell-top-strip] :is([data-contextual-tour-target='tab-create-menu'], .qq-split-button) {
+    color: var(--qq-muted);
+    width: var(--pill-height);
+    height: var(--pill-height);
+
+    > svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    &:hover,
+    &[data-state='open'] {
+      color: var(--qq-text);
+      background-color: var(--qq-hover);
+    }
+  }
+
+  @container tab-strip (min-width: 260px) {
+    [data-shell-top-strip] .qq-split-button {
+      display: inline-flex;
+      margin-inline-start: 4px;
+    }
+  }
+
+  /* Keep the real tab as the title so rename, pin, drag and context menus share one owner. */
+  :is([data-shell-top-strip], .qq-legacy-tabs) [data-qq-tab-bar='session'] {
+    [data-tab-strip-slot]:not(:has([data-tab-rename-input])) {
+      min-width: 0;
+      max-width: 100%;
+
+      > * {
+        max-width: 100%;
+      }
+    }
+
+    [data-pinned-home-slot] {
+      flex-basis: 220px;
+      max-width: calc(100% - 60px);
+    }
+
+    [data-tab-id][data-active='true'] {
+      color: var(--qq-text);
+      background-color: transparent;
+
+      &:hover {
+        background-color: var(--qq-hover);
+      }
+    }
+
+    .tab-label {
+      font-size: var(--text-base);
+      font-weight: 600;
+    }
+
+    [data-pinned='false']:not(:hover, :focus-within) [data-tab-close-button] {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  [data-shell-top-strip] [data-qq-tab-bar='tabs'] [data-active='true'] .tab-label {
+    color: var(--qq-text);
+    font-weight: 600;
+  }
+}

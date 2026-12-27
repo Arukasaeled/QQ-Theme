@@ -1,0 +1,46 @@
+@import './chrome.css';
+
+:root {
+  --qq-frame: #f6f7f9;
+  --qq-canvas: #fff;
+  --qq-list: #f7f8fa;
+  --qq-text: #1e2229;
+  --qq-muted: #666d78;
+  --qq-blue: #0869cf;
+  --qq-line: rgb(0 0 0 / 8%);
+  --qq-selected: #dcecff;
+  --qq-hover: #e9edf3;
+}
+
+:root.dark {
+  --qq-frame: #1e1e1e;
+  --qq-canvas: #232323;
+  --qq-list: #2d2d2d;
+  --qq-text: #ededed;
+  --qq-muted: #acacac;
+  --qq-blue: #47a5ff;
+  --qq-line: rgb(255 255 255 / 8%);
+  --qq-selected: #374c63;
+  --qq-hover: #393939;
+}
+
+[data-qq-workspace] {
+  --worktree-sidebar: var(--qq-list);
+  --worktree-sidebar-foreground: var(--qq-text);
+  --worktree-sidebar-border: var(--qq-line);
+  --worktree-sidebar-accent: var(--qq-hover);
+
+  [data-app-left-column] nav:has([data-app-rail-item]) {
+    background: var(--qq-canvas);
+  }
+
+  [data-app-rail-item] > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  [data-app-rail-item][aria-current='page'] {
+    color: var(--qq-blue);
+    background: transparent;
+  }
+}
