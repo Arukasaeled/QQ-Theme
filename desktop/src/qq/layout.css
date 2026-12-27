@@ -1,4 +1,5 @@
 @import './chrome.css';
+@import './chat.css';
 
 :root {
   --qq-frame: #f6f7f9;

@@ -1,0 +1,441 @@
+diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
+index a7395fe45..a2d411e43 100644
+--- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
++++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
+@@ -214,7 +214,12 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+       ) : sendPending ? (
+         <Loader2 className="size-4 animate-spin" />
+       ) : (
+-        <ArrowUp className="size-4" />
++        <>
++          <ArrowUp className="size-4" />
++          <span data-chat-send-label className="hidden" aria-hidden>
++            {t('components.native-chat.composer.send', 'Send')}
++          </span>
++        </>
+       )}
+     </NativeChatComposerPrimaryButton>
+   )
+diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
+index 85e49128f..035852b37 100644
+--- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
++++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
+@@ -248,6 +248,7 @@ export function NativeChatComposerToolbar({
+         {/* Why: the filled circle is its visible edge, so pad it to match the glyph gaps beside the mic. */}
+         <div
+           ref={primaryRef}
++          data-chat-primary-action=""
+           className="inline-flex shrink-0 group-data-[terminal=false]/toolbar:pl-1.5"
+         >
+           {primary}
+diff --git a/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx b/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx
+index 37169e6ed..09e4f24f9 100644
+--- a/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx
++++ b/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx
+@@ -1,4 +1,5 @@
+ import { NativeChatPromptEditor } from './NativeChatPromptEditor'
++import { NativeChatComposerResizeHandle } from './NativeChatComposerResizeHandle'
+ import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
+ import type { NativeChatComposerInput } from './native-chat-composer-input'
+ import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react'
+@@ -96,6 +97,7 @@ export function NativeChatComposerField({
+   const t = useTranslate()
+   // Save is disabled and so never focused: the box names why too, so Enter doing nothing is explained.
+   const saveReasonId = useId()
++  const editorSlotId = useId()
+   const saveReason = editSession && sendButtonDisabled ? editSession.saveBlockedReason : undefined
+   const draftNotSaved = useNativeChatComposerDraftUnsaved(draftScopeKey)
+   const glowing = useNativeChatComposerGlow(draftScopeKey)
+@@ -129,19 +131,11 @@ export function NativeChatComposerField({
+   const editorSelect = useLatestHandler(onTextareaSelect)
+   // An open picker takes Tab first; another mode's hint outranks the suggestion.
+   const suggestion = autocomplete.mode === 'none' ? promptSuggestion : undefined
+-  const placeholderSuggestion =
++  const canShowHint =
+     !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null && !disabled
+-      ? suggestion
+-      : undefined
++  const placeholderSuggestion = canShowHint ? suggestion : undefined
+   // A disabled box already dims to half, so its hint keeps the faint tone.
+-  const showsIdleHint =
+-    idleHint != null &&
+-    !disabled &&
+-    !launchPrompt &&
+-    !editSession &&
+-    !goalMode?.active &&
+-    placeholderHint == null &&
+-    suggestion == null
++  const showsIdleHint = idleHint != null && canShowHint && suggestion == null
+   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
+     noteComposerKey(event)
+     if (
+@@ -232,7 +226,10 @@ export function NativeChatComposerField({
+       data-composer-field={launch ? undefined : ''}
+       className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
+     >
+-      <div className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}>
++      <div
++        data-chat-composer={docked ? (joinedCard === null ? 'standalone' : 'joined') : undefined}
++        className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}
++      >
+         <div
+           className={cn('relative w-full', docked && 'mx-auto max-w-(--chat-content-max-width)')}
+         >
+@@ -280,6 +277,7 @@ export function NativeChatComposerField({
+               glowing && 'native-chat-composer-glow'
+             )}
+           >
++            {docked && <NativeChatComposerResizeHandle controls={editorSlotId} />}
+             {placeholderHint && draft && placeholderHint !== sendBlockedReason ? (
+               <p className="px-1.5 pt-1 text-xs text-chat-foreground-faint">{placeholderHint}</p>
+             ) : null}
+@@ -302,7 +300,11 @@ export function NativeChatComposerField({
+                 ))}
+               </div>
+             ) : null}
+-            <div className={cn('group/suggestion relative', launch && 'min-w-0 flex-1')}>
++            <div
++              id={editorSlotId}
++              data-composer-editor-slot=""
++              className={cn('group/suggestion relative', launch && 'min-w-0 flex-1')}
++            >
+               <NativeChatPromptEditor
+                 scopeKey={draftScopeKey}
+                 positionTarget={positionTarget}
+@@ -381,7 +383,10 @@ export function NativeChatComposerField({
+                 />
+               ) : null}
+             </div>
+-            <div className={launch ? 'shrink-0' : 'flex flex-wrap items-center gap-2 pt-0.5'}>
++            <div
++              data-composer-actions-slot=""
++              className={launch ? 'shrink-0' : 'flex flex-wrap items-center gap-2 pt-0.5'}
++            >
+               <NativeChatComposerActions
+                 editSession={editSession}
+                 attachDisabled={attachDisabled}
+diff --git a/src/renderer/src/components/native-chat/conversation/slots/use-native-chat-transcript-row-context.ts b/src/renderer/src/components/native-chat/conversation/slots/use-native-chat-transcript-row-context.ts
+index 189479e95..3c74368ef 100644
+--- a/src/renderer/src/components/native-chat/conversation/slots/use-native-chat-transcript-row-context.ts
++++ b/src/renderer/src/components/native-chat/conversation/slots/use-native-chat-transcript-row-context.ts
+@@ -8,6 +8,7 @@ import type { StructuredAgentSessionHostWork } from '../../session/structured/us
+ type NativeChatTranscriptRowContextInput = Omit<
+   NativeChatTranscriptRowContext,
+   | 'agentName'
++  | 'agentType'
+   | 'hostAgentName'
+   | 'actionablePromptIds'
+   | 'timedRows'
+@@ -40,6 +41,7 @@ export function useNativeChatTranscriptRowContext({
+     () => ({
+       turnBot,
+       agentName: structuredAgentLabel(agent),
++      agentType: agent,
+       hostAgentName: agentHostName(agent),
+       heldTextSession: sessionId ?? undefined,
+       savesAsRepliesGrow: agent === 'claude' || agent === 'codex',
+diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx
+index 9a0a0a458..1b735398d 100644
+--- a/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx
++++ b/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx
+@@ -23,6 +23,8 @@ import { NativeChatForkAction } from '../actions/NativeChatForkAction'
+ import type { useNativeChatWorkRun } from '../../tools/runs/use-native-chat-work-run'
+ import { useTranslate } from '@/i18n/use-translate'
+ import { NativeChatGalleryMessageContext } from '../../media/images/gallery/native-chat-image-gallery-context'
++import { BotAvatarTile } from '../../../bots/avatars/BotAvatar'
++import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+ 
+ function messageIsStreaming(
+   message: NativeChatMessage,
+@@ -80,6 +82,10 @@ export function NativeChatAssistantMessageRow({
+   // a turn they belong to its holder, which may draw only images when folding hid its words.
+   // A subagent's sheet is read-only history: its rows offer no turn actions.
+   const inSheet = useContext(NativeChatInSubagentSheet)
++  const sender =
++    message.role === 'assistant' && !inSheet && (shownWords || hasImages)
++      ? (props.bot?.name ?? props.agentName)
++      : undefined
+   const showControls =
+     !isSystem &&
+     !inSheet &&
+@@ -100,6 +106,29 @@ export function NativeChatAssistantMessageRow({
+         isSystem && 'text-xs text-chat-foreground-faint'
+       )}
+     >
++      {sender ? (
++        <>
++          <span data-native-chat-avatar aria-hidden data-native-chat-find-skip className="hidden">
++            {props.bot ? (
++              <BotAvatarTile
++                src={props.bot.src}
++                outfit={props.bot.outfit}
++                fallback={props.bot.fallback}
++                className="size-full rounded-full text-sm"
++              />
++            ) : (
++              <AgentTypeIcon agentType={props.agentType} size={20} />
++            )}
++          </span>
++          <span
++            data-native-chat-sender
++            data-native-chat-find-skip
++            className="hidden truncate text-xs text-chat-foreground-faint select-none"
++          >
++            {sender}
++          </span>
++        </>
++      ) : null}
+       <NativeChatImageAttachments
+         blocks={prose}
+         runtimeContext={runtimeContext}
+diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatMessageRow.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatMessageRow.tsx
+index f867456a3..a6897ac28 100644
+--- a/src/renderer/src/components/native-chat/messages/rows/NativeChatMessageRow.tsx
++++ b/src/renderer/src/components/native-chat/messages/rows/NativeChatMessageRow.tsx
+@@ -6,6 +6,7 @@ import type { NativeChatForkRowAction } from '../actions/use-native-chat-fork'
+ import { NativeChatUserMessageRow } from './NativeChatUserMessageRow'
+ import { NativeChatAgentMessageCard } from './NativeChatAgentMessageCard'
+ import { NativeChatAssistantMessageRow } from './NativeChatAssistantMessageRow'
++import type { BotChatIdentity } from '../../../bots/use-bot-chat-identity'
+ import type {
+   NativeChatMessage,
+   NativeChatToolCallBlock
+@@ -87,6 +88,8 @@ export type NativeChatDeliveryNotice =
+ export type MessageRowProps = {
+   message: NativeChatMessage
+   agentName?: string
++  agentType?: AgentType
++  bot?: BotChatIdentity | null
+   hostAgentName?: string
+   previousTodoWrite?: NativeChatToolCallBlock
+   previousUpdatePlan?: NativeChatToolCallBlock
+diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatTranscriptRow.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatTranscriptRow.tsx
+index e0cd83c6f..f5d313f97 100644
+--- a/src/renderer/src/components/native-chat/messages/rows/NativeChatTranscriptRow.tsx
++++ b/src/renderer/src/components/native-chat/messages/rows/NativeChatTranscriptRow.tsx
+@@ -1,4 +1,5 @@
+ import type { BotChatIdentity } from '../../../bots/use-bot-chat-identity'
++import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+ import { memo, useCallback, useContext } from 'react'
+ import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
+ import { cn } from '@/lib/class-names'
+@@ -33,6 +34,7 @@ import { NativeChatBotNeedsYouCards } from '../../bot-items/NativeChatBotNeedsYo
+ export type NativeChatTranscriptRowContext = {
+   turnBot?: BotChatIdentity | null
+   agentName?: string
++  agentType?: AgentType
+   /** The agent's English name as its host writes it, for matching host words. */
+   hostAgentName?: string
+   /** The chat this transcript shows, so its replies draw at once only text their own chat held. */
+@@ -224,6 +226,8 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
+         <MessageRow
+           message={message}
+           agentName={context.agentName}
++          agentType={context.agentType}
++          bot={context.turnBot}
+           hostAgentName={context.hostAgentName}
+           previousTodoWrite={predecessors?.todowrite}
+           previousUpdatePlan={predecessors?.update_plan}
+diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatUserMessageRow.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatUserMessageRow.tsx
+index e0558c71c..73c37a508 100644
+--- a/src/renderer/src/components/native-chat/messages/rows/NativeChatUserMessageRow.tsx
++++ b/src/renderer/src/components/native-chat/messages/rows/NativeChatUserMessageRow.tsx
+@@ -2,7 +2,7 @@ import { useContext } from 'react'
+ import { NativeChatSetupButton } from '../../host-access/NativeChatSetupButton'
+ import { NativeChatTranscriptSignInNotice } from '../../host-access/NativeChatSignInRow'
+ import { NativeChatUserBubble } from './NativeChatUserBubble'
+-import { Clock, Goal, RotateCw } from 'lucide-react'
++import { Clock, Goal, RotateCw, UserRound } from 'lucide-react'
+ import { Button } from '@/components/ui/button'
+ import { cn } from '@/lib/class-names'
+ import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
+@@ -188,6 +188,11 @@ export function NativeChatUserMessageRow({
+         from ? 'items-start' : 'items-end'
+       )}
+     >
++      {!from && !message.asker && !message.itemOwner && !typist ? (
++        <span data-native-chat-avatar aria-hidden data-native-chat-find-skip className="hidden">
++          <UserRound className="size-5" />
++        </span>
++      ) : null}
+       {!from && message.asker ? <NativeChatConnectorAskerTag asker={message.asker} /> : null}
+       {!from && !message.asker && (message.itemOwner || typist || slackPost?.state === 'posted') ? (
+         <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
+diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
+index 32fae3713..b133a0ffb 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
+@@ -1,4 +1,7 @@
+ import { MessageSquarePlus } from 'lucide-react'
++import { useRef } from 'react'
++import { createPortal } from 'react-dom'
++import { useChatToolbarSlot } from '@/qq/ChatToolbarSlot'
+ import { Button } from '@/components/ui/button'
+ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+ import { useTranslate } from '@/i18n/use-translate'
+@@ -47,6 +50,8 @@ export function NativeChatPaneHeader({
+ }): React.JSX.Element {
+   const t = useTranslate()
+   const actions = useStructuredChatPaneActions(tabId, worktreeId, groupId)
++  const toolbar = useChatToolbarSlot(tabId)
++  const headerRef = useRef<HTMLDivElement>(null)
+   const tabHostId = useAppStoreEntry(
+     'unifiedTabsByWorktree',
+     worktreeId,
+@@ -88,8 +93,52 @@ export function NativeChatPaneHeader({
+         : sharedHost
+           ? t('bots.share.sharedBy', 'Shared by {{name}}', { name: sharedHost.ownerName })
+           : undefined
++  const controls = (
++    <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
++      {handOff && focused ? (
++        <Tooltip>
++          <TooltipTrigger asChild>
++            <Button
++              type="button"
++              variant="pane-title"
++              size="icon-xs"
++              aria-label={handOffLabel}
++              disabled={handOff.disabled}
++              onClick={(event) => {
++                event.stopPropagation()
++                handOff.open()
++              }}
++            >
++              <MessageSquarePlus className="size-3" />
++            </Button>
++          </TooltipTrigger>
++          <TooltipContent side="bottom" sideOffset={4}>
++            {handOffLabel}
++          </TooltipContent>
++        </Tooltip>
++      ) : null}
++      {continueInTerminalShown &&
++      !onBotPage &&
++      nativeChat.agent &&
++      agentForksConversations(nativeChat.agent) ? (
++        <NativeChatResumeInCliButton
++          tabId={tabId}
++          worktreeId={worktreeId}
++          nativeChat={nativeChat}
++        />
++      ) : null}
++      <NativeChatPaneSplitButton
++        headerRef={headerRef}
++        focused={focused}
++        onSplitRight={actions.onSplitRight}
++        onSplitDown={actions.onSplitDown}
++      />
++      <NativeChatSettingsButton />
++    </div>
++  )
+   return (
+     <div
++      ref={headerRef}
+       className="pane-title-bar z-20"
+       data-chromeless=""
+       data-active-pane={focused ? '' : undefined}
+@@ -99,46 +148,7 @@ export function NativeChatPaneHeader({
+       {homeOf !== null && bot ? (
+         <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
+       ) : null}
+-      <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
+-        {handOff && focused ? (
+-          <Tooltip>
+-            <TooltipTrigger asChild>
+-              <Button
+-                type="button"
+-                variant="pane-title"
+-                size="icon-xs"
+-                aria-label={handOffLabel}
+-                disabled={handOff.disabled}
+-                onClick={(event) => {
+-                  event.stopPropagation()
+-                  handOff.open()
+-                }}
+-              >
+-                <MessageSquarePlus className="size-3" />
+-              </Button>
+-            </TooltipTrigger>
+-            <TooltipContent side="bottom" sideOffset={4}>
+-              {handOffLabel}
+-            </TooltipContent>
+-          </Tooltip>
+-        ) : null}
+-        {continueInTerminalShown &&
+-        !onBotPage &&
+-        nativeChat.agent &&
+-        agentForksConversations(nativeChat.agent) ? (
+-          <NativeChatResumeInCliButton
+-            tabId={tabId}
+-            worktreeId={worktreeId}
+-            nativeChat={nativeChat}
+-          />
+-        ) : null}
+-        <NativeChatPaneSplitButton
+-          focused={focused}
+-          onSplitRight={actions.onSplitRight}
+-          onSplitDown={actions.onSplitDown}
+-        />
+-        <NativeChatSettingsButton />
+-      </div>
++      {toolbar ? createPortal(controls, toolbar) : controls}
+     </div>
+   )
+ }
+diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneSplitButton.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneSplitButton.tsx
+index dcb5cf2fd..671fa2d8e 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneSplitButton.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneSplitButton.tsx
+@@ -9,10 +9,12 @@ import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
+ import { smartPaneSplitSide } from '@/lib/pane-manager/pane-layout/smart-pane-split'
+ 
+ export function NativeChatPaneSplitButton({
++  headerRef,
+   focused,
+   onSplitRight,
+   onSplitDown
+ }: {
++  headerRef?: React.RefObject<HTMLDivElement | null>
+   focused: boolean
+   onSplitRight: () => void
+   onSplitDown: () => void
+@@ -21,14 +23,16 @@ export function NativeChatPaneSplitButton({
+   const buttonRef = useRef<HTMLButtonElement>(null)
+   const [side, setSide] = useState<ReturnType<typeof smartPaneSplitSide>>('right')
+   useLayoutEffect(() => {
+-    const pane = buttonRef.current?.closest('[data-native-chat-root="true"]')
++    const pane = (headerRef?.current ?? buttonRef.current)?.closest(
++      '[data-native-chat-root="true"]'
++    )
+     if (!pane) {
+       return undefined
+     }
+     const updateSide = (): void => setSide(smartPaneSplitSide(pane.getBoundingClientRect()))
+     updateSide()
+     return observeElementResize(pane, updateSide)
+-  }, [])
++  }, [headerRef])
+   const splitRight = side === 'right'
+   const SplitIcon = splitRight ? Columns2 : Rows2
+   const label = splitRight
+diff --git a/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx b/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx
+index 995f5d881..023971574 100644
+--- a/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx
++++ b/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx
+@@ -1,4 +1,5 @@
+ import { useCallback } from 'react'
++import { ChatToolbarSlot } from '@/qq/ChatToolbarSlot'
+ import { useAppStoreKey } from '@/store/use-app-store-keys'
+ import { CollapsedSidebarHeaderSpacer } from '@/app-shell/chrome/CollapsedSidebarHeaderSpacer'
+ import TabBar from '../../tab-bar/TabBar'
+@@ -222,6 +223,9 @@ export function TabGroupHeaderStrip({
+           {reserveRightTitlebarSpace ? (
+             <div className="workspace-tab-drag-handle w-10 min-w-0 @max-[203px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[243px]/tab-strip:hidden" />
+           ) : null}
++          {isShellTopStrip && activeTab?.contentType === 'agent-session' && (
++            <ChatToolbarSlot tabId={activeTab.id} />
++          )}
+           <TabGroupStripActions
+             worktreeId={worktreeId}
+             groupId={groupId}

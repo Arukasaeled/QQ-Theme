@@ -149,6 +149,7 @@
   }
 
   :is([data-shell-top-strip], .qq-legacy-tabs) {
+    --tab-bar: var(--qq-canvas);
     --tab-active-foreground: var(--qq-text);
     --tab-inactive-foreground: var(--qq-muted);
     --tab-strip-divider: var(--qq-line);
@@ -181,9 +182,47 @@
   }
 
   @container tab-strip (min-width: 260px) {
-    [data-shell-top-strip] .qq-split-button {
+    [data-shell-top-strip]:not(:has(.qq-chat-tools:not(:empty))) .qq-split-button {
       display: inline-flex;
       margin-inline-start: 4px;
+    }
+  }
+
+  .qq-chat-tools {
+    display: flex;
+    align-items: center;
+    flex: none;
+
+    &:empty {
+      display: none;
+    }
+
+    .pane-title-actions {
+      gap: 4px;
+    }
+
+    button {
+      opacity: 1;
+      width: var(--pill-height);
+      height: var(--pill-height);
+      color: var(--qq-muted);
+      border-radius: var(--radius-md);
+
+      &:enabled:hover,
+      &[data-state='open'] {
+        color: var(--qq-text);
+        background: var(--qq-hover);
+      }
+
+      &:disabled {
+        opacity: 0.45;
+      }
+
+      > svg {
+        width: 16px;
+        height: 16px;
+        stroke-width: 1.75;
+      }
     }
   }
 

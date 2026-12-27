@@ -11,7 +11,7 @@ type QQProfile = { nickname: string; motto: string; avatar: string | null }
 
 const emptyProfile: QQProfile = {
   nickname: '',
-  motto: 'Make it work, make it right, make it fast.',
+  motto: '',
   avatar: null
 }
 
@@ -89,7 +89,9 @@ function ProfileMenu({ storageKey }: { storageKey: string }): React.JSX.Element 
             <Avatar profile={profile} name={name} />
           </span>
           <strong className="truncate text-sm font-semibold">{name}</strong>
-          <span className="qq-profile-motto truncate text-xs">{profile.motto}</span>
+          {profile.motto && (
+            <span className="qq-profile-motto truncate text-xs">{profile.motto}</span>
+          )}
         </button>
       </PopoverTrigger>
       <PopoverContent
