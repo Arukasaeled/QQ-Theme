@@ -16,8 +16,9 @@ import { useConversationUnread } from './qq-conversation-unread'
 
 const filters = [
   ['all', '全部'],
-  ['favorites', '收藏'],
-  ['unread', '未读']
+  ['unread', '未读'],
+  ['waiting', '待处理'],
+  ['favorites', '收藏']
 ] as const
 
 export type SidebarProps = ConversationSnapshot & {
@@ -138,7 +139,7 @@ export function QQConversationSidebar({
       <div
         role="group"
         aria-label="会话筛选"
-        className="flex shrink-0 gap-1 border-b border-(--qq-line) px-3 py-1"
+        className="qq-filters flex shrink-0 gap-1 border-b border-(--qq-line) px-2 py-1.5"
       >
         {filters.map(([value, label]) => (
           <Button
@@ -185,7 +186,9 @@ export function QQConversationSidebar({
                       ? '暂无收藏的会话'
                       : filter === 'unread'
                         ? '暂无未读会话'
-                        : '暂无会话'}
+                        : filter === 'waiting'
+                          ? '没有待处理的会话'
+                          : '暂无会话'}
                 </span>
                 {searching ? (
                   <Button type="button" variant="ghost" size="sm" onClick={clearSearch}>
@@ -203,7 +206,7 @@ export function QQConversationSidebar({
             getRowKey={getRowKey}
             renderRow={renderRow}
             scrollElement={scroller}
-            estimateRowHeightPx={appearance.compact ? 54 : 78}
+            estimateRowHeightPx={appearance.compact ? 54 : 68}
             activeRowKey={activeRowKey}
             revealActiveRowOnKeyChangeOnly
             announceListPosition

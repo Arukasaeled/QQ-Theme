@@ -98,8 +98,12 @@ export function createConversationSelector(renames: ChatRenames) {
         indexed.delete(key)
         reordered = true
       }
-      for (const [key, item] of next) {
+      for (let [key, item] of next) {
         const old = items.get(key)
+        // Background side chats also publish timestamps on every streaming update.
+        if (old?.status === 'working' && item.status === 'working' && old.updatedAt !== item.updatedAt) {
+          item = { ...item, updatedAt: old.updatedAt }
+        }
         if (old && shallow(old, item)) {
           continue
         }

@@ -104,7 +104,7 @@
   position: relative;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 13px 14px;
   text-align: start;
   cursor: pointer;
 
@@ -135,6 +135,7 @@
   }
 
   time,
+  .qq-summary,
   .qq-conversation-project {
     color: var(--qq-muted);
   }
@@ -190,4 +191,45 @@
   padding: 32px 12px;
   color: var(--qq-muted);
   font-size: var(--text-xs);
+}
+
+.qq-conversation-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 6em;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.qq-conversation-row[data-current='true'] .qq-summary {
+  color: var(--qq-text);
+}
+
+.qq-filters button {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 2px;
+  &[aria-pressed='true'] {
+    color: var(--qq-blue);
+    background: color-mix(in srgb, var(--qq-blue) 12%, transparent);
+  }
+}
+
+.qq-summary b {
+  margin-right: 4px;
+  font-weight: 600;
+}
+.qq-pending {
+  color: light-dark(#a84b00, #ffb454);
+}
+.qq-reply {
+  color: light-dark(#7337ba, #d2a6ff);
+}
+.qq-draft {
+  color: light-dark(#ca263d, #ff7886);
+}
+.qq-activity {
+  color: var(--qq-blue);
 }

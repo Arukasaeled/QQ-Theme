@@ -28,6 +28,7 @@ import {
 } from '../../../shared/workspace-layout/terminal-topology/terminal-pane-tree'
 import {
   activityTime,
+  conversationPreview,
   agentIdentity,
   conversationHost,
   ownsTab,
@@ -281,6 +282,7 @@ export function terminalConversations(
         leafId,
         split,
         ...identity,
+        ...conversationPreview(entry),
         title,
         root: workspace?.path || terminal.startupCwd || provider?.cwd || '',
         updatedAt:

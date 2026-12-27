@@ -4,7 +4,11 @@ import type { Display } from './conversation-displays'
 import { conversationFavoriteKey } from './qq-conversation-favorites'
 import type { ConversationUnread } from './qq-conversation-unread'
 
-export type ConversationFilter = 'all' | 'favorites' | 'unread'
+export type ConversationFilter = 'all' | 'favorites' | 'unread' | 'waiting'
+
+export function needsAttention(row: Conversation) {
+  return row.status === 'waiting' || row.status === 'blocked'
+}
 
 const terms = new WeakMap<Conversation, string>()
 function matches(row: Conversation, needle: string, display?: Display) {
@@ -54,6 +58,7 @@ export function useConversationList(
     return rows.filter(
       (row) =>
         (filter !== 'favorites' || favorites.has(conversationFavoriteKey(row))) &&
+        (filter !== 'waiting' || needsAttention(row)) &&
         (filter !== 'unread' || unread.has(row.key)) &&
         (!needle || matches(row, needle, displays[row.key]))
     )

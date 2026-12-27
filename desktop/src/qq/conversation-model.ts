@@ -146,3 +146,28 @@ export function agentIdentity(type: string | undefined) {
   const agent = agentTypeToIconAgent(type) ?? undefined
   return { agent, name: agent ? getAgentLabel(agent) : formatAgentTypeLabel(type) }
 }
+
+export function conversationPreview(entry?: AgentStatusEntry) {
+  if (!entry) return {}
+  const tool = entry.toolName ?? ''
+  const question =
+    Boolean(entry.interactivePrompt) || /askuserquestion|request_user_input/i.test(tool)
+  if (entry.state === 'working') {
+    const preview = /read|open_file/i.test(tool)
+      ? '正在读取文件…'
+      : /edit|write|patch/i.test(tool)
+        ? '正在编辑文件…'
+        : /search|grep|glob/i.test(tool)
+          ? '正在搜索…'
+          : /bash|shell|exec/i.test(tool)
+            ? '正在执行命令…'
+            : '正在输入…'
+    return { preview }
+  }
+  const reply = !entry.lastAssistantMessageIsToolOutput && entry.lastAssistantMessage
+  const message = reply || entry.prompt || entry.lastCompletedAssistantMessage
+  return {
+    question,
+    preview: message?.slice(0, 120).replace(/\s+/g, ' ').replaceAll('**', '').trim()
+  }
+}

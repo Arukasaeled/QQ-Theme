@@ -1,8 +1,22 @@
-import { lazy, Suspense, memo, useLayoutEffect, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  memo,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useCallback
+} from 'react'
 import { Folder, MailOpen, Moon, Pencil, Pin, PinOff, Star, UserPen, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
-import { MiddleEllipsisLabel } from '@/components/new-workspace/run-target/MiddleEllipsisLabel'
+import { needsAttention } from './use-conversation-list'
+import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
+import {
+  readNativeChatComposerDraft,
+  subscribeToNativeChatComposerDraft
+} from '@/components/native-chat/drafts/native-chat-composer-draft-store'
 import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
 import {
   ContextMenu,
@@ -23,6 +37,17 @@ import { conversationFavoriteKey } from './qq-conversation-favorites'
 import { markConversationRead, type ConversationUnread } from './qq-conversation-unread'
 
 const ConversationNativeMenu = lazy(() => import('./ConversationNativeMenu'))
+
+function DraftLabel({ scope }: { scope: string }) {
+  const hasDraft = useSyncExternalStore(
+    useCallback((notify) => subscribeToNativeChatComposerDraft(scope, notify), [scope]),
+    () => {
+      const draft = readNativeChatComposerDraft(scope)
+      return Boolean(draft.text.trim() || draft.images.length)
+    }
+  )
+  return hasDraft ? <b className="qq-draft">[草稿]</b> : null
+}
 
 export const ConversationRow = memo(function ConversationRow({
   row,
@@ -52,6 +77,13 @@ export const ConversationRow = memo(function ConversationRow({
   )
   const name = display?.name || row.name
   const title = row.title || '未命名会话'
+  const project = display?.project || row.root.split(/[\\/]/).filter(Boolean).at(-1)
+  const draftScope =
+    row.kind === 'terminal'
+      ? row.paneKey
+      : row.sessionId && structuredAgentSessionDraftScopeKey(row.sessionId)
+  const waiting = needsAttention(row)
+  const working = row.status === 'working'
   return (
     <>
       <ContextMenu onOpenChange={setMenu}>
@@ -100,6 +132,12 @@ export const ConversationRow = memo(function ConversationRow({
                   >
                     {name}
                   </strong>
+                  {project && (
+                    <span className="qq-conversation-project" title={row.root || project}>
+                      <Folder className="size-3 shrink-0" />
+                      <span className="truncate">{project}</span>
+                    </span>
+                  )}
                   {favorite && (
                     <span className="shrink-0" title="已收藏">
                       <Star aria-hidden="true" className="size-3 fill-current text-(--qq-muted)" />
@@ -123,20 +161,17 @@ export const ConversationRow = memo(function ConversationRow({
                   )
                 )}
               </span>
-              <span className="truncate text-[13px] leading-4.5" title={title}>
-                {title}
-              </span>
-              <span
-                className="qq-conversation-project flex items-center gap-1 text-xs leading-4"
-                title={row.root || display?.project}
-              >
-                <Folder className="size-3 shrink-0" />
-                {display?.project ? (
-                  <span className="truncate">{display.project}</span>
-                ) : row.root ? (
-                  <MiddleEllipsisLabel text={row.root} />
+              <span className="qq-summary truncate text-[13px] leading-5" title={title}>
+                {waiting && (
+                  <b className={row.question ? 'qq-reply' : 'qq-pending'}>
+                    {row.question ? '[等你回复]' : '[待处理]'}
+                  </b>
+                )}
+                {draftScope && <DraftLabel scope={draftScope} />}
+                {working ? (
+                  <span className="qq-activity">{row.preview || '正在输入…'}</span>
                 ) : (
-                  '未指定目录'
+                  row.preview || title
                 )}
               </span>
             </span>

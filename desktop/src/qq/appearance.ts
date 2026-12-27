@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 export const accents = {
-  blue: { label: '海蓝', action: '#0865c8', dark: '#5cafff' },
+  blue: { label: '海蓝', action: '#0875e8', dark: '#4ca9ff' },
   teal: { label: '青竹', action: '#007663', dark: '#55d4b4' },
   violet: { label: '紫藤', action: '#6b50bd', dark: '#b7a4ff' },
   rose: { label: '蔷薇', action: '#b3355b', dark: '#ff95b0' }

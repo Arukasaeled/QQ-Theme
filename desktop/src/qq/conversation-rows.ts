@@ -30,6 +30,7 @@ import {
 import { terminalConversations } from './conversation-terminals'
 import {
   activityTime,
+  conversationPreview,
   agentIdentity,
   conversationHost,
   conversationRoom,
@@ -156,6 +157,7 @@ export function conversationRows(
       const item: ConversationItem = {
         key: JSON.stringify([hostId, workspaceId, 'chat', sessionId]),
         kind: 'chat',
+        ...conversationPreview(entry),
         hostId,
         workspaceId,
         sessionId,
@@ -243,6 +245,8 @@ export function conversationRows(
       root: home?.folderPath || chat?.root || '',
       updatedAt: Math.max(bot.updatedAt, home?.lastActivityAt ?? 0, chat?.updatedAt ?? 0),
       status: chat?.status,
+      preview: chat?.preview,
+      question: chat?.question,
       active:
         chat?.active ??
         (!selected &&

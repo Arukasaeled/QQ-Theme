@@ -127,6 +127,7 @@ function liveSideChat(bot: Bot, sessionId: string): ConversationItem | undefined
     root: summary.launchDirectory ?? '',
     updatedAt: summary.updatedAt,
     status: state,
+    question: summary.attentionAsksOnlyQuestions,
     active: false,
     pinned: false
   }

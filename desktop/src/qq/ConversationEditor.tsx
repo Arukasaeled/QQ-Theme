@@ -103,7 +103,7 @@ export function ConversationEditor({
               ? row.kind === 'terminal'
                 ? '留空可恢复终端的默认标题。'
                 : '留空可撤销本次打开会话列表后对标题的修改。'
-              : '仅影响这条会话的列表显示，实际项目路径保持不变。'}
+              : '头像和显示名同步到会话列表、标题与聊天消息。实际项目路径保持不变。'}
           </DialogDescription>
         </DialogHeader>
         <form

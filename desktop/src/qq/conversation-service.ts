@@ -13,6 +13,8 @@ export type ConversationItem = {
   agent?: TerminalAgent
   bot?: Bot
   status?: AgentRowState
+  preview?: string
+  question?: boolean
   updatedAt: number
   active: boolean
   pinned: boolean
