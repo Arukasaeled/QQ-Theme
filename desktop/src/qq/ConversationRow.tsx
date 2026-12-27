@@ -11,6 +11,7 @@ import {
 import { Folder, MailOpen, Moon, Pencil, Pin, PinOff, Star, UserPen, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
+import { QQNumber } from './QQNumber'
 import { needsAttention } from './use-conversation-list'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
 import {
@@ -69,10 +70,15 @@ export const ConversationRow = memo(function ConversationRow({
   useLayoutEffect(() => (holding ? lock(row.key) : undefined), [holding, lock, row.key])
   const trigger = useRef<HTMLButtonElement>(null)
   const locale = useIntlLocale()
+  const working = row.status === 'working'
   const showTime = !row.pinned && row.updatedAt > 0
   const time = useNowSnapshot(
-    60000,
-    (now) => (showTime ? formatUiShortTimeAgo(row.updatedAt, locale, now) : ''),
+    working ? 1000 : 60000,
+    (now) => {
+      if (!working) return showTime ? formatUiShortTimeAgo(row.updatedAt, locale, now) : ''
+      const seconds = Math.max(0, Math.floor((now - row.updatedAt) / 1000))
+      return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+    },
     showTime
   )
   const name = display?.name || row.name
@@ -83,7 +89,6 @@ export const ConversationRow = memo(function ConversationRow({
       ? row.paneKey
       : row.sessionId && structuredAgentSessionDraftScopeKey(row.sessionId)
   const waiting = needsAttention(row)
-  const working = row.status === 'working'
   return (
     <>
       <ContextMenu onOpenChange={setMenu}>
@@ -156,7 +161,7 @@ export const ConversationRow = memo(function ConversationRow({
                       className="shrink-0 text-2xs tabular-nums"
                       title={new Date(row.updatedAt).toLocaleString(locale)}
                     >
-                      {time}
+                      {working ? <QQNumber value={time} /> : time}
                     </time>
                   )
                 )}

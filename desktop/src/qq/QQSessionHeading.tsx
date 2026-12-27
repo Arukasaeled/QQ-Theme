@@ -74,6 +74,15 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
 const Peer = createContext<Display | undefined>(undefined)
 export const useQQPeer = () => useContext(Peer)
 
+export function QQPopupIcon({ children }: { children: React.ReactNode }) {
+  const peer = useQQPeer()
+  return peer?.avatar ? (
+    <img className="mr-1 size-4 rounded-full" src={peer.avatar} alt="" draggable={false} />
+  ) : (
+    children
+  )
+}
+
 export function QQPeer({
   worktreeId,
   tabId,

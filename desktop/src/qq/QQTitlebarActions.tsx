@@ -24,12 +24,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import {
-  accents,
-  defaults,
-  useAppearance,
-  type Appearance
-} from './appearance'
+import { accents, defaults, useAppearance, type Appearance } from './appearance'
 import { QQAppearanceTransfer } from './QQAppearanceTransfer'
 import { QQWorkspaceActions } from './QQWorkspaceActions'
 
@@ -40,7 +35,7 @@ function Action({
 }: {
   title: string
   icon: LucideIcon
-  onClick: () => void
+  onClick: React.MouseEventHandler<HTMLButtonElement>
 }) {
   return (
     <Tooltip>
@@ -69,8 +64,27 @@ const options = [
   ['motion', '界面动效']
 ] as const
 
-function changeTheme(theme: (typeof themeModes)[number]['id']) {
-  void appStoreActions.updateSettings({ theme }).catch(() => toast.error('Orca 外观设置未保存'))
+function changeTheme(theme: (typeof themeModes)[number]['id'], event: React.MouseEvent) {
+  const root = document.documentElement
+  const apply = () =>
+    appStoreActions.updateSettings({ theme }).catch(() => {
+      toast.error('Orca 外观设置未保存')
+    })
+  if (
+    !document.startViewTransition ||
+    root.dataset.qqMotion !== 'auto' ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    void apply()
+    return
+  }
+  const rect = event.currentTarget.getBoundingClientRect()
+  const x = event.detail ? event.clientX : rect.x + rect.width / 2
+  const y = event.detail ? event.clientY : rect.y + rect.height / 2
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+  root.style.setProperty('--qq-reveal', x + 'px ' + y + 'px')
+  root.style.setProperty('--qq-radius', radius + 'px')
+  document.startViewTransition({ types: ['qq-theme'], update: apply })
 }
 
 function AppearancePanel({
@@ -95,7 +109,7 @@ function AppearancePanel({
             type="button"
             key={id}
             aria-pressed={theme === id}
-            onClick={() => changeTheme(id)}
+            onClick={(event) => changeTheme(id, event)}
           >
             <Icon className="size-4" />
             {label}
@@ -180,7 +194,7 @@ export function QQTitlebarActions() {
         <Action
           icon={dark ? Sun : Moon}
           title={dark ? '切换到浅色' : '切换到深色'}
-          onClick={() => changeTheme(dark ? 'light' : 'dark')}
+          onClick={(event) => changeTheme(dark ? 'light' : 'dark', event)}
         />
       )}
       <Action icon={SwatchBook} title="外观与布局" onClick={() => setOpen(true)} />

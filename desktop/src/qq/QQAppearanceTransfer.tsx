@@ -39,6 +39,7 @@ function downloadAppearance(value: Appearance) {
   link.download = 'qq-appearance.json'
   try {
     link.click()
+    toast('已发起外观文件下载', { id: 'qq-export' })
   } finally {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }

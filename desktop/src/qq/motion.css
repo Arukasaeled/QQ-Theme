@@ -1,0 +1,155 @@
+/* Digit reels keep a fixed line box, including in the measured status bar. */
+.qq-number {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: pre;
+}
+.qq-digit {
+  display: inline-block;
+  height: 1.2em;
+  overflow: clip;
+  > span {
+    display: block;
+  }
+}
+.qq-filters .qq-number {
+  color: var(--qq-blue);
+  font-weight: 600;
+}
+
+.qq-conversation-header input::-webkit-search-cancel-button {
+  display: none;
+}
+.qq-clear {
+  position: absolute;
+  right: 6px;
+  top: calc(50% - 9px);
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--qq-muted) 18%, transparent);
+  box-shadow: inset 0 1px 1px #ffffff32;
+  &:disabled {
+    scale: 0;
+    opacity: 0;
+  }
+  &:hover {
+    color: var(--qq-blue);
+  }
+}
+
+/* NativeChatExpandable already measures and remembers disclosure per virtual row. */
+[data-qq-chat] [data-native-chat-tool-run-state] {
+  background: color-mix(in srgb, var(--chat-source-foreground) 5%, var(--chat-canvas));
+  border: 1px solid var(--qq-chat-rule);
+  padding: 6px 10px;
+  border-radius: 9px;
+  &::after {
+    content: '';
+    margin-inline: auto 4px;
+    align-self: center;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    rotate: 45deg;
+    transition: rotate var(--qq-motion-normal) var(--qq-ease-out);
+  }
+  &[aria-expanded='true']::after {
+    rotate: -135deg;
+  }
+}
+[data-qq-motion='off'] [data-qq-chat] .collapsible-height-content {
+  animation: none;
+}
+
+@keyframes qq-reveal {
+  from {
+    clip-path: circle(0 at var(--qq-reveal));
+  }
+  to {
+    clip-path: circle(var(--qq-radius) at var(--qq-reveal));
+  }
+}
+@keyframes qq-switch {
+  from {
+    opacity: 0.83;
+  }
+}
+@keyframes qq-develop {
+  from {
+    filter: blur(3px);
+    opacity: 0.3;
+    scale: 0.86;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(qq-theme)::view-transition-old(root),
+  :root:active-view-transition-type(qq-theme)::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  :root:active-view-transition-type(qq-theme)::view-transition-new(root) {
+    animation: qq-reveal 205ms ease-out;
+  }
+
+  [data-qq-motion='auto'] {
+    /* Sampled damped spring. CSS transitions can reverse from the current value. */
+    --qq-spring: linear(0, 0.09, 0.29, 0.52, 0.72, 0.87, 0.97, 1.025, 1.044, 1.04, 1.026, 1.012, 1);
+
+    .qq-digit > span {
+      transition: translate 180ms var(--qq-ease-out);
+    }
+    .qq-clear,
+    .qq-conversation-status {
+      transition:
+        scale 210ms var(--qq-spring),
+        opacity 120ms ease;
+    }
+    .qq-conversation-row:hover .qq-conversation-status {
+      scale: 1.12;
+    }
+    .qq-avatar-preview img {
+      animation: qq-develop 200ms var(--qq-spring);
+    }
+    [data-qq-chat] [data-qq-visible] {
+      animation: qq-switch 85ms ease-out;
+    }
+
+    [data-native-chat-jump-latest] {
+      transition:
+        scale 210ms var(--qq-spring),
+        opacity 130ms ease;
+      &[data-shown='false'] {
+        scale: 0.8;
+      }
+      &:active {
+        scale: 0.9;
+      }
+    }
+    [data-slot='context-menu-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='popover-content'] {
+      animation-timing-function: var(--qq-spring);
+      transition: scale 200ms var(--qq-spring);
+      &[data-state='closed'] {
+        scale: 0.96;
+      }
+      @starting-style {
+        scale: 0.96;
+      }
+    }
+    [data-qq-chat]
+      :is([data-native-chat-user-bubble], [data-native-chat-sender] ~ .native-chat-markdown) {
+      transition: scale 190ms var(--qq-spring);
+      @starting-style {
+        scale: 0.985;
+      }
+    }
+  }
+}

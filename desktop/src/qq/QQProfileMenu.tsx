@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Camera, Settings } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -127,6 +128,7 @@ function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnl
             } catch {
               return false
             }
+            toast.success('个人资料已保存', { id: 'qq-profile' })
             setProfile(next)
             window.dispatchEvent(new StorageEvent('storage', { key: storageKey, newValue }))
             setOpen(false)
@@ -185,7 +187,7 @@ function ProfileEditor({
       }}
     >
       <div className="flex items-center gap-2">
-        <span className="qq-profile-avatar size-12 text-lg">
+        <span className="qq-avatar-preview qq-profile-avatar size-12 text-lg">
           <Avatar profile={draft} name={draft.nickname.trim() || fallbackName} />
         </span>
         <input

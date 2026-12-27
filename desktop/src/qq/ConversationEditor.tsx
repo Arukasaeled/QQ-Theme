@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { useRef, useState } from 'react'
 import { Camera, MessagesSquare } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
@@ -121,6 +122,7 @@ export function ConversationEditor({
               setError('无法保存，请检查本地存储空间。')
               return
             }
+            if (!rename) toast.success('会话外观已保存', { id: 'qq-contact' })
             onDismiss()
           }}
         >
@@ -154,7 +156,9 @@ export function ConversationEditor({
                 />
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <ConversationAvatar row={row} avatar={draft.avatar} />
+                <span className="qq-avatar-preview" key={draft.avatar ? 'custom' : 'default'}>
+                  <ConversationAvatar row={row} avatar={draft.avatar} />
+                </span>
                 <input
                   type="file"
                   ref={fileInput}

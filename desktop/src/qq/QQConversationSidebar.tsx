@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
 import { getRowKey, useConversationList, type ConversationFilter } from './use-conversation-list'
 import { useAppearance } from './appearance'
-import { FolderTree, Search } from 'lucide-react'
+import { QQNumber } from './QQNumber'
+import { FolderTree, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
@@ -109,6 +110,7 @@ export function QQConversationSidebar({
           <Input
             ref={search}
             type="search"
+            className="pr-7"
             variant="sidebarSearch"
             inset="leadingIcon"
             placeholder="搜索"
@@ -116,6 +118,15 @@ export function QQConversationSidebar({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
+          <button
+            type="button"
+            className="qq-clear"
+            aria-label="清除搜索"
+            disabled={!query}
+            onClick={clearSearch}
+          >
+            <X size={12} />
+          </button>
         </div>
         {createButton(false)}
         <QQPeople onShowProjects={onShowProjects} />
@@ -152,6 +163,7 @@ export function QQConversationSidebar({
             onClick={() => setFilter(value)}
           >
             {label}
+            {value === 'unread' && unread.size > 0 && <QQNumber value={unread.size} />}
           </Button>
         ))}
       </div>
