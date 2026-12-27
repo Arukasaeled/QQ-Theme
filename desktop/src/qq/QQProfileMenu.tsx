@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Camera, Settings } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -52,24 +52,30 @@ export function QQProfileMenu(): React.JSX.Element {
 function ProfileMenu({ storageKey }: { storageKey: string }): React.JSX.Element {
   const fallbackName = useAppStoreKey(
     'orcaProfileAuthStatus',
-    (auth) => auth?.cloud?.displayName?.trim() || auth?.cloud?.email?.trim() || '本地用户'
+    (auth) => auth?.cloud?.displayName?.trim() || '本地用户'
   )
   const [profile, setProfile] = useState(() => readProfile(storageKey))
   const [open, setOpen] = useState(false)
   const name = profile.nickname || fallbackName
 
-  useEffect(() => {
-    if (!profile.avatar) {
-      return
-    }
+  useLayoutEffect(() => {
     const root = document.documentElement
-    root.style.setProperty('--qq-user-avatar', `url("${profile.avatar}")`)
-    root.dataset.qqUserAvatar = ''
+    root.style.setProperty(
+      '--qq-user-initial',
+      JSON.stringify(Array.from(name)[0]?.toLocaleUpperCase() ?? '')
+    )
+    root.dataset.qqUserInitial = ''
+    if (profile.avatar) {
+      root.style.setProperty('--qq-user-avatar', `url("${profile.avatar}")`)
+      root.dataset.qqUserAvatar = ''
+    }
     return () => {
+      root.style.removeProperty('--qq-user-initial')
+      delete root.dataset.qqUserInitial
       root.style.removeProperty('--qq-user-avatar')
       delete root.dataset.qqUserAvatar
     }
-  }, [profile.avatar])
+  }, [profile.avatar, name])
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -85,7 +91,7 @@ function ProfileMenu({ storageKey }: { storageKey: string }): React.JSX.Element 
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" className="qq-profile-trigger" aria-label={`编辑个人资料，${name}`}>
-          <span className="qq-profile-avatar size-6 text-xs">
+          <span className="qq-profile-avatar size-7 text-xs">
             <Avatar profile={profile} name={name} />
           </span>
           <strong className="truncate text-sm font-semibold">{name}</strong>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Camera, MessagesSquare } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
@@ -17,65 +17,14 @@ import { AGENT_SESSION_CONVERSATION_NAME_MAX_LENGTH } from '../../../shared/agen
 import type { Conversation } from './conversation-service'
 import { cropAvatar } from './qq-avatar'
 
-type Display = { name: string; project: string; avatar: string | null }
-type Displays = Record<string, Display>
+import type { Display } from './conversation-displays'
+
 const defaults: Display = { name: '', project: '', avatar: null }
 
 export type ConversationDisplayProps = {
   row: Conversation
   display?: Display
   save: (key: string, display: Display) => boolean
-}
-
-function readDisplays(storageKey: string): Displays {
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(storageKey) ?? '{}') as Displays
-    return Object.fromEntries(
-      Object.entries(stored).filter(
-        ([, entry]) =>
-          typeof entry?.name === 'string' &&
-          typeof entry.project === 'string' &&
-          (entry.avatar === null ||
-            (typeof entry.avatar === 'string' && entry.avatar.startsWith('data:image/png;base64,')))
-      )
-    )
-  } catch {
-    return {}
-  }
-}
-
-export function useConversationDisplays(profile: string) {
-  const storageKey = `orca-qq-conversations-v1-${profile}`
-  const [displays, setDisplays] = useState(() => readDisplays(storageKey))
-  useEffect(() => {
-    function refresh(event: StorageEvent) {
-      if (event.key === storageKey || event.key === null) {
-        setDisplays(readDisplays(storageKey))
-      }
-    }
-    window.addEventListener('storage', refresh)
-    return () => window.removeEventListener('storage', refresh)
-  }, [storageKey])
-
-  const save = useCallback(
-    (key: string, display: Display) => {
-      const next = readDisplays(storageKey)
-      if (display.name || display.project || display.avatar) {
-        next[key] = display
-      } else {
-        delete next[key]
-      }
-      try {
-        window.localStorage.setItem(storageKey, JSON.stringify(next))
-      } catch {
-        return false
-      }
-      setDisplays(next)
-      return true
-    },
-    [storageKey]
-  )
-  return { displays, save }
 }
 
 export function ConversationAvatar({ row, avatar }: { row: Conversation; avatar?: string | null }) {

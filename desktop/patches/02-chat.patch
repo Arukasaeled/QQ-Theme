@@ -1,8 +1,13 @@
 diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
-index a7395fe45..a2d411e43 100644
+index a7395fe45..b6773dbf2 100644
 --- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
 +++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
-@@ -214,7 +214,12 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+@@ -1,3 +1,4 @@
++import { QQSendOptions } from '@/qq/QQSendOptions'
+ import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
+ import { NativeChatRoomContext } from '../../native-chat-room-context'
+ import { memo, useContext } from 'react'
+@@ -214,7 +215,12 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
        ) : sendPending ? (
          <Loader2 className="size-4 animate-spin" />
        ) : (
@@ -16,6 +21,43 @@ index a7395fe45..a2d411e43 100644
        )}
      </NativeChatComposerPrimaryButton>
    )
+@@ -360,18 +366,25 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+               <CornerDownRight className="size-4" />
+             )}
+           </NativeChatComposerPrimaryButton>
+-        ) : sendHint ? (
+-          <Tooltip>
+-            <TooltipTrigger asChild>
+-              {/* A disabled button gets no pointer events, so the wrapper carries the hover. */}
+-              <span className="inline-flex">{sendButton}</span>
+-            </TooltipTrigger>
+-            <TooltipContent side="top" sideOffset={4}>
+-              {sendHint}
+-            </TooltipContent>
+-          </Tooltip>
+         ) : (
+-          sendButton
++          <QQSendOptions
++            shortcut={editSession || stops || sendPending ? undefined : sendShortcut}
++            focusComposer={focusComposer}
++          >
++            {sendHint ? (
++              <Tooltip>
++                <TooltipTrigger asChild>
++                  {/* A disabled button gets no pointer events, so the wrapper carries the hover. */}
++                  <span className="inline-flex">{sendButton}</span>
++                </TooltipTrigger>
++                <TooltipContent side="top" sideOffset={4}>
++                  {sendHint}
++                </TooltipContent>
++              </Tooltip>
++            ) : (
++              sendButton
++            )}
++          </QQSendOptions>
+         )
+       }
+     />
 diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
 index 85e49128f..035852b37 100644
 --- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
@@ -262,18 +304,19 @@ index e0558c71c..73c37a508 100644
        {!from && !message.asker && (message.itemOwner || typist || slackPost?.state === 'posted') ? (
          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
 diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
-index 32fae3713..b133a0ffb 100644
+index 32fae3713..43c12f652 100644
 --- a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
 +++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
-@@ -1,4 +1,7 @@
+@@ -1,4 +1,8 @@
  import { MessageSquarePlus } from 'lucide-react'
 +import { useRef } from 'react'
 +import { createPortal } from 'react-dom'
++import { usePaneAvatar } from '@/qq/QQSessionHeading'
 +import { useChatToolbarSlot } from '@/qq/ChatToolbarSlot'
  import { Button } from '@/components/ui/button'
  import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
  import { useTranslate } from '@/i18n/use-translate'
-@@ -47,6 +50,8 @@ export function NativeChatPaneHeader({
+@@ -47,12 +51,19 @@ export function NativeChatPaneHeader({
  }): React.JSX.Element {
    const t = useTranslate()
    const actions = useStructuredChatPaneActions(tabId, worktreeId, groupId)
@@ -282,7 +325,18 @@ index 32fae3713..b133a0ffb 100644
    const tabHostId = useAppStoreEntry(
      'unifiedTabsByWorktree',
      worktreeId,
-@@ -88,8 +93,52 @@ export function NativeChatPaneHeader({
+     (value) => value?.find((entry) => entry.id === tabId)?.executionHostId
+   )
+   const bot = useBotForChatTab(worktreeId, tabHostId)
++  usePaneAvatar(
++    headerRef,
++    { worktreeId, executionHostId: tabHostId, entityId: nativeChat.sessionId },
++    bot
++  )
+   // A bot's chats stay native chats.
+   const onBotPage = bot !== null
+   const homeRule = useBotHomeRuleApplies(bot)
+@@ -88,8 +99,52 @@ export function NativeChatPaneHeader({
          : sharedHost
            ? t('bots.share.sharedBy', 'Shared by {{name}}', { name: sharedHost.ownerName })
            : undefined
@@ -335,7 +389,7 @@ index 32fae3713..b133a0ffb 100644
        className="pane-title-bar z-20"
        data-chromeless=""
        data-active-pane={focused ? '' : undefined}
-@@ -99,46 +148,7 @@ export function NativeChatPaneHeader({
+@@ -99,46 +154,7 @@ export function NativeChatPaneHeader({
        {homeOf !== null && bot ? (
          <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
        ) : null}
@@ -420,16 +474,29 @@ index dcb5cf2fd..671fa2d8e 100644
    const SplitIcon = splitRight ? Columns2 : Rows2
    const label = splitRight
 diff --git a/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx b/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx
-index 995f5d881..023971574 100644
+index 995f5d881..e45a55026 100644
 --- a/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx
 +++ b/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  import { useCallback } from 'react'
++import { QQSessionHeading } from '@/qq/QQSessionHeading'
 +import { ChatToolbarSlot } from '@/qq/ChatToolbarSlot'
  import { useAppStoreKey } from '@/store/use-app-store-keys'
  import { CollapsedSidebarHeaderSpacer } from '@/app-shell/chrome/CollapsedSidebarHeaderSpacer'
  import TabBar from '../../tab-bar/TabBar'
-@@ -222,6 +223,9 @@ export function TabGroupHeaderStrip({
+@@ -110,7 +112,10 @@ export function TabGroupHeaderStrip({
+       >
+         {/* Why: the tab-strip container excludes reserved spacers, so width rules see only shared room. */}
+         <div className="@container/tab-strip group/tab-strip-row flex h-pill min-w-0 flex-1 items-stretch self-center overflow-hidden">
+-          <div className="min-w-0 flex-1 h-full overflow-hidden">
++          <div className="qq-tab-content min-w-0 flex-1 h-full overflow-hidden">
++            {isShellTopStrip &&
++              activeTab?.contentType === 'agent-session' &&
++              !hoveredTabInsertion && <QQSessionHeading tab={activeTab} />}
+             <TabBar
+               tabs={terminalTabs}
+               activeTabId={
+@@ -222,6 +227,9 @@ export function TabGroupHeaderStrip({
            {reserveRightTitlebarSpace ? (
              <div className="workspace-tab-drag-handle w-10 min-w-0 @max-[203px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[243px]/tab-strip:hidden" />
            ) : null}

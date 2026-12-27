@@ -41,7 +41,7 @@ import type { Conversation } from './conversation-service'
 export type ChatRenames = Map<string, { tabId: string; previous: string; name: string }>
 
 // A menu can outlive its tab or a slot can be reused for a different session.
-function currentTab(item: ConversationItem, scoped = false): Tab | undefined {
+export function currentTab(item: ConversationItem, scoped = false): Tab | undefined {
   const state = useAppStore.getState()
   const tab = scoped
     ? state.unifiedTabsByWorktree[item.workspaceId]?.find(

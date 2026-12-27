@@ -1,0 +1,260 @@
+:root {
+  --qq-motion-fast: 120ms;
+  --qq-motion-normal: 180ms;
+  --qq-motion-slow: 220ms;
+  --qq-ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+:root[data-qq-motion='off'] {
+  --qq-motion-fast: 0s;
+  --qq-motion-normal: 0s;
+  --qq-motion-slow: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --qq-motion-fast: 0s;
+    --qq-motion-normal: 0s;
+    --qq-motion-slow: 0s;
+  }
+}
+
+.qq-title-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 6px;
+  color: var(--qq-muted);
+
+  button {
+    transition: background-color var(--qq-motion-fast) var(--qq-ease-out);
+  }
+
+  button:hover {
+    color: var(--qq-text);
+    background: var(--qq-hover);
+  }
+}
+
+[data-qq-signature='false'] .qq-profile-motto,
+[data-qq-navigation='false'] [data-qq-history] {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .qq-profile-motto {
+    display: none;
+  }
+}
+
+@media (max-width: 660px) {
+  .qq-titlebar [data-qq-history] {
+    display: none;
+  }
+  .qq-title-actions {
+    gap: 0;
+    padding-inline: 0;
+  }
+  .qq-profile-trigger {
+    margin-inline: 0 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  .qq-profile-trigger strong {
+    display: none;
+  }
+}
+
+.qq-preferences {
+  background: var(--qq-canvas);
+  color: var(--qq-text);
+
+  button:focus-visible {
+    outline: 2px solid var(--qq-blue);
+    outline-offset: 2px;
+  }
+
+  [role='switch'][aria-checked='true'] {
+    background: var(--qq-send-bg);
+  }
+}
+
+.qq-theme-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--qq-list);
+
+  button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    font-size: 13px;
+    border-radius: 7px;
+    color: var(--qq-muted);
+    transition: background-color var(--qq-motion-fast) var(--qq-ease-out);
+
+    &:hover {
+      background: var(--qq-hover);
+    }
+    &[aria-pressed='true'] {
+      color: var(--qq-blue);
+      background: var(--qq-canvas);
+      box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+    }
+  }
+}
+
+.qq-swatch {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: white;
+
+  &[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2px var(--qq-canvas),
+      0 0 0 3px var(--qq-blue);
+  }
+}
+
+.qq-session-heading {
+  display: none;
+}
+
+/* Keep the native strip mounted for keyboard commands and in-place rename. */
+[data-qq-workspace]
+  [data-shell-top-strip]
+  .qq-tab-content:has(> .qq-session-heading):not(:has([data-tab-rename-input])) {
+  display: flex;
+  align-items: center;
+
+  .qq-session-heading {
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    gap: 8px;
+    min-width: 0;
+    height: 100%;
+    padding-inline: 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--qq-text);
+    transition: background-color var(--qq-motion-fast) var(--qq-ease-out);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--qq-hover);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--qq-blue);
+      outline-offset: -2px;
+    }
+    strong {
+      max-width: min(36%, 16em);
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      flex: none;
+    }
+    .qq-heading-divider {
+      color: var(--qq-muted);
+    }
+    > svg {
+      color: var(--qq-blue);
+    }
+  }
+
+  .qq-heading-avatar {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--qq-blue) 9%, var(--qq-canvas));
+    > img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  > [data-qq-tab-bar] {
+    min-width: max-content;
+    > :not([data-contextual-tour-target='tab-create-menu'], .qq-split-button) {
+      display: none;
+    }
+  }
+
+  @container tab-strip (width < 440px) {
+    .qq-session-heading {
+      gap: 5px;
+      padding-inline: 6px;
+    }
+    .qq-session-heading :is(strong, .qq-heading-divider) {
+      display: none;
+    }
+  }
+
+  @container tab-strip (width < 295px) {
+    .qq-heading-avatar {
+      display: none;
+    }
+  }
+}
+
+[data-qq-density='compact'] .qq-conversation-row {
+  padding: 7px 12px;
+  .qq-conversation-avatar {
+    width: 36px;
+    height: 36px;
+  }
+  .qq-conversation-project {
+    display: none;
+  }
+}
+
+:root[data-qq-user-initial]:not([data-qq-user-avatar])
+  [data-qq-workspace]
+  [data-native-chat-root]
+  [data-native-chat-message-author='user']
+  > [data-native-chat-avatar] {
+  background: var(--qq-send-bg);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  > svg {
+    display: none;
+  }
+  &::before {
+    content: var(--qq-user-initial);
+  }
+}
+
+[data-qq-workspace]
+  .native-chat-appearance[data-native-chat-root]
+  [data-native-chat-transcript-column] {
+  [data-native-chat-message-author='agent'] > [data-native-chat-avatar] {
+    background-image: var(--qq-peer-avatar, none);
+    background-size: cover;
+  }
+}
+
+[data-qq-peer-avatar] [data-native-chat-message-author='agent'] > [data-native-chat-avatar] > * {
+  display: none;
+}
+[data-qq-peer-name] [data-native-chat-message-author='agent'] > [data-native-chat-sender] {
+  font-size: 0;
+  &::before {
+    content: var(--qq-peer-name);
+    font-size: 12px;
+  }
+}

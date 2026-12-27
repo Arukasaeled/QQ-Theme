@@ -23,6 +23,7 @@ export type ConversationItem = {
   entityId?: string
   paneKey?: string
   leafId?: string
+  sleeping?: boolean
   split?: boolean
   room?: boolean
 }

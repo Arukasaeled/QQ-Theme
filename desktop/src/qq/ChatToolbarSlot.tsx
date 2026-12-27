@@ -23,6 +23,9 @@ export function ChatToolbarSlot({ tabId }: { tabId: string }) {
     }
     function publish(node: HTMLElement | null) {
       if (node) {
+        if (slots.get(tabId) === node) {
+          return
+        }
         slots.set(tabId, node)
       } else if (slots.get(tabId) === slot) {
         slots.delete(tabId)
@@ -33,7 +36,7 @@ export function ChatToolbarSlot({ tabId }: { tabId: string }) {
         listener()
       }
     }
-    const sync = () => publish(row.clientWidth >= 430 ? slot : null)
+    const sync = () => publish(row.clientWidth >= 230 ? slot : null)
     sync()
     const stop = observeElementResize(row, sync)
     return () => {

@@ -290,6 +290,9 @@ export function terminalConversations(
             state.activeWorkspaceExecutionHostId === hostId) &&
           (!split || Boolean(leafId && leafId === layout?.activeLeafId)),
         pinned: tab.isPinned === true,
+        sleeping: Boolean(
+          sleeping && !processAgent && (!row || row.state === 'idle' || row.state === 'done')
+        ),
         status: row?.state ?? (sleeping ? 'idle' : undefined)
       })
     }

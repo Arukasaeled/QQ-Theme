@@ -1,6 +1,7 @@
 @import './chrome.css';
 @import './sidebar.css';
 @import './chat.css';
+@import './appearance.css';
 
 :root {
   --qq-frame: #f6f7f9;
@@ -8,9 +9,10 @@
   --qq-list: #f7f8fa;
   --qq-text: #1e2229;
   --qq-muted: #666d78;
-  --qq-blue: #0869cf;
+  --qq-blue: var(--qq-action, #0865c8);
+  --qq-send-bg: var(--qq-action, #0865c8);
   --qq-line: rgb(0 0 0 / 8%);
-  --qq-selected: #dcecff;
+  --qq-selected: color-mix(in srgb, var(--qq-blue) 12%, var(--qq-canvas));
   --qq-hover: #e9edf3;
 }
 
@@ -20,9 +22,9 @@
   --qq-list: #2d2d2d;
   --qq-text: #ededed;
   --qq-muted: #acacac;
-  --qq-blue: #47a5ff;
+  --qq-blue: var(--qq-highlight, #5cafff);
   --qq-line: rgb(255 255 255 / 8%);
-  --qq-selected: #374c63;
+  --qq-selected: color-mix(in srgb, var(--qq-blue) 22%, var(--qq-list));
   --qq-hover: #393939;
 }
 

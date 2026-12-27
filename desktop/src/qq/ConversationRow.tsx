@@ -1,5 +1,5 @@
-import { memo, useRef, useState } from 'react'
-import { Folder, Pencil, Pin, PinOff, UserPen, X } from 'lucide-react'
+import { lazy, Suspense, memo, useRef, useState } from 'react'
+import { Folder, Moon, Pencil, Pin, PinOff, UserPen, X } from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { MiddleEllipsisLabel } from '@/components/new-workspace/run-target/MiddleEllipsisLabel'
 import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
@@ -18,6 +18,8 @@ import {
   ConversationEditor,
   type ConversationDisplayProps
 } from './ConversationEditor'
+
+const ConversationNativeMenu = lazy(() => import('./ConversationNativeMenu'))
 
 export const ConversationRow = memo(function ConversationRow({
   row,
@@ -52,8 +54,16 @@ export const ConversationRow = memo(function ConversationRow({
           >
             <span className="relative shrink-0">
               <ConversationAvatar row={row} avatar={display?.avatar} />
-              <span className="qq-conversation-status">
-                <AgentStateDot state={row.status ?? 'unverifiable'} size="md" tooltipSide="right" />
+              <span className="qq-conversation-status" data-status={row.status}>
+                {row.sleeping ? (
+                  <Moon aria-label="休眠" className="size-3 text-(--qq-muted)" />
+                ) : (
+                  <AgentStateDot
+                    state={row.status ?? 'unverifiable'}
+                    size="md"
+                    tooltipSide="right"
+                  />
+                )}
               </span>
             </span>
             <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
@@ -116,6 +126,9 @@ export const ConversationRow = memo(function ConversationRow({
             <UserPen />
             自定义显示
           </ContextMenuItem>
+          <Suspense fallback={null}>
+            <ConversationNativeMenu row={row} />
+          </Suspense>
           {row.close && (
             <>
               <ContextMenuSeparator />

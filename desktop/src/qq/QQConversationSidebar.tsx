@@ -6,7 +6,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { ConversationSnapshot } from './conversation-service'
 import { ConversationRow } from './ConversationRow'
-import { useConversationDisplays } from './ConversationEditor'
+import { useConversationDisplays } from './conversation-displays'
 
 export type SidebarProps = ConversationSnapshot & {
   profile: string
