@@ -1,0 +1,67 @@
+name: Windows Beta ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zip:
+    runs-on: windows-2025
+    timeout-minutes: 55
+    env:
+      RAYON_NUM_THREADS: '2'
+      ROLLDOWN_WORKER_THREADS: '2'
+      GOMAXPROCS: '2'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: stablyai/orca
+          ref: d0ea8932dcc60124d16507afa9c7b3b31a541d27
+          path: orca-base
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install pinned build dependencies
+        working-directory: orca-base
+        run: |
+          npm install --global pnpm@12.18.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm install --frozen-lockfile --ignore-scripts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm rebuild bun
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node node_modules/electron/install.js
+      - name: Install official Orca on the disposable runner
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'orca-windows-setup.exe'
+          curl.exe --fail --location --retry 3 --output $installer https://github.com/stablyai/orca/releases/download/v1.4.323/orca-windows-setup.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $digest = 'EB0BCB801D48458F4BE079677072821D0CC90F09254E61C173CEC2A11F188B15'
+          if ((Get-FileHash -LiteralPath $installer).Hash -ne $digest) {
+            throw 'Orca installer checksum differs from the pinned release asset'
+          }
+          $target = Join-Path $env:LOCALAPPDATA 'Programs\orca'
+          $process = Start-Process -FilePath $installer -ArgumentList "/S /D=$target" -WindowStyle Hidden -Wait -PassThru
+          if ($process.ExitCode) { exit $process.ExitCode }
+      - name: Compile the overlay and validate Renderer types
+        run: |
+          node desktop/build.mjs orca-base (Join-Path $env:RUNNER_TEMP 'qq-build') --preview
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Push-Location orca-base
+          node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=config/tsconfig.tc.web.json
+          exit $LASTEXITCODE
+      - name: Stage Windows x64 ZIP
+        run: node desktop/package-portable.mjs orca-base orca-base/node_modules/electron/dist (Join-Path $env:RUNNER_TEMP 'qq-portable')
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Orca-QQ-Theme-win-x64
+          path: ${{ runner.temp }}/qq-portable/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

@@ -2,6 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
+import { version, commit, installedRoot, launcher } from './portable-config.cjs'
 
 const here = import.meta.dirname
 const flags = new Set(['--renderer-only', '--preview'])
@@ -9,9 +10,7 @@ const paths = process.argv.slice(2).filter((arg) => !flags.has(arg))
 const preview = process.argv.includes('--preview')
 const source = resolve(paths[0] || join(here, '../../orca-323'))
 const dest = resolve(paths[1] || join(here, '../../QQ-Theme-Desktop'))
-const installed = join(process.env.LOCALAPPDATA, 'Programs/orca/resources')
-const version = '1.4.323'
-const commit = 'd0ea8932dcc60124d16507afa9c7b3b31a541d27'
+const installed = join(installedRoot(process.env.LOCALAPPDATA), 'resources')
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: source, stdio: 'inherit', windowsHide: true })
 const release = json(join(installed, 'app.asar.unpacked/out/package.json'))
@@ -80,6 +79,5 @@ cpSync(join(installed, 'node_modules'), join(app, 'node_modules'), {
 })
 writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'orca', version, private: true, main: 'index.cjs' }))
 cpSync(join(here, 'index.cjs'), join(app, 'index.cjs'))
-const launcher = 'Orca (QQ UI).cmd'
 if (!preview) cpSync(join(here, launcher), join(dest, launcher))
 console.log('Orca ' + version + ' / Electron ' + runtimeVersion + ' · ' + (preview ? app : join(dest, launcher)))

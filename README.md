@@ -1,45 +1,48 @@
-# QQ-Theme
+# QQ-Theme for Orca
 
-**市场版提供 QQ Dark 和 QQ Light 两套配色，保留 Orca 原有的窗口布局。** 安装后，账户仍在原来的位置，输入框高度、侧栏内容和模型选择也由 Orca 控制。
+[English](README.en.md) · [安装与恢复](docs/INSTALL.md) · [从源码构建](docs/BUILD.md) · [版本兼容](docs/COMPATIBILITY.md)
 
-## 安装后在哪看变化
+为 Orca 提供以会话为中心的 Windows 桌面布局。左栏集中展示当前窗口的会话，双层顶栏保留 Orca 的聊天、终端和分屏操作。桌面 Beta 与原版轮流打开同一个 Orca Profile，原版程序仍独立安装。
 
-在插件市场安装 QQ-Theme，打开「设置 → 外观」，确认深色主题选中了 QQ Dark，浅色主题选中了 QQ Light。跟随系统时，Orca 会根据系统外观切换这两套配色。
-
-| 观察位置 | QQ Dark | QQ Light |
-| --- | --- | --- |
-| 工作区侧栏 | 深蓝底，选中行带亮蓝边 | 浅蓝底，选中行带蓝边 |
-| 原生聊天中自己发出的消息 | 深蓝气泡，浅色文字 | 浅蓝气泡，深色文字 |
-| 主按钮 | 蓝底白字 | 蓝底白字 |
-
-如果显示 **In use**，说明主题已被选中。先查看插件版本。1.0.2 的部分蓝色会被 Orca 的对比度检查过滤，1.0.3 已调整主按钮、气泡和文本选区的配色。
-
-如果只有聊天区或者左侧栏的颜色没变，检查这些区域是否单独设置了跟随终端配色。终端本身使用独立的颜色方案。
-
-## QQ 布局设计稿（仅供预览）
-
-以下是独立 HTML 原型的截图。顶栏头像、昵称、签名、三栏会话和加高的输入区均为布局设计，**安装市场主题不会出现这些控件**。图中的对话和任务为虚构内容，Opus 5.6 是演示文字，插件不会切换模型。
+![Windows 桌面 Beta 深色模式，显示会话侧栏、双层顶栏和原生聊天](images/desktop-dark.png)
 
 <details>
-<summary>查看深色与浅色布局原型</summary>
+<summary>浅色模式、外观设置与原生分屏</summary>
 
-### 深色布局原型
-
-![深色布局原型，展示顶栏资料和三栏对话](images/qq-theme-dark-latest.png)
-
-### 浅色布局原型
-
-![浅色布局原型，展示顶栏资料和三栏对话](images/qq-theme-light-latest.png)
+![浅色紧凑布局](images/desktop-light.png)
+![外观设置](images/desktop-appearance.png)
+![原生分屏](images/desktop-split.png)
 
 </details>
 
-## 本地检查
+截图来自运行中的 Orca 隔离预览，使用示例会话和消息。
 
-在仓库根目录运行以下命令。
+## 选择版本
 
-    orca plugin validate . --json
-    orca plugin check . --json
+| 版本 | 功能 | 安装方式 |
+| --- | --- | --- |
+| 桌面 Beta 1.0.0-beta.1 | 跨工作区会话、置顶和重命名、自定义头像和目录别名、双层顶栏、可调整的输入区、外观设置 | 解压 Windows x64 ZIP，运行 `Orca (QQ UI).cmd`。需要匹配的 Orca 1.4.323 原版。 |
+| 市场配色 1.0.3 | QQ Dark 和 QQ Light 两套配色，沿用原版布局 | 在 Orca 插件市场安装 QQ-Theme，再在「设置 → 外观」选择主题。 |
 
-## License
+桌面 ZIP 可通过[构建说明](docs/BUILD.md)在本地生成，也可在配置了对应工作流的仓库中从 Windows Beta 构建运行的 Artifacts 获取。当前项目不自动发布 GitHub Release。
 
-MIT
+## 日常使用
+
+- 从左栏搜索会话名称、项目目录或显示别名。右键会话可执行 Orca 的置顶、重命名和关闭操作。
+- 双层顶栏的会话显示开关可恢复原生标签。左栏项目按钮可回到原生项目视图。
+- 点击顶部个人资料修改头像、昵称和签名，使用外观按钮调整强调色、密度和动效。深浅色随 Orca 设置。
+- 原版更新后若出现版本不匹配提示，完全退出 QQ 版，运行 `Open Original Orca.cmd`。卸载只需移除解压目录，详见[安装与恢复](docs/INSTALL.md)。
+
+## 项目资料
+
+[集成方式与原版扩展实测](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)
+
+<details>
+<summary>早期布局设计稿</summary>
+
+这些图片是独立的 HTML 设计稿。上面的实际运行截图可用于判断桌面版的界面和功能。
+
+![深色设计稿](images/qq-theme-dark-latest.png)
+![浅色设计稿](images/qq-theme-light-latest.png)
+
+</details>

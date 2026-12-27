@@ -1,13 +1,56 @@
 const { app, dialog } = require('electron')
-const { existsSync, mkdirSync, readFileSync } = require('node:fs')
-const { basename, join } = require('node:path')
+const { existsSync, mkdirSync, readFileSync, statSync } = require('node:fs')
+const { basename, isAbsolute, join } = require('node:path')
 
-const preview = basename(__dirname) === 'qq-preview' || process.env.ORCA_BACKGROUND_LAUNCH === '1'
+// The portable package and developer build use separate entry points and layouts.
+const entry = require('./package.json')
+const portable = entry.name === 'orca-qq-theme' || basename(__dirname) === 'qq-portable'
+const preview = !portable && (basename(__dirname) === 'qq-preview' || process.env.ORCA_BACKGROUND_LAUNCH === '1')
 if (preview) process.env.ORCA_BACKGROUND_LAUNCH = '1'
 const previewRoot = join(__dirname, '..', 'preview')
 const data = preview
   ? join(previewRoot, 'profile')
   : join(app.getPath('appData'), 'orca')
+
+function checkPortable() {
+  const config = require('./portable-config.cjs')
+  const metadata = JSON.parse(readFileSync(join(__dirname, config.releaseManifest), 'utf8'))
+  const windowsExecutable = basename(process.execPath).toLowerCase()
+  if (process.platform !== 'win32' || process.arch !== 'x64' || app.isPackaged || !process.defaultApp ||
+      windowsExecutable !== config.executable.toLowerCase() ||
+      entry.name !== config.packageName || entry.productName !== config.productName ||
+      entry.version !== config.version || metadata?.desktopVersion !== config.desktopVersion ||
+      metadata?.platform !== 'win32' || metadata.arch !== 'x64' ||
+      metadata.electronVersion !== config.electronVersion ||
+      process.versions.electron !== config.electronVersion || !config.matchesOrca(metadata) ||
+      !config.matchesOrca(require('./out/package.json'))) {
+    throw new Error('QQ 便携版的程序、架构或运行时版本不匹配。请重新解压完整的 ZIP。')
+  }
+  const local = process.env.LOCALAPPDATA
+  if (!local || !isAbsolute(local)) throw new Error('无法找到当前 Windows 账户的本地应用目录。')
+  const original = config.installedRoot(local)
+  const installed = join(original, config.installedManifest)
+  if (!statSync(join(original, 'Orca.exe'), { throwIfNoEntry: false })?.isFile() ||
+      !statSync(installed, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error('找不到原版 Orca。请先在当前 Windows 账户安装并打开一次原版。')
+  }
+  const release = JSON.parse(readFileSync(installed, 'utf8'))
+  if (!config.matchesOrca(release)) {
+    throw new Error('此 QQ 便携版需要原版 Orca ' + config.version + ' 的匹配构建。请继续使用原版，直到 QQ 便携版支持当前安装。')
+  }
+  if (!statSync(join(data, 'orca-profile-index.json'), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error('当前 Windows 账户没有已初始化的 Orca Profile。请先打开原版 Orca。')
+  }
+
+  // Orca uses the executable path for Windows notifications in unpackaged runs.
+  // Keep its own startup, profile lock and identity rules in charge after this point.
+  app.setAppUserModelId(process.execPath)
+  process.env.ORCA_DEV_INSTANCE_LABEL = config.productName
+  process.env.ORCA_DEV_DOCK_TITLE = config.productName
+  for (const name of ['ORCA_DEV_BRANCH', 'ORCA_DEV_REPO_ROOT', 'ORCA_DEV_WORKTREE_NAME']) {
+    delete process.env[name]
+  }
+}
 
 function checkProfile() {
   if (process.env.ORCA_E2E_USER_DATA_DIR || app.commandLine.hasSwitch('user-data-dir')) {
@@ -19,6 +62,11 @@ function checkProfile() {
     mkdirSync(data, { recursive: true })
     process.env.HOME = process.env.USERPROFILE = home
     app.setPath('home', home)
+    return
+  }
+  if (portable) {
+    checkPortable()
+    process.env.ORCA_DEV_SHOW_FIRST_RUN_EDUCATION = '1'
     return
   }
   const installed = join(process.env.LOCALAPPDATA, 'Programs', 'orca', 'resources',
@@ -39,7 +87,9 @@ try {
   checkProfile()
 } catch (error) {
   if (preview) throw error
-  dialog.showErrorBox('Orca · QQ 布局', error.message)
+  dialog.showErrorBox('Orca · QQ 布局', portable
+    ? error.message + '\n\n请退出 QQ 便携版，再运行 Open Original Orca.cmd 打开原版。'
+    : error.message)
   app.exit(1)
   return
 }

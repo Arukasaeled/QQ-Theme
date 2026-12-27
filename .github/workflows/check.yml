@@ -1,0 +1,52 @@
+name: Check QQ-Theme
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: stablyai/orca
+          ref: d0ea8932dcc60124d16507afa9c7b3b31a541d27
+          path: orca-base
+          persist-credentials: false
+      - name: Verify overlay patches against Orca 1.4.323
+        shell: bash
+        run: |
+          test "$(git -C orca-base rev-parse HEAD)" = "$(node -p "require('./desktop/portable-config.cjs').commit")"
+          test "$(node -p "require('./orca-base/package.json').version")" = "$(node -p "require('./desktop/portable-config.cjs').version")"
+          for patch in "$GITHUB_WORKSPACE"/desktop/patches/*.patch; do
+            git -C orca-base apply --check "$patch"
+            git -C orca-base apply "$patch"
+          done
+      - name: Check marketplace package and launcher sources
+        shell: bash
+        run: |
+          node --input-type=commonjs <<'JS'
+          const fs = require('node:fs')
+          const assert = require('node:assert/strict')
+          const plugin = require('./orca-plugin.json')
+          assert.equal(plugin.execution, 'data')
+          assert.equal(plugin.manifestVersion, 2)
+          assert.equal(plugin.id, 'qq-theme')
+          assert.deepEqual(plugin.contributes.themes.map(theme => theme.id), ['qq-dark', 'qq-light'])
+          for (const { path } of plugin.contributes.themes) {
+            assert.match(path, /^themes\/qq-(dark|light)\.json$/)
+            JSON.parse(fs.readFileSync(path, 'utf8'))
+          }
+          JS
+          node --check desktop/build.mjs
+          node --check desktop/index.cjs
+          node --check desktop/package-portable.mjs
+          node --check desktop/portable-config.cjs
