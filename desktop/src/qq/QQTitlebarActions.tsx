@@ -31,6 +31,8 @@ import {
   useAppearanceStyles,
   type Appearance
 } from './appearance'
+import { QQAppearanceTransfer } from './QQAppearanceTransfer'
+import { QQWorkspaceActions } from './QQWorkspaceActions'
 
 function Action({
   title,
@@ -132,6 +134,7 @@ function AppearancePanel({
           </label>
         ))}
       </div>
+      <QQAppearanceTransfer value={value} update={update} />
       <DialogFooter>
         <Button
           type="button"
@@ -169,6 +172,7 @@ export function QQTitlebarActions() {
   useAppearanceStyles(value)
   return (
     <div className="qq-title-actions titlebar-no-drag">
+      <QQWorkspaceActions />
       <Action
         icon={PanelsTopLeft}
         title={value.sessions ? '显示工作区标签' : '切换到会话模式'}

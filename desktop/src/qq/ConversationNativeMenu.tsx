@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Columns2, Copy, FileDown, FolderOpen, SquareArrowOutUpRight } from 'lucide-react'
+import { Columns2, Copy, FileDown, FolderOpen, PanelTop, SquareArrowOutUpRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import { buildMarkdownExportHtml } from '@/components/editor/markdown/export/markdown-export-html'
@@ -54,6 +54,7 @@ import { conversationHost, conversationRoom, wasChatCancelled } from './conversa
 import type { Conversation } from './conversation-service'
 
 const items = [
+  ['compact', PanelTop, '用小窗打开'],
   ['window', SquareArrowOutUpRight, '移到新窗口'],
   ['split', Columns2, '移动到右侧分屏'],
   ['open', FolderOpen, '在资源管理器打开目录'],
@@ -154,8 +155,8 @@ function layoutActions(tab: Tab, hostId: Conversation['hostId']): MenuActions {
     movable.workspace.hostId === hostId &&
     typeof window.api?.runtime?.call === 'function'
   ) {
-    actions.window = () => {
-      void moveTabToNewWindow(movable.workspace, tabId)
+    const move = (compact: boolean) => {
+      void moveTabToNewWindow(movable.workspace, tabId, undefined, compact)
         .then((result) => {
           // Orca already reports failed commits through ownership:moveFailed.
           if (!result.ok && result.code !== 'commit_failed') {
@@ -164,6 +165,8 @@ function layoutActions(tab: Tab, hostId: Conversation['hostId']): MenuActions {
         })
         .catch(() => toast.error('无法将会话移到新窗口'))
     }
+    actions.window = () => move(false)
+    actions.compact = () => move(true)
   }
   // The local drop fallback looks up the tab by ID alone.
   if (state.getTab(tabId) === tab && canMoveTabToNewPaneColumn(tabId, groupId)) {

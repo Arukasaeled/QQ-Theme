@@ -1,5 +1,6 @@
 import { lazy, Suspense, memo, useLayoutEffect, useRef, useState } from 'react'
-import { Folder, Moon, Pencil, Pin, PinOff, UserPen, X } from 'lucide-react'
+import { Folder, MailOpen, Moon, Pencil, Pin, PinOff, Star, UserPen, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { MiddleEllipsisLabel } from '@/components/new-workspace/run-target/MiddleEllipsisLabel'
 import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
@@ -18,15 +19,25 @@ import {
   ConversationEditor,
   type ConversationDisplayProps
 } from './ConversationEditor'
+import { conversationFavoriteKey } from './qq-conversation-favorites'
+import { markConversationRead, type ConversationUnread } from './qq-conversation-unread'
 
 const ConversationNativeMenu = lazy(() => import('./ConversationNativeMenu'))
 
 export const ConversationRow = memo(function ConversationRow({
   row,
   display,
+  favorite,
+  setFavorite,
+  unread,
   save,
   lock
-}: ConversationDisplayProps & { lock: (key: string) => () => void }) {
+}: ConversationDisplayProps & {
+  favorite: boolean
+  setFavorite: (key: string, favorite: boolean) => void
+  unread?: ConversationUnread
+  lock: (key: string) => () => void
+}) {
   const [editing, setEditing] = useState<'rename' | 'display' | null>(null)
   const [menu, setMenu] = useState(false)
   const holding = menu || editing !== null
@@ -72,12 +83,30 @@ export const ConversationRow = memo(function ConversationRow({
             </span>
             <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
               <span className="flex items-center justify-between gap-2 leading-5">
-                <strong
-                  className="truncate text-sm font-semibold"
-                  title={display?.name ? [name, row.name].join(' · ') : name}
-                >
-                  {name}
-                </strong>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  {unread && (
+                    <span
+                      title={unread === 'workspace' ? '工作区未读' : '未读'}
+                      className="size-2 shrink-0 rounded-full bg-(--qq-blue)"
+                    >
+                      <span className="sr-only">
+                        {unread === 'workspace' ? '工作区未读' : '未读'}
+                      </span>
+                    </span>
+                  )}
+                  <strong
+                    className="truncate text-sm font-semibold"
+                    title={display?.name ? [name, row.name].join(' · ') : name}
+                  >
+                    {name}
+                  </strong>
+                  {favorite && (
+                    <span className="shrink-0" title="已收藏">
+                      <Star aria-hidden="true" className="size-3 fill-current text-(--qq-muted)" />
+                      <span className="sr-only">已收藏</span>
+                    </span>
+                  )}
+                </span>
                 {row.pinned ? (
                   <span className="qq-conversation-pin" title="已置顶">
                     <Pin className="size-3.5" />
@@ -114,6 +143,22 @@ export const ConversationRow = memo(function ConversationRow({
           </button>
         </ContextMenuTrigger>
         <ContextMenuContent aria-label="会话操作">
+          <ContextMenuItem onSelect={() => setFavorite(conversationFavoriteKey(row), !favorite)}>
+            <Star className={favorite ? 'fill-current' : undefined} />
+            {favorite ? '取消收藏' : '收藏会话'}
+          </ContextMenuItem>
+          {unread && (
+            <ContextMenuItem
+              onSelect={() => {
+                if (!markConversationRead(row, unread)) {
+                  toast.error('当前无法标为已读')
+                }
+              }}
+            >
+              <MailOpen />
+              {unread === 'workspace' ? '将工作区标为已读' : '标为已读'}
+            </ContextMenuItem>
+          )}
           {menu && row.canPin() && (
             <ContextMenuItem onSelect={row.togglePin}>
               {row.pinned ? <PinOff /> : <Pin />}

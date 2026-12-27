@@ -1,6 +1,10 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Conversation } from './conversation-service'
 import type { Display } from './conversation-displays'
+import { conversationFavoriteKey } from './qq-conversation-favorites'
+import type { ConversationUnread } from './qq-conversation-unread'
+
+export type ConversationFilter = 'all' | 'favorites' | 'unread'
 
 const terms = new WeakMap<Conversation, string>()
 function matches(row: Conversation, needle: string, display?: Display) {
@@ -23,30 +27,40 @@ export function getRowKey(row: Conversation) {
 export function useConversationList(
   rows: readonly Conversation[],
   query: string,
-  displays: Record<string, Display>
+  displays: Record<string, Display>,
+  filter: ConversationFilter,
+  favorites: ReadonlySet<string>,
+  unread: ReadonlyMap<string, ConversationUnread>
 ) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState<string>()
   const [held, setHeld] = useState<{ key: string; order: readonly Conversation[] }>()
   const committed = useRef(rows)
-  useLayoutEffect(() => {
-    committed.current = rows
-  }, [rows])
   const lock = useCallback((key: string) => {
     setHeld({ key, order: committed.current })
     return () => setHeld((previous) => (previous?.key === key ? undefined : previous))
   }, [])
   const needle = query.trim().toLowerCase()
   const visible = useMemo(() => {
-    let ordered = rows
-    if (held && held.order !== rows) {
+    if (held) {
       // Keep the menu's anchor still, but never keep a closed session actionable.
       const live = new Map(rows.map((row) => [row.key, row]))
-      ordered = held.order.map((row) => live.get(row.key)).filter((row) => row !== undefined)
+      return held.order.map((row) => live.get(row.key)).filter((row) => row !== undefined)
     }
-    return needle ? ordered.filter((row) => matches(row, needle, displays[row.key])) : ordered
-  }, [rows, held, needle, displays])
+    if (!needle && filter === 'all') {
+      return rows
+    }
+    return rows.filter(
+      (row) =>
+        (filter !== 'favorites' || favorites.has(conversationFavoriteKey(row))) &&
+        (filter !== 'unread' || unread.has(row.key)) &&
+        (!needle || matches(row, needle, displays[row.key]))
+    )
+  }, [rows, held, needle, displays, filter, favorites, unread])
+  useLayoutEffect(() => {
+    committed.current = visible
+  }, [visible])
   const pending = useRef<string | null>(null)
   const active = visible.find((row) => row.active)?.key
   const activeRowKey = held?.key ?? focused ?? active
@@ -54,7 +68,7 @@ export function useConversationList(
     if (scroller) {
       scroller.scrollTop = 0
     }
-  }, [needle, scroller])
+  }, [needle, filter, scroller])
   useLayoutEffect(() => {
     if (!scroller || !pending.current) {
       return

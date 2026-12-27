@@ -1,6 +1,6 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
-import { getRowKey, useConversationList } from './use-conversation-list'
+import { getRowKey, useConversationList, type ConversationFilter } from './use-conversation-list'
 import { useAppearance } from './appearance'
 import { FolderTree, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import type { ConversationSnapshot, Conversation } from './conversation-service'
 import { ConversationRow } from './ConversationRow'
 import { useConversationDisplays } from './conversation-displays'
+import { QQPeople } from './QQPeople'
+import { conversationFavoriteKey, useConversationFavorites } from './qq-conversation-favorites'
+import { useConversationUnread } from './qq-conversation-unread'
+
+const filters = [
+  ['all', '全部'],
+  ['favorites', '收藏'],
+  ['unread', '未读']
+] as const
 
 export type SidebarProps = ConversationSnapshot & {
   profile: string
@@ -29,20 +38,27 @@ export function QQConversationSidebar({
   createButton
 }: SidebarProps) {
   const { displays, save } = useConversationDisplays(profile)
+  const { favorites, setFavorite } = useConversationFavorites(profile)
+  const unread = useConversationUnread(rows)
+  const [filter, setFilter] = useState<ConversationFilter>('all')
+  const searching = Boolean(query.trim())
   const { value: appearance } = useAppearance()
   const { search, scroller, setScroller, visible, lock, activeRowKey, move, setFocused } =
-    useConversationList(rows, query, displays)
+    useConversationList(rows, query, displays, filter, favorites, unread)
   const renderRow = useCallback(
     (row: Conversation) => (
       <ConversationRow
         key={row.key}
         row={row}
         display={displays[row.key]}
+        favorite={favorites.has(conversationFavoriteKey(row))}
+        setFavorite={setFavorite}
+        unread={unread.get(row.key)}
         save={save}
         lock={lock}
       />
     ),
-    [displays, save, lock]
+    [displays, favorites, setFavorite, unread, save, lock]
   )
 
   function clearSearch() {
@@ -101,6 +117,7 @@ export function QQConversationSidebar({
           />
         </div>
         {createButton(false)}
+        <QQPeople onShowProjects={onShowProjects} />
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -117,6 +134,25 @@ export function QQConversationSidebar({
             项目和 Bot
           </TooltipContent>
         </Tooltip>
+      </div>
+      <div
+        role="group"
+        aria-label="会话筛选"
+        className="flex shrink-0 gap-1 border-b border-(--qq-line) px-3 py-1"
+      >
+        {filters.map(([value, label]) => (
+          <Button
+            key={value}
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-pressed={filter === value}
+            className="h-6 px-2 text-xs text-(--qq-muted) aria-pressed:bg-(--qq-hover) aria-pressed:text-(--qq-text)"
+            onClick={() => setFilter(value)}
+          >
+            {label}
+          </Button>
+        ))}
       </div>
       <div
         className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto"
@@ -142,14 +178,22 @@ export function QQConversationSidebar({
               </>
             ) : (
               <div className="grid justify-items-center gap-2">
-                <span>{query.trim() ? '没有匹配的会话' : '暂无会话'}</span>
-                {query.trim() ? (
+                <span>
+                  {searching
+                    ? '没有匹配的会话'
+                    : filter === 'favorites'
+                      ? '暂无收藏的会话'
+                      : filter === 'unread'
+                        ? '暂无未读会话'
+                        : '暂无会话'}
+                </span>
+                {searching ? (
                   <Button type="button" variant="ghost" size="sm" onClick={clearSearch}>
                     清空搜索
                   </Button>
-                ) : (
+                ) : filter === 'all' ? (
                   createButton(true)
-                )}
+                ) : null}
               </div>
             )}
           </div>
