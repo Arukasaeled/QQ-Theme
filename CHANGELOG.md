@@ -1,5 +1,11 @@
 # Changelog
 
+## Desktop 1.0.0-beta.2
+
+- The Windows launcher reuses the matching Orca installation and can wait for the original app to exit. Launch failures include a log and redacted diagnostics.
+- Chat avatars follow the selected agent before the first message and live agent changes afterwards. Custom avatars appear in the sidebar, heading, assistant messages and detached windows.
+- The sidebar shows pending work, drafts, previews and activity. Chats gain a compact resizable composer, clearer message boundaries and reduced-motion-aware transitions.
+
 ## Desktop 1.0.0-beta.1
 
 - Orca 1.4.323 support on Windows x64 through a portable ZIP, with installed-build checks and an original-app shortcut.

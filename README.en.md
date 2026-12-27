@@ -6,15 +6,19 @@ A conversation-first Windows layout for Orca. The sidebar brings together the co
 
 ![The Windows desktop Beta showing the conversation sidebar, two-level header and native chat](images/desktop-dark.png)
 
-The screenshots show a running Windows preview with sample conversations and messages. See the [Chinese README](README.md) for light mode, appearance settings and split panes.
+The screenshots show a running Windows preview with sample conversations and messages. See the [Chinese README](README.md) for light mode, the detached window and avatar changes.
 
 | Edition | Features | Installation |
 | --- | --- | --- |
-| Desktop Beta 1.0.0-beta.1 | Cross-workspace conversations, pinning, native renaming, display aliases, avatars, a resizable composer and appearance settings | Extract the Windows x64 ZIP and run `Orca (QQ UI).cmd`. The matching installation of Orca 1.4.323 is required. |
+| Desktop Beta 1.0.0-beta.2 | Cross-workspace conversations, pinning, native renaming, display aliases, avatars, a resizable composer and appearance settings | Extract the Windows x64 ZIP and run `Orca QQ.exe`. The matching installation of Orca 1.4.323 is required. |
 | Marketplace theme 1.0.3 | QQ Dark and QQ Light in the standard Orca layout | Install QQ-Theme from Orca's plugin marketplace and select a theme under Settings → Appearance. |
+
+The Windows x64 ZIP reuses the local Orca runtime. The measured download size fell from 357.82 MiB to 68.52 MiB.
 
 Build the [desktop ZIP](docs/BUILD.md#english) locally or get it from a Windows Beta workflow run where the workflow has been enabled. This project does not automatically publish Releases.
 
-Right-click a conversation for native actions. Use the sidebar project button and the title-bar tabs toggle to return to Orca's project view and tabs. The profile and appearance controls are in the top bar. If the original app has updated, quit the Beta and run `Open Original Orca.cmd` until a matching Beta is available.
+Filter by unread, pending or starred conversations. The default contact icon and name follow the agent picked in an empty chat and the active agent during a conversation. Custom avatars and names take precedence.
+
+Right-click a conversation for native actions. Use the sidebar project button and the title-bar tabs toggle to return to Orca's project view and tabs. The profile and appearance controls are in the top bar. If the original app has updated, quit the Beta and open Orca from the Start menu until a matching Beta is available.
 
 [Architecture and experimental results](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
