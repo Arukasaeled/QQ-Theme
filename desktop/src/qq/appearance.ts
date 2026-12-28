@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 export const accents = {
-  blue: { label: '海蓝', action: '#0875e8', dark: '#4ca9ff' },
+  blue: { label: '海蓝', action: '#0072d9', dark: '#4ca9ff' },
   teal: { label: '青竹', action: '#007663', dark: '#55d4b4' },
   violet: { label: '紫藤', action: '#6b50bd', dark: '#b7a4ff' },
   rose: { label: '蔷薇', action: '#b3355b', dark: '#ff95b0' }
@@ -18,6 +18,8 @@ export type Appearance = {
   signature: boolean
   navigation: boolean
   themeButton: boolean
+  nativeFooter: boolean
+  sidebarWidth: number
 }
 
 export const defaults: Appearance = {
@@ -27,7 +29,9 @@ export const defaults: Appearance = {
   motion: true,
   signature: true,
   navigation: true,
-  themeButton: true
+  themeButton: true,
+  nativeFooter: false,
+  sidebarWidth: 250
 }
 
 export function parseAppearance(value: unknown): Appearance {
@@ -45,6 +49,11 @@ export function parseAppearance(value: unknown): Appearance {
         throw new Error('不支持该强调色')
       }
       result.accent = field as keyof typeof accents
+    } else if (key === 'sidebarWidth') {
+      if (typeof field !== 'number' || !Number.isInteger(field) || field < 240 || field > 420) {
+        throw new Error('会话栏宽度无效')
+      }
+      result.sidebarWidth = field
     } else if (typeof field === 'boolean') {
       result[key] = field
     } else {

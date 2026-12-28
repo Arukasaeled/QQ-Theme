@@ -4,7 +4,8 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { Button } from '@/components/ui/button'
 import { SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { useQQNavigation } from './QQNavigation'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { SeveredTerminalDaemonBanner } from '@/components/maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
@@ -30,7 +31,7 @@ export function useConversationView(mainList: boolean) {
     useAppStoreKey('activeView', (view) => view === 'terminal') &&
     isMainWindow() &&
     !isWebClientLocation()
-  const [projects, setProjects] = useState(false)
+  const { projects, select } = useQQNavigation()
   const conversations = desktopWorkspace && mainList && !projects
   const reveal = useRef<CustomEvent | null>(null)
   useEffect(() => {
@@ -47,13 +48,13 @@ export function useConversationView(mainList: boolean) {
     function onReveal(event: Event) {
       if (event instanceof CustomEvent && event.detail?.highlight !== false) {
         reveal.current = event
-        setProjects(true)
+        select({ projects: true })
       }
     }
     window.addEventListener(SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT, onReveal)
     return () =>
       window.removeEventListener(SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT, onReveal)
-  }, [conversations])
+  }, [conversations, select])
   return {
     conversations: conversations ? (
       <>
@@ -63,7 +64,6 @@ export function useConversationView(mainList: boolean) {
               正在加载会话…
             </span>
           }
-          onShowProjects={() => setProjects(true)}
         />
         <TerminalDaemonBanners />
       </>
@@ -75,7 +75,7 @@ export function useConversationView(mainList: boolean) {
           size="icon-sm"
           aria-label="返回会话列表"
           title="返回会话列表"
-          onClick={() => setProjects(false)}
+          onClick={() => select({ projects: false })}
         >
           <MessageCircleMore />
         </Button>

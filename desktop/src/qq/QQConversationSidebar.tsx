@@ -1,17 +1,19 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
-import { getRowKey, useConversationList, type ConversationFilter } from './use-conversation-list'
+import { getRowKey, useConversationList } from './use-conversation-list'
 import { useAppearance } from './appearance'
 import { QQNumber } from './QQNumber'
-import { FolderTree, Search, X } from 'lucide-react'
+import { ListFilter, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import type { ConversationSnapshot, Conversation } from './conversation-service'
 import { ConversationRow } from './ConversationRow'
 import { useConversationDisplays } from './conversation-displays'
-import { QQPeople } from './QQPeople'
+import { useQQNavigation } from './QQNavigation'
 import { conversationFavoriteKey, useConversationFavorites } from './qq-conversation-favorites'
 import { useConversationUnread } from './qq-conversation-unread'
 
@@ -24,7 +26,6 @@ const filters = [
 
 export type SidebarProps = ConversationSnapshot & {
   profile: string
-  onShowProjects: () => void
   query: string
   setQuery: (query: string) => void
   createButton: (showLabel: boolean) => React.ReactNode
@@ -34,7 +35,6 @@ export function QQConversationSidebar({
   rows,
   ready,
   profile,
-  onShowProjects,
   query,
   setQuery,
   createButton
@@ -42,7 +42,7 @@ export function QQConversationSidebar({
   const { displays, save } = useConversationDisplays(profile)
   const { favorites, setFavorite } = useConversationFavorites(profile)
   const unread = useConversationUnread(rows)
-  const [filter, setFilter] = useState<ConversationFilter>('all')
+  const { filter, select } = useQQNavigation()
   const searching = Boolean(query.trim())
   const { value: appearance } = useAppearance()
   const { search, scroller, setScroller, visible, lock, activeRowKey, move, setFocused } =
@@ -128,44 +128,34 @@ export function QQConversationSidebar({
             <X size={12} />
           </button>
         </div>
-        {createButton(false)}
-        <QQPeople onShowProjects={onShowProjects} />
-        <Tooltip>
-          <TooltipTrigger asChild>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="切换到项目和 Bot 视图"
-              onClick={onShowProjects}
+              className="qq-filter-button"
+              data-filtered={filter !== 'all'}
+              aria-label={`筛选会话 · ${filters.find(([value]) => value === filter)?.[1]}`}
             >
-              <FolderTree />
+              <ListFilter />
             </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={4}>
-            项目和 Bot
-          </TooltipContent>
-        </Tooltip>
-      </div>
-      <div
-        role="group"
-        aria-label="会话筛选"
-        className="qq-filters flex shrink-0 gap-1 border-b border-(--qq-line) px-2 py-1.5"
-      >
-        {filters.map(([value, label]) => (
-          <Button
-            key={value}
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-pressed={filter === value}
-            className="h-6 px-2 text-xs text-(--qq-muted) aria-pressed:bg-(--qq-hover) aria-pressed:text-(--qq-text)"
-            onClick={() => setFilter(value)}
-          >
-            {label}
-            {value === 'unread' && unread.size > 0 && <QQNumber value={unread.size} />}
-          </Button>
-        ))}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" aria-label="会话筛选" sideOffset={6}>
+            <DropdownMenuRadioGroup value={filter} onValueChange={(next) => {
+              const entry = filters.find(([value]) => value === next)
+              if (entry) select({ filter: entry[0] })
+            }}>
+              {filters.map(([value, label]) => (
+                <DropdownMenuRadioItem key={value} value={value}>
+                  {label}
+                  {value === 'unread' && unread.size > 0 && <QQNumber value={unread.size} />}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {createButton(false)}
       </div>
       <div
         className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto"

@@ -4,6 +4,9 @@
   --qq-chat-on-accent: var(--qq-on-accent, white);
   --qq-chat-rule: var(--border);
   --qq-composer: var(--chat-sheet);
+  --qq-reply: color-mix(in srgb, var(--chat-source-foreground) 10%, var(--chat-canvas));
+  --qq-sent: var(--qq-send-bg);
+  --qq-edge: 18px;
   --qq-chat-avatar: calc(var(--spacing) * 9);
   --qq-avatar-gap: calc(var(--spacing) * 2.5);
   --qq-bubble-padding: calc(var(--spacing) * 3.5);
@@ -21,11 +24,19 @@
   }
 
   &:not([data-native-chat-scheme]) {
-    --chat-canvas: var(--qq-canvas);
+    --chat-canvas: var(--qq-transcript);
+    --qq-reply: var(--qq-incoming);
+    --qq-sent: var(--qq-outgoing);
     --chat-source-foreground: var(--qq-text);
     --chat-source-muted-foreground: var(--qq-muted);
     --qq-chat-rule: var(--qq-line);
     --qq-composer: var(--qq-input);
+  }
+
+  .native-chat-transcript-inset > [data-native-chat-transcript-column] {
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 0;
   }
 
   [data-native-chat-transcript-column] {
@@ -67,11 +78,12 @@
 
       > .native-chat-markdown {
         width: fit-content;
-        max-width: 85%;
+        max-width: min(100%, 76cqi);
         padding: calc(var(--spacing) * 2.25) var(--qq-bubble-padding);
         border-radius: var(--radius-xl);
         border-start-start-radius: var(--radius-md);
-        background-color: color-mix(in srgb, var(--chat-source-foreground) 10%, var(--chat-canvas));
+        background-color: var(--qq-reply);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
       }
     }
 
@@ -86,14 +98,15 @@
       }
 
       > [data-native-chat-user-bubble] {
-        --chat-user-surface: color-mix(in srgb, var(--qq-blue) 24%, var(--chat-canvas));
-        --chat-user-border: color-mix(in srgb, var(--qq-blue) 21%, transparent);
+        --chat-user-surface: var(--qq-sent);
+        --chat-user-border: transparent;
         --chat-inline-code-fill: rgb(0 0 0 / 16%);
         --chat-inline-code-foreground: currentColor;
         --chat-bold-foreground: currentColor;
-        --chat-link: var(--chat-foreground-strong);
-        color: var(--chat-foreground-strong);
-        max-width: 85%;
+        --chat-link: currentColor;
+        color: #fff;
+        background-color: var(--qq-sent);
+        max-width: min(100%, 76cqi);
         padding-inline: var(--qq-bubble-padding);
         border-start-end-radius: var(--radius-md);
 
@@ -120,7 +133,7 @@
       min-width: 0;
       overflow-wrap: anywhere;
 
-      &:has(pre, table, [data-native-chat-code-block], iframe) {
+      &:has(pre, table, [data-native-chat-code-block], [data-native-chat-diff], iframe) {
         width: 100%;
         max-width: 100%;
       }
@@ -163,79 +176,124 @@
       --qq-avatar-gap: calc(var(--spacing) * 1.5);
       --qq-bubble-padding: calc(var(--spacing) * 2.5);
 
-      [data-native-chat-message-author='agent']:has(> [data-native-chat-sender])
-        > .native-chat-markdown,
-      [data-native-chat-message-author='user'] > [data-native-chat-user-bubble] {
-        max-width: 100%;
-      }
     }
   }
 
-  /* The jump button lives in a reserved scroll gutter, outside the text column. */
+  /* Account for the symmetric scrollbar gutter even when the chat doesn't scroll. */
   .native-chat-transcript-inset {
-    padding-inline: 38px;
-    padding-block-start: 24px;
+    padding-inline: max(0px, calc(var(--qq-edge) - (var(--native-chat-scroll-outer) - 100%) / 2));
+    padding-block-start: 20px;
+  }
+
+  [data-native-chat-rail] {
+    right: 0;
+    width: 16px;
   }
 
   [data-native-chat-jump-latest] {
     left: auto;
-    right: 10px;
+    right: var(--qq-edge);
     translate: none;
     z-index: 2;
   }
 
-  [data-native-chat-dock]:has([data-chat-composer='standalone']) {
-    border-top: 1px solid color-mix(in srgb, var(--chat-source-foreground) 26%, var(--chat-canvas));
+  [data-native-chat-dock]:has([data-qq-composer]) {
+    border-top: 1px solid var(--qq-chat-rule);
     background: var(--qq-composer);
   }
 
-  /* Leave the tray, queue editor, launch prompt and joined usage card in their native lanes. */
-  @container composer-field (width >= 280px) {
-    [data-chat-composer='standalone'] {
-      --qq-action-size: max(36px, calc(var(--spacing) * 9));
-      --qq-resize-size: calc(var(--spacing) * 2.5);
-      padding-block: 0 calc(var(--spacing) * 2.5);
-      background: var(--qq-composer);
+  [data-qq-composer] {
+    --qq-action-size: 32px;
+    --qq-resize-size: 7px;
+    --chat-lane-gutter: 10px;
+    padding-block: 0 10px;
+    background: var(--qq-composer);
 
-      @media (any-pointer: coarse) {
-        --qq-action-size: max(44px, calc(var(--spacing) * 11));
-        --qq-resize-size: calc(var(--spacing) * 4);
-      }
+    @media (any-pointer: coarse) {
+      --qq-action-size: 44px;
+      --qq-resize-size: 12px;
     }
 
-    [data-chat-composer='standalone'] > div > .native-chat-composer-card {
+    > div {
+      max-width: none;
+      margin-inline: 0;
+    }
+
+    > div > .native-chat-composer-card {
       position: relative;
-      display: flex;
-      flex-direction: column;
-      reading-flow: flex-visual;
-      padding: calc(var(--spacing) * 2) var(--spacing) var(--spacing);
+      padding: var(--qq-resize-size) 0 0;
       border: 0;
       border-radius: 0;
       box-shadow: none;
       background: transparent;
+    }
 
-      > [data-composer-actions-slot] {
-        padding-block: var(--spacing) 0;
+    [data-qq-composer-toolbar] {
+      min-width: 0;
+      padding-bottom: 4px;
+      color: var(--chat-foreground);
+    }
+
+    [data-composer-editor-slot] [data-native-chat-prompt-editor] {
+      caret-color: var(--qq-blue);
+      overflow-wrap: anywhere;
+      min-height: 40px;
+      text-align: start;
+    }
+
+    [data-qq-composer-send] {
+      display: flex;
+      justify-content: end;
+      padding: 4px 8px 0;
+    }
+
+    [data-chat-primary-action] {
+      display: inline-flex;
+      align-items: stretch;
+      border-radius: 6px;
+      color: var(--qq-chat-on-accent);
+      background: var(--qq-chat-accent);
+      transition: background-color var(--qq-motion-fast) var(--qq-ease-out);
+
+      &:has(button:enabled:hover, [aria-expanded='true']) {
+        background: color-mix(in srgb, var(--qq-chat-accent) 90%, black);
       }
 
-      > [data-composer-editor-slot],
-      > [data-composer-actions-slot] {
-        min-width: 0;
+      [data-qq-send-group] {
+        display: inline-flex;
+        align-items: stretch;
       }
 
-      > [data-composer-editor-slot] [data-native-chat-prompt-editor] {
-        caret-color: var(--qq-blue);
-        overflow-wrap: anywhere;
+      button {
+        min-height: var(--qq-action-size);
+        min-width: var(--qq-action-size);
+        height: auto;
+        width: auto;
+        border-radius: 6px;
+        opacity: 1;
+        background: transparent;
+        color: inherit;
+        box-shadow: none;
+        transition: none;
+
+        &:disabled {
+          color: rgb(255 255 255 / 82%);
+        }
+
+        &:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: -3px;
+        }
       }
 
-      &:has([data-native-chat-prompt-editor]:focus-visible) {
-        box-shadow: inset 0 1px color-mix(in srgb, var(--qq-blue) 45%, transparent);
-      }
+      [data-qq-primary-button] {
+        min-width: 96px;
+        padding-inline: 16px;
+        font-size: 14px;
+        gap: 6px;
 
-      @container composer-field (width >= 490px) {
-        [data-chat-primary-action] button:has(> [data-chat-send-label]) {
-          width: auto;
-          padding-inline: 16px;
+        &:has(> [data-chat-send-label]) {
+          min-width: 68px;
           > svg {
             display: none;
           }
@@ -244,88 +302,37 @@
           }
         }
       }
-      > [data-composer-actions-slot] [data-chat-primary-action] {
-        > [data-qq-send-group] {
-          display: inline-flex;
-          align-items: center;
-        }
 
-        button {
-          min-width: var(--qq-action-size);
-          min-height: var(--qq-action-size);
-
-          &:focus-visible {
-            position: relative;
-            z-index: 1;
-            outline: 2px solid var(--chat-focus-ring);
-            outline-offset: 1px;
-          }
-        }
-
-        button:has(> [data-chat-send-label]),
-        [data-qq-send-options] {
-          border-radius: var(--radius-lg);
-          background-color: var(--qq-chat-accent);
-          color: var(--qq-chat-on-accent);
-          transition: background-color var(--qq-motion-fast) var(--qq-ease-out);
-
-          &:enabled:hover,
-          &[aria-expanded='true'] {
-            background-color: color-mix(in srgb, var(--qq-chat-accent) 88%, black);
-          }
-
-          &:disabled {
-            color: var(--chat-foreground-faint);
-            background-color: color-mix(in srgb, var(--qq-chat-accent) 12%, var(--chat-canvas));
-          }
-
-          @media (prefers-reduced-motion: reduce) {
-            transition: none;
-          }
-        }
-
-        [data-qq-send-group]:has(> [data-qq-send-options]) button:has(> [data-chat-send-label]) {
-          border-start-end-radius: 0;
-          border-end-end-radius: 0;
-        }
-
-        [data-qq-send-options] {
-          display: inline-flex;
-          border-inline-start: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-          border-start-start-radius: 0;
-          border-end-start-radius: 0;
+      [data-qq-send-options] {
+        position: relative;
+        &::before {
+          content: '';
+          position: absolute;
+          inset: 22% auto 22% 0;
+          width: 1px;
+          background: rgb(255 255 255 / 40%);
         }
       }
     }
+  }
 
-    @container (height >= 460px) {
-      &:not([data-native-chat-dock-fit~='composer'])
-        [data-chat-composer='standalone']
-        > div
-        > .native-chat-composer-card {
-        padding-block-start: var(--qq-resize-size);
+  @container (height >= 460px) {
+    &:not([data-native-chat-dock-fit~='composer']) [data-qq-composer] {
+      [data-composer-editor-slot] [data-native-chat-prompt-editor] {
+        min-height: max(40px, var(--qq-editor-height, min(6cqh, 56px)));
+      }
 
-        > [data-composer-editor-slot] [data-native-chat-prompt-editor] {
-          min-height: max(3rem, var(--qq-editor-height, min(8cqh, 72px)));
-        }
+      [data-chat-composer-resize] {
+        position: absolute;
+        inset: 0 0 auto;
+        display: block;
+        height: var(--qq-resize-size);
+        cursor: ns-resize;
 
-        > [data-chat-composer-resize] {
-          position: absolute;
-          inset: 0 0 auto;
-          display: block;
-          height: var(--qq-resize-size);
-          cursor: ns-resize;
-
-          &:hover,
-          &:active,
-          &:focus-visible {
-            box-shadow: inset 0 2px var(--qq-blue);
-          }
-
-          &:focus-visible {
-            outline: 2px solid var(--chat-focus-ring);
-            outline-offset: -2px;
-          }
+        &:hover,
+        &:active,
+        &:focus-visible {
+          box-shadow: inset 0 2px var(--qq-blue);
         }
       }
     }

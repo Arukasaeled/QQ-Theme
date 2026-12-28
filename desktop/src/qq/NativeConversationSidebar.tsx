@@ -4,14 +4,12 @@ import { useNativeConversations } from './conversations'
 import { QQConversationSidebar } from './QQConversationSidebar'
 import { QQNewConversation, useNewConversation } from './QQNewConversation'
 
-type Props = { onShowProjects: () => void }
-
-export function NativeConversationSidebar(props: Props) {
+export function NativeConversationSidebar() {
   const profile = useAppStoreKey('activeOrcaProfileId') || 'local-default'
-  return <ProfileSidebar key={profile} profile={profile} {...props} />
+  return <ProfileSidebar key={profile} profile={profile} />
 }
 
-function ProfileSidebar({ profile, onShowProjects }: Props & { profile: string }) {
+function ProfileSidebar({ profile }: { profile: string }) {
   const snapshot = useNativeConversations()
   const [query, setQuery] = useState('')
   const picker = useNewConversation(() => setQuery(''))
@@ -19,7 +17,6 @@ function ProfileSidebar({ profile, onShowProjects }: Props & { profile: string }
     <QQConversationSidebar
       {...snapshot}
       profile={profile}
-      onShowProjects={onShowProjects}
       query={query}
       setQuery={setQuery}
       createButton={(showLabel) => <QQNewConversation {...picker} showLabel={showLabel} />}

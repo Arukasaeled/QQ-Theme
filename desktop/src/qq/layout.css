@@ -5,30 +5,36 @@
 @import './motion.css';
 
 :root {
-  --qq-frame: #f6f7f9;
-  --qq-input: #f6f8fb;
+  --qq-frame: #f5f5f5;
+  --qq-input: #fff;
   --qq-canvas: #fff;
-  --qq-list: #f7f8fa;
+  --qq-transcript: #f2f2f2;
+  --qq-incoming: #fff;
+  --qq-outgoing: #0099ff;
+  --qq-list: #fafafa;
   --qq-text: #1e2229;
   --qq-muted: #666d78;
-  --qq-blue: var(--qq-action, #0875e8);
-  --qq-send-bg: var(--qq-action, #0875e8);
+  --qq-blue: var(--qq-action, #0072d9);
+  --qq-send-bg: var(--qq-action, #0072d9);
   --qq-line: rgb(0 0 0 / 8%);
   --qq-selected: color-mix(in srgb, var(--qq-blue) 16%, var(--qq-canvas));
-  --qq-hover: #e9edf3;
+  --qq-hover: #eaeaea;
 }
 
 :root.dark {
-  --qq-frame: #191b20;
-  --qq-input: #20232a;
-  --qq-canvas: #101216;
-  --qq-list: #1c1f25;
+  --qq-frame: #1a1a1a;
+  --qq-input: #1e1e1e;
+  --qq-canvas: #141414;
+  --qq-transcript: #141414;
+  --qq-incoming: #252525;
+  --qq-outgoing: #006dcc;
+  --qq-list: #222;
   --qq-text: #eef1f6;
   --qq-muted: #a3acb9;
   --qq-blue: var(--qq-highlight, #4ca9ff);
   --qq-line: rgb(255 255 255 / 13%);
   --qq-selected: color-mix(in srgb, var(--qq-blue) 29%, var(--qq-list));
-  --qq-hover: #262b33;
+  --qq-hover: #303030;
 }
 
 [data-qq-workspace] {
@@ -36,18 +42,4 @@
   --worktree-sidebar-foreground: var(--qq-text);
   --worktree-sidebar-border: var(--qq-line);
   --worktree-sidebar-accent: var(--qq-hover);
-
-  [data-app-left-column] nav:has([data-app-rail-item]) {
-    background: var(--qq-canvas);
-  }
-
-  [data-app-rail-item] > svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  [data-app-rail-item][aria-current='page'] {
-    color: var(--qq-blue);
-    background: transparent;
-  }
 }

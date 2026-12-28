@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { MessageSquarePlus, Search, Settings2 } from 'lucide-react'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { Button } from '@/components/ui/button'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import {
@@ -40,34 +39,21 @@ function ignoreImeKey(event: KeyboardEvent): void {
   }
 }
 
-export function QQPromptTools({
+export function QQPromptMenu({
   worktreeId,
-  getChatRoot
+  getChatRoot,
+  onPick
 }: {
   worktreeId: string
   getChatRoot: GetChatRoot
-}) {
-  return (
-    <div className="pane-title-actions flex shrink-0 items-center">
-      <QQPromptMenu worktreeId={worktreeId} getChatRoot={getChatRoot} />
-      {!isWebClientLocation() && <QQPromptFindButton getChatRoot={getChatRoot} />}
-    </div>
-  )
-}
-
-function QQPromptMenu({
-  worktreeId,
-  getChatRoot
-}: {
-  worktreeId: string
-  getChatRoot: GetChatRoot
+  onPick?: () => void
 }) {
   const t = useTranslate()
-  const label = t('qq.chat.insertQuickPrompt', 'Insert quick prompt')
+  const label = t('qq.chat.insertQuickPrompt', '插入快捷提示词')
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const afterClose = useRef<((event: Event) => void) | null>(null)
-  const unavailable = t('qq.chat.promptEditorUnavailable', 'The current editor is unavailable.')
+  const unavailable = t('qq.chat.promptEditorUnavailable', '当前输入框不可用。')
   const [editorUnavailable, setEditorUnavailable] = useState(false)
 
   function insert(prompt: string): void {
@@ -126,8 +112,9 @@ function QQPromptMenu({
             <Button
               ref={triggerRef}
               type="button"
-              variant="pane-title"
-              size="icon-xs"
+              variant="chat-ghost"
+              size="icon-sm"
+              className="pointer-coarse:size-11"
               aria-label={label}
               {...keepFocusPressProps}
               onPointerDownCapture={(event) => {
@@ -141,11 +128,11 @@ function QQPromptMenu({
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
-        <TooltipContent side="bottom">{label}</TooltipContent>
+        <TooltipContent side="top">{label}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent
-        side="bottom"
-        align="end"
+        side="top"
+        align="start"
         hideWhenDetached
         onKeyDownCapture={ignoreImeKey}
         onCloseAutoFocus={(event) => {
@@ -154,6 +141,7 @@ function QQPromptMenu({
           if (action) {
             event.preventDefault()
             action(event)
+            onPick?.()
           }
         }}
       >
@@ -170,7 +158,7 @@ function QQPromptMenu({
           }}
         >
           <Settings2 />
-          {t('qq.chat.manageQuickPrompts', 'Manage Quick Commands…')}
+          {t('qq.chat.manageQuickPrompts', '管理快捷指令…')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -237,14 +225,14 @@ function QQPromptMenuItems({
         </DropdownMenuItem>
       ) : groups.length === 0 ? (
         <DropdownMenuItem disabled>
-          {t('qq.chat.noQuickPrompts', 'No saved prompts')}
+          {t('qq.chat.noQuickPrompts', '暂无已保存的提示词')}
         </DropdownMenuItem>
       ) : null}
     </>
   )
 }
 
-function QQPromptFindButton({ getChatRoot }: { getChatRoot: GetChatRoot }) {
+export function QQPromptFindButton({ getChatRoot }: { getChatRoot: GetChatRoot }) {
   const t = useTranslate()
   const keybindings = useAppStoreKey('keybindings')
   const platform = getShortcutPlatform()
@@ -288,7 +276,7 @@ function QQPromptFindButton({ getChatRoot }: { getChatRoot: GetChatRoot }) {
         {shortcut ? (
           <ShortcutKeyCombo keys={formatKeybinding(shortcut.binding, platform)} size="compact" />
         ) : (
-          t('qq.chat.findShortcutRequired', 'Assign a Find in chat shortcut to use this button.')
+          t('qq.chat.findShortcutRequired', '请先为「在聊天中查找」设置快捷键。')
         )}
       </TooltipContent>
     </Tooltip>

@@ -101,17 +101,14 @@ function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnl
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="qq-profile-trigger" aria-label={`编辑个人资料，${name}`}>
+        <button type="button" className="qq-profile-trigger" aria-label={`编辑个人资料，${name}`} title={name}>
           <span className="qq-profile-avatar size-7 text-xs">
             <Avatar profile={profile} name={name} />
           </span>
-          <strong className="truncate text-sm font-semibold">{name}</strong>
-          {profile.motto && (
-            <span className="qq-profile-motto truncate text-xs">{profile.motto}</span>
-          )}
         </button>
       </PopoverTrigger>
       <PopoverContent
+        side="right"
         align="start"
         sideOffset={6}
         className="qq-profile-popover w-80"
@@ -186,6 +183,7 @@ function ProfileEditor({
         }
       }}
     >
+      {initial.motto && <p className="qq-profile-motto break-words text-xs">{initial.motto}</p>}
       <div className="flex items-center gap-2">
         <span className="qq-avatar-preview qq-profile-avatar size-12 text-lg">
           <Avatar profile={draft} name={draft.nickname.trim() || fallbackName} />

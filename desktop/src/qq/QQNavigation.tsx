@@ -1,0 +1,128 @@
+import { lazy, Suspense, createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { Bell, Ellipsis, FolderTree, History, LayoutDashboard, MessageCircle, Settings, Star, UsersRound } from 'lucide-react'
+import { activateListRailItem } from '@/components/app-rail/app-rail-navigation'
+import {
+  activateRailDestination,
+  selectShownRailDestinationsKey,
+  shownRailDestinationsFromKey,
+  type AppRailDestinationId
+} from '@/components/app-rail/app-rail-destinations'
+import { WORKSPACE_LIST_REGION_ID } from '@/components/app-rail/app-rail-layout'
+import { toggleAgentDashboardFromWindowShortcut } from '@/hooks/app-commands/workspace-shortcut-ipc-bridge'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { appStoreActions } from '@/store/actions'
+import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useQQProfileId } from './appearance'
+import { QQProfileMenu } from './QQProfileMenu'
+import type { ConversationFilter } from './use-conversation-list'
+
+const QQPeople = lazy(() => import('./QQPeople').then(({ QQPeople }) => ({ default: QQPeople })))
+
+type View = { projects: boolean; filter: ConversationFilter }
+const initial: View = { projects: false, filter: 'all' }
+type Navigation = View & { select: (view: Partial<View>) => void }
+const NavigationContext = createContext<Navigation>({ ...initial, select: () => {} })
+
+export function QQNavigationProvider({ children }: { children: ReactNode }) {
+  const profile = useQQProfileId()
+  const [views, setViews] = useState<Record<string, View>>({})
+  const view = views[profile] ?? initial
+  const select = useCallback((patch: Partial<View>) => {
+    setViews((current) => {
+      const previous = current[profile] ?? initial
+      const next = { ...previous, ...patch }
+      if (next.projects === previous.projects && next.filter === previous.filter) return current
+      return { ...current, [profile]: next }
+    })
+  }, [profile])
+  const value = useMemo(() => ({ ...view, select }), [view, select])
+  return <NavigationContext value={value}>{children}</NavigationContext>
+}
+
+export const useQQNavigation = () => useContext(NavigationContext)
+
+const names: Record<AppRailDestinationId, string> = {
+  tasks: '任务',
+  automations: '自动化',
+  artifacts: '成果',
+  skills: '技能',
+  plugins: '插件',
+  mobile: '移动端'
+}
+
+export function QQNavigationRail({ listVisible }: { listVisible: boolean }) {
+  const { projects, filter, select } = useQQNavigation()
+  const activity = useAppStoreKey('sidebarBody', (body) => body === 'agents')
+  const shown = useAppStore(selectShownRailDestinationsKey)
+  const dashboard = useAppStoreKey('settings', (settings) => settings?.experimentalAgentDashboardPopout === true)
+  const current = activity || !listVisible ? undefined : projects ? 'projects' : filter === 'favorites' ? 'favorites' : 'chat'
+  const selectView = (next: View, key: typeof current, toggle = true) => {
+    select(next)
+    if (activity) appStoreActions.setSidebarBody('workspaces')
+    appStoreActions.setSidebarOpen(!(toggle && current === key))
+  }
+  return (
+    <nav className="qq-navigation" aria-label="QQ 导航">
+      <QQProfileMenu />
+      <Button variant="ghost" size="icon-sm" aria-label="会话" title="会话"
+        aria-current={current === 'chat' ? 'page' : undefined}
+        aria-controls={listVisible ? WORKSPACE_LIST_REGION_ID : undefined}
+        onClick={() => selectView(initial, 'chat')}>
+        <MessageCircle />
+      </Button>
+      <Suspense fallback={<Button variant="ghost" size="icon-sm" aria-label="智能体通讯录" disabled><UsersRound /></Button>}>
+        <QQPeople
+          onShowProjects={() => selectView({ projects: true, filter: 'all' }, 'projects', false)}
+          onShowActivity={() => activateListRailItem(useAppStore, 'activity')}
+        />
+      </Suspense>
+      <Button variant="ghost" size="icon-sm" aria-label="收藏会话" title="收藏会话"
+        aria-current={current === 'favorites' ? 'page' : undefined}
+        aria-controls={listVisible ? WORKSPACE_LIST_REGION_ID : undefined}
+        onClick={() => selectView({ projects: false, filter: 'favorites' }, 'favorites')}>
+        <Star />
+      </Button>
+      <Button variant="ghost" size="icon-sm" aria-label="切换工作区" title="切换工作区"
+        aria-current={current === 'projects' ? 'page' : undefined}
+        aria-controls={listVisible ? WORKSPACE_LIST_REGION_ID : undefined}
+        onClick={() => selectView({ projects: true, filter: 'all' }, 'projects')}>
+        <FolderTree />
+      </Button>
+      <div className="qq-navigation-spacer" />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label="更多导航" title="更多导航">
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="right" align="end" sideOffset={7} aria-label="更多导航">
+          <DropdownMenuItem onSelect={() => activateListRailItem(useAppStore, 'activity')}>
+            <Bell />
+            智能体动态
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={appStoreActions.showAiVaultSearch}>
+            <History />
+            全局历史搜索
+          </DropdownMenuItem>
+          {dashboard && (
+            <DropdownMenuItem onSelect={toggleAgentDashboardFromWindowShortcut}>
+              <LayoutDashboard />
+              任务仪表盘
+            </DropdownMenuItem>
+          )}
+          {shownRailDestinationsFromKey(shown).map((id) => (
+            <DropdownMenuItem key={id} onSelect={() => activateRailDestination(id)}>
+              {names[id]}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Button variant="ghost" size="icon-sm" aria-label="设置" title="设置"
+        onClick={() => appStoreActions.openSettingsPage()}>
+        <Settings />
+      </Button>
+    </nav>
+  )
+}

@@ -18,13 +18,13 @@
   gap: 6px;
   padding-inline: 12px 9px;
   border-bottom: 1px solid var(--qq-line);
-  background: var(--qq-frame);
+  background: var(--qq-list);
   color: var(--qq-muted);
 
   input {
     height: 32px;
     border-radius: 8px;
-    background: var(--qq-canvas);
+    background: var(--qq-input);
     border-color: var(--qq-line);
     color: var(--qq-text);
     box-shadow: none;
@@ -46,7 +46,8 @@
     color: var(--qq-text);
   }
 
-  > button:enabled:hover {
+  > button:enabled:hover,
+  > .qq-filter-button:is([data-filtered=true], [aria-expanded=true]) {
     background: var(--qq-hover);
     color: var(--qq-blue);
   }
@@ -135,8 +136,7 @@
   }
 
   time,
-  .qq-summary,
-  .qq-conversation-project {
+  .qq-summary {
     color: var(--qq-muted);
   }
 }
@@ -193,29 +193,11 @@
   font-size: var(--text-xs);
 }
 
-.qq-conversation-project {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  max-width: 6em;
-  min-width: 0;
-  font-size: 11px;
-  font-weight: 400;
-}
 
 .qq-conversation-row[data-current='true'] .qq-summary {
   color: var(--qq-text);
 }
 
-.qq-filters button {
-  flex: 1;
-  min-width: 0;
-  padding-inline: 2px;
-  &[aria-pressed='true'] {
-    color: var(--qq-blue);
-    background: color-mix(in srgb, var(--qq-blue) 12%, transparent);
-  }
-}
 
 .qq-summary b {
   margin-right: 4px;

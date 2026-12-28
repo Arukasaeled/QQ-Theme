@@ -41,11 +41,6 @@
   display: none;
 }
 
-@media (max-width: 980px) {
-  .qq-profile-motto {
-    display: none;
-  }
-}
 
 @media (max-width: 660px) {
   .qq-titlebar [data-qq-history] {
@@ -55,16 +50,8 @@
     gap: 0;
     padding-inline: 0;
   }
-  .qq-profile-trigger {
-    margin-inline: 0 6px;
-  }
 }
 
-@media (max-width: 520px) {
-  .qq-profile-trigger strong {
-    display: none;
-  }
-}
 
 .qq-preferences {
   background: var(--qq-canvas);
@@ -129,7 +116,7 @@
 }
 
 /* Keep the native strip mounted for keyboard commands and in-place rename. */
-[data-qq-workspace]
+[data-qq-chat]
   [data-shell-top-strip]
   .qq-tab-content:has(> .qq-session-heading):not(:has([data-tab-rename-input])) {
   display: flex;
@@ -189,7 +176,7 @@
 
   > [data-qq-tab-bar] {
     min-width: max-content;
-    > :not([data-contextual-tour-target='tab-create-menu'], .qq-split-button) {
+    > :not([data-contextual-tour-target='tab-create-menu']) {
       display: none;
     }
   }
@@ -216,9 +203,6 @@
   .qq-conversation-avatar {
     width: 36px;
     height: 36px;
-  }
-  .qq-conversation-project {
-    display: none;
   }
 }
 

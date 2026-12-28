@@ -14,10 +14,6 @@
     display: block;
   }
 }
-.qq-filters .qq-number {
-  color: var(--qq-blue);
-  font-weight: 600;
-}
 
 .qq-conversation-header input::-webkit-search-cancel-button {
   display: none;

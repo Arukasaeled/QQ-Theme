@@ -19,7 +19,6 @@ import {
   getNativeChatSendShortcutLabel
 } from '@/lib/keyboard/native-chat-send-shortcut-label'
 import { appStoreActions } from '@/store/actions'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { NativeChatSendShortcut } from '../../../shared/native-chat/input/composer/native-chat-send-shortcut'
 
 const choices: readonly NativeChatSendShortcut[] = ['enter', 'mod-enter', 'shift-enter']
@@ -32,13 +31,13 @@ type Props = {
 
 // Keep the native button and its disabled-state tooltip together when the toolbar moves them.
 export function QQSendOptions({ children, shortcut, focusComposer }: Props): React.JSX.Element {
-  const inWorkspace = useAppStoreKey('activeView', (view) => view === 'terminal')
+  if (!shortcut) {
+    return <>{children}</>
+  }
   return (
-    <span data-qq-send-group="" className="contents">
+    <span data-qq-send-group="">
       {children}
-      {inWorkspace && shortcut && (
-        <ShortcutMenu shortcut={shortcut} focusComposer={focusComposer} />
-      )}
+      <ShortcutMenu shortcut={shortcut} focusComposer={focusComposer} />
     </span>
   )
 }
@@ -64,7 +63,6 @@ function ShortcutMenu({
               type="button"
               variant="composer-primary"
               size="icon-sm"
-              className="hidden"
               data-qq-send-options=""
               aria-label={label}
             >

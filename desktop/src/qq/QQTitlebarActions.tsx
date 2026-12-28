@@ -26,7 +26,7 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { accents, defaults, useAppearance, type Appearance } from './appearance'
 import { QQAppearanceTransfer } from './QQAppearanceTransfer'
-import { QQWorkspaceActions } from './QQWorkspaceActions'
+import { QQStatusWidget } from './QQStatusWidget'
 
 function Action({
   title,
@@ -61,7 +61,8 @@ const options = [
   ['signature', '显示个性签名'],
   ['navigation', '显示前进与后退'],
   ['themeButton', '顶栏快速切换深浅色'],
-  ['motion', '界面动效']
+  ['motion', '界面动效'],
+  ['nativeFooter', '显示底部状态栏']
 ] as const
 
 function changeTheme(theme: (typeof themeModes)[number]['id'], event: React.MouseEvent) {
@@ -184,7 +185,7 @@ export function QQTitlebarActions() {
   const { value, update } = useAppearance()
   return (
     <div className="qq-title-actions titlebar-no-drag">
-      <QQWorkspaceActions />
+      <QQStatusWidget />
       <Action
         icon={PanelsTopLeft}
         title={value.sessions ? '显示工作区标签' : '切换到会话模式'}

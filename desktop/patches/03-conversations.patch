@@ -1,14 +1,53 @@
+diff --git a/src/renderer/src/components/sidebar/chrome/use-workspace-sidebar-resize.ts b/src/renderer/src/components/sidebar/chrome/use-workspace-sidebar-resize.ts
+index 76a176ede52e14444659caf2ba773eba1946b85c..040a89c929aeb878c19dbae265b67c5a35b20719 100644
+--- a/src/renderer/src/components/sidebar/chrome/use-workspace-sidebar-resize.ts
++++ b/src/renderer/src/components/sidebar/chrome/use-workspace-sidebar-resize.ts
+@@ -2,6 +2,7 @@ import { useLayoutEffect } from 'react'
+ import { useSidebarResize } from '@/hooks/useSidebarResize'
+ import { appStoreActions } from '@/store/actions'
+ import { useAppStoreKey } from '@/store/use-app-store-keys'
++import { useAppearance } from '@/qq/appearance'
+ import { observeSidebarLiveWidth } from './sidebar-live-width'
+ 
+ const MIN_WIDTH = 220
+@@ -9,16 +10,19 @@ const MAX_WIDTH = 500
+ 
+ // Why the drawn width: the docked left column can render the list wider than its saved width (a wider titlebar).
+ export function useWorkspaceSidebarResize(
+-  isOpen: boolean
++  isOpen: boolean,
++  qqChrome: boolean
+ ): ReturnType<typeof useSidebarResize<HTMLDivElement>> {
+-  const sidebarWidth = useAppStoreKey('sidebarWidth')
++  const savedWidth = useAppStoreKey('sidebarWidth')
++  const { value, update } = useAppearance()
++  const sidebarWidth = qqChrome ? value.sidebarWidth : savedWidth
+   const resize = useSidebarResize<HTMLDivElement>({
+     isOpen,
+     width: sidebarWidth,
+-    minWidth: MIN_WIDTH,
+-    maxWidth: MAX_WIDTH,
++    minWidth: qqChrome ? 240 : MIN_WIDTH,
++    maxWidth: qqChrome ? 420 : MAX_WIDTH,
+     deltaSign: 1,
+-    setWidth: appStoreActions.setSidebarWidth,
++    setWidth: qqChrome ? (width) => update({ sidebarWidth: width }) : appStoreActions.setSidebarWidth,
+     measureStartSize: (shell) => Math.round(shell.getBoundingClientRect().width),
+     // A left drag from a titlebar-widened edge moves nothing on screen, so it must not raise the saved width.
+     resolveFinalWidth: (draft, start) => (draft < start ? Math.min(draft, sidebarWidth) : draft)
 diff --git a/src/renderer/src/components/sidebar/index.tsx b/src/renderer/src/components/sidebar/index.tsx
-index d38b30537..916920336 100644
+index d38b3053737f09818a2968a3c5ab5c1debd1e210..798c9f74d1af696f2101f81f97713118ec7ff970 100644
 --- a/src/renderer/src/components/sidebar/index.tsx
 +++ b/src/renderer/src/components/sidebar/index.tsx
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,7 @@
  import React, { useEffect, useMemo } from 'react'
++import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
++import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 +import { TerminalDaemonBanners, useConversationView } from '@/qq/use-conversation-view'
  import { useAppStore } from '@/store/index'
  import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
  import { TooltipProvider } from '@/components/ui/tooltip'
-@@ -29,13 +30,10 @@ import { SidebarProjectDropOverlay } from './project-admission/drop/SidebarProje
+@@ -29,13 +32,10 @@ import { SidebarProjectDropOverlay } from './project-admission/drop/SidebarProje
  import { useWorkspaceBoardPanel } from './workspace-board/surface/useWorkspaceBoardPanel'
  import { useWorkspaceRevealBodyRedirect } from './worktree-list/navigation/use-workspace-reveal-body-redirect'
  import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
@@ -22,7 +61,18 @@ index d38b30537..916920336 100644
  import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
  import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
  import { SidebarContentViewport } from './SidebarContentViewport'
-@@ -147,6 +145,7 @@ function Sidebar({
+@@ -135,7 +135,9 @@ function Sidebar({
+     }
+   }, [agentDashboardDrawerOpen, setAgentDashboardDrawerOpen, showAgentDashboard])
+ 
+-  const { containerRef, onResizeStart } = useWorkspaceSidebarResize(sidebarOpen)
++  const terminalView = useAppStoreKey('activeView', (view) => view === 'terminal')
++  const qqChrome = terminalView && isMainWindow() && !isWebClientLocation()
++  const { containerRef, onResizeStart } = useWorkspaceSidebarResize(sidebarOpen, qqChrome)
+ 
+   const drawerCoversSeam =
+     workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
+@@ -147,6 +149,7 @@ function Sidebar({
    const botsEnabled = useAppStoreFields(['settings', 'orcaProfileAuthStatus'], selectBotsEnabled)
    const sectionsVisible = sidebarSectionVisibility(settings, botsEnabled)
    const mainList = !setScoped && sidebarBody !== 'agents'
@@ -30,7 +80,7 @@ index d38b30537..916920336 100644
    const botsShown = mainList && sectionsVisible.bots
    const threadsEnabled = !setScoped && sectionsVisible.threads
    const threadsShown = mainList && sectionsVisible.threads
-@@ -205,12 +204,7 @@ function Sidebar({
+@@ -205,12 +208,7 @@ function Sidebar({
    const projectsSection = (
      <React.Fragment key="projects">
        {!projectsHidden && header}
@@ -44,7 +94,7 @@ index d38b30537..916920336 100644
        {projectScoped ? null : (
          <ActivityThreadCollapseContext.Provider value={agentsCollapseState}>
            <SidebarActivityBody
-@@ -306,7 +300,9 @@ function Sidebar({
+@@ -306,7 +304,9 @@ function Sidebar({
              <>
                <SidebarSectionDragArea sidebarStyle={leftSidebarStyle}>
                  <SidebarContentViewport>
@@ -55,7 +105,7 @@ index d38b30537..916920336 100644
                      <SecondarySidebarContent
                        visible={sidebarOpen}
                        onOpenBot={closeWorkspaceBoard}
-@@ -343,14 +339,17 @@ function Sidebar({
+@@ -343,14 +343,17 @@ function Sidebar({
                        {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
                          <SidebarNav
                            searchAccessory={

@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   useCallback
 } from 'react'
-import { Folder, MailOpen, Moon, Pencil, Pin, PinOff, Star, UserPen, X } from 'lucide-react'
+import { MailOpen, Moon, Pencil, Pin, PinOff, Star, UserPen, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { useStructuredChatTabPresentation } from '@/runtime/native-chat/naming/structured-conversation-name'
@@ -80,7 +80,7 @@ export const ConversationRow = memo(function ConversationRow({
   const trigger = useRef<HTMLButtonElement>(null)
   const locale = useIntlLocale()
   const working = row.status === 'working'
-  const showTime = !row.pinned && row.updatedAt > 0
+  const showTime = row.updatedAt > 0
   const time = useNowSnapshot(
     working ? 1000 : 60000,
     (now) => {
@@ -92,7 +92,7 @@ export const ConversationRow = memo(function ConversationRow({
   )
   const name = display?.name || row.name
   const title = row.title || '未命名会话'
-  const project = display?.project || row.root.split(/[\\/]/).filter(Boolean).at(-1)
+  const nameHint = [...new Set([name, row.name, display?.project, row.root].filter(Boolean))].join('\n')
   const draftScope =
     row.kind === 'terminal'
       ? row.paneKey
@@ -142,16 +142,10 @@ export const ConversationRow = memo(function ConversationRow({
                   )}
                   <strong
                     className="truncate text-sm font-semibold"
-                    title={display?.name ? [name, row.name].join(' · ') : name}
+                    title={nameHint}
                   >
                     {name}
                   </strong>
-                  {project && (
-                    <span className="qq-conversation-project" title={row.root || project}>
-                      <Folder className="size-3 shrink-0" />
-                      <span className="truncate">{project}</span>
-                    </span>
-                  )}
                   {favorite && (
                     <span className="shrink-0" title="已收藏">
                       <Star aria-hidden="true" className="size-3 fill-current text-(--qq-muted)" />
@@ -159,21 +153,22 @@ export const ConversationRow = memo(function ConversationRow({
                     </span>
                   )}
                 </span>
-                {row.pinned ? (
-                  <span className="qq-conversation-pin" title="已置顶">
-                    <Pin className="size-3.5" />
-                    <span className="sr-only">已置顶</span>
-                  </span>
-                ) : (
-                  showTime && (
+                <span className="flex shrink-0 items-center gap-1">
+                  {row.pinned && (
+                    <span className="qq-conversation-pin" title="已置顶">
+                      <Pin className="size-3" />
+                      <span className="sr-only">已置顶</span>
+                    </span>
+                  )}
+                  {showTime && (
                     <time
                       className="shrink-0 text-2xs tabular-nums"
                       title={new Date(row.updatedAt).toLocaleString(locale)}
                     >
                       {working ? <QQNumber value={time} /> : time}
                     </time>
-                  )
-                )}
+                  )}
+                </span>
               </span>
               <span className="qq-summary truncate text-[13px] leading-5" title={title}>
                 {waiting && (

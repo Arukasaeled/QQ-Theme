@@ -22,8 +22,8 @@ function needsNativeSidebar(bot: Bot) {
 
 const readHostFields = <T,>(state: T): T => state
 
-/** Header control for the QQ sidebar. The caller owns switching to the native sidebar. */
-export function QQPeople({ onShowProjects }: { onShowProjects: () => void }) {
+/** Agent directory. First-run bots can hand off to the native workspace list. */
+export function QQPeople({ onShowProjects, onShowActivity }: { onShowProjects: () => void; onShowActivity: () => void }) {
   const enabled = useBotsEnabled()
   const [open, setOpen] = useState(false)
   const handingOff = useRef(false)
@@ -49,7 +49,12 @@ export function QQPeople({ onShowProjects }: { onShowProjects: () => void }) {
   }
 
   if (!enabled) {
-    return null
+    return (
+      <Button type="button" variant="ghost" size="icon-sm" aria-label="智能体动态" title="智能体动态"
+        onClick={onShowActivity}>
+        <UsersRound aria-hidden />
+      </Button>
+    )
   }
 
   return (
@@ -75,7 +80,8 @@ export function QQPeople({ onShowProjects }: { onShowProjects: () => void }) {
       </PopoverTrigger>
       <PopoverContent
         aria-label="智能体通讯录"
-        align="end"
+        side="right"
+        align="start"
         sideOffset={6}
         collisionPadding={8}
         tone="panel"

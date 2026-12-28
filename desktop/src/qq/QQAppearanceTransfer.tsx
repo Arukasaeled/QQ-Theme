@@ -5,7 +5,8 @@ import { defaults, parseAppearance, type Appearance } from './appearance'
 
 const format = 'qq-theme-appearance'
 const version = 1
-const preferenceKeys = Object.keys(defaults)
+const preferenceKeys = new Set(Object.keys(defaults))
+const originalKeys = ['accent', 'compact', 'sessions', 'motion', 'signature', 'navigation', 'themeButton']
 const maxFileBytes = 16 * 1024
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -23,8 +24,8 @@ function readAppearanceFile(text: string): Appearance {
   const { preferences } = file
   if (
     !isRecord(preferences) ||
-    Object.keys(preferences).length !== preferenceKeys.length ||
-    !preferenceKeys.every((key) => Object.hasOwn(preferences, key))
+    Object.keys(preferences).some((key) => !preferenceKeys.has(key)) ||
+    !originalKeys.every((key) => Object.hasOwn(preferences, key))
   ) {
     throw new Error('QQ 外观文件中的布局选项与此版本不匹配')
   }

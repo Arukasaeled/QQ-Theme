@@ -3,7 +3,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 const MIN = 6
-const DEFAULT = 8
+const DEFAULT = 6
 const MAX = 30
 
 function readHeight(key: string): number | null {
