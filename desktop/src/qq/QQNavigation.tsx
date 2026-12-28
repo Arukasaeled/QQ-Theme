@@ -1,4 +1,4 @@
-import { lazy, Suspense, createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Bell, Ellipsis, FolderTree, History, LayoutDashboard, MessageCircle, Settings, Star, UsersRound } from 'lucide-react'
 import { activateListRailItem } from '@/components/app-rail/app-rail-navigation'
 import {
@@ -14,6 +14,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { getEffectiveKeybindingsForAction } from '../../../shared/keybindings/effective'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { QQChatLayoutContext } from './qq-chat-layout'
 import { useQQProfileId } from './appearance'
 import { QQProfileMenu } from './QQProfileMenu'
 import type { ConversationFilter } from './use-conversation-list'
@@ -26,6 +29,28 @@ type Navigation = View & { select: (view: Partial<View>) => void }
 const NavigationContext = createContext<Navigation>({ ...initial, select: () => {} })
 
 export function QQNavigationProvider({ children }: { children: ReactNode }) {
+  const qqChat = useContext(QQChatLayoutContext)
+  // Main normally intercepts the shortcut. Handle keys forwarded to the chat renderer
+  // without taking Ctrl+K from terminals, Markdown link editors or a remapped command.
+  useEffect(() => {
+    if (!qqChat) return
+    function openPalette(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229 ||
+        !event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.code !== 'KeyK') return
+      const target = event.target
+      if (!(target instanceof Element) || !target.closest('[data-native-chat-root], .qq-conversations, .qq-navigation, .qq-workspace-drawer') ||
+        target.closest('.rich-markdown-editor, [role=dialog], [role=menu], .xterm')) return
+      const state = useAppStore.getState()
+      if (state.activeModal !== 'none') return
+      const bindings = getEffectiveKeybindingsForAction('worktree.palette', getShortcutPlatform(), state.keybindings)
+      if (!bindings.some((key) => key === 'Ctrl+K' || (key === 'Mod+K' && getShortcutPlatform() !== 'darwin'))) return
+      event.preventDefault()
+      event.stopPropagation()
+      state.openModal('worktree-palette')
+    }
+    window.addEventListener('keydown', openPalette, true)
+    return () => window.removeEventListener('keydown', openPalette, true)
+  }, [qqChat])
   const profile = useQQProfileId()
   const [views, setViews] = useState<Record<string, View>>({})
   const view = views[profile] ?? initial

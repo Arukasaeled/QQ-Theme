@@ -209,6 +209,9 @@
 .qq-reply {
   color: light-dark(#7337ba, #d2a6ff);
 }
+.qq-approval {
+  color: light-dark(#ac233c, #ff889a);
+}
 .qq-draft {
   color: light-dark(#ca263d, #ff7886);
 }

@@ -3,12 +3,14 @@ import { VirtualizedList } from '@/components/ui/virtualized-list'
 import { getRowKey, useConversationList } from './use-conversation-list'
 import { useAppearance } from './appearance'
 import { QQNumber } from './QQNumber'
+import { appStoreActions } from '@/store/actions'
 import { ListFilter, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup,
+  DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import type { ConversationSnapshot, Conversation } from './conversation-service'
 import { ConversationRow } from './ConversationRow'
@@ -16,6 +18,8 @@ import { useConversationDisplays } from './conversation-displays'
 import { useQQNavigation } from './QQNavigation'
 import { conversationFavoriteKey, useConversationFavorites } from './qq-conversation-favorites'
 import { useConversationUnread } from './qq-conversation-unread'
+import { QQConversationPeek } from './QQConversationPeek'
+import { QQConversationDrag } from './QQConversationDrag'
 
 const filters = [
   ['all', '全部'],
@@ -44,9 +48,9 @@ export function QQConversationSidebar({
   const unread = useConversationUnread(rows)
   const { filter, select } = useQQNavigation()
   const searching = Boolean(query.trim())
-  const { value: appearance } = useAppearance()
+  const { value: appearance, update } = useAppearance()
   const { search, scroller, setScroller, visible, lock, activeRowKey, move, setFocused } =
-    useConversationList(rows, query, displays, filter, favorites, unread)
+    useConversationList(rows, query, displays, filter, favorites, unread, appearance.waitingFirst)
   const renderRow = useCallback(
     (row: Conversation) => (
       <ConversationRow
@@ -62,6 +66,8 @@ export function QQConversationSidebar({
     ),
     [displays, favorites, setFavorite, unread, save, lock]
   )
+
+  const getName = (row: Conversation) => displays[row.key]?.name || row.name
 
   function clearSearch() {
     setQuery('')
@@ -106,7 +112,11 @@ export function QQConversationSidebar({
     <section className="qq-conversations" aria-label="会话列表" onKeyDown={handleSearchKeys}>
       <div className="qq-conversation-header">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+          <button type="button" className="absolute inset-y-0 left-0 z-10 grid w-7 place-items-center hover:text-(--qq-blue)"
+            title="全局搜索与命令 (Ctrl+K)" aria-label="全局搜索与命令"
+            onClick={() => appStoreActions.openModal('worktree-palette')}>
+            <Search className="size-3.5" />
+          </button>
           <Input
             ref={search}
             type="search"
@@ -114,6 +124,7 @@ export function QQConversationSidebar({
             variant="sidebarSearch"
             inset="leadingIcon"
             placeholder="搜索"
+            title="搜索当前列表，Ctrl+K 全局搜索与命令"
             aria-label="搜索智能体、会话或项目"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -153,6 +164,13 @@ export function QQConversationSidebar({
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem
+              checked={appearance.waitingFirst}
+              onCheckedChange={(waitingFirst) => update({ waitingFirst })}
+            >
+              待处理排在置顶之后
+            </DropdownMenuCheckboxItem>
           </DropdownMenuContent>
         </DropdownMenu>
         {createButton(false)}
@@ -215,6 +233,8 @@ export function QQConversationSidebar({
           />
         )}
       </div>
+      <QQConversationPeek list={scroller} rows={visible} getName={getName} />
+      <QQConversationDrag list={scroller} rows={visible} getName={getName} />
     </section>
   )
 }

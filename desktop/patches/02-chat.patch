@@ -686,6 +686,65 @@ index 189479e954bab1db88e0d896cd1bbc72bc4e4e13..3c74368efcbc8b9cadd0e81c5cf44643
        hostAgentName: agentHostName(agent),
        heldTextSession: sessionId ?? undefined,
        savesAsRepliesGrow: agent === 'claude' || agent === 'codex',
+diff --git a/src/renderer/src/components/native-chat/markdown/code/NativeChatCodeBlock.tsx b/src/renderer/src/components/native-chat/markdown/code/NativeChatCodeBlock.tsx
+index 413f6ffb6133b08d5abdd6fea277efb678864795..169dd72722bfb705e1de61123a444df802f6d7bf 100644
+--- a/src/renderer/src/components/native-chat/markdown/code/NativeChatCodeBlock.tsx
++++ b/src/renderer/src/components/native-chat/markdown/code/NativeChatCodeBlock.tsx
+@@ -1,6 +1,8 @@
+ // @protected-copy: preserve code controls used by approval prompts.
+ import React, { useContext, useEffect, useRef, useState } from 'react'
+-import { WrapText } from 'lucide-react'
++import { Quote, WrapText } from 'lucide-react'
++import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
++import { NativeChatReplyBotContext, startNativeChatReply } from '../../composer/reply/native-chat-reply-context'
+ import { useTranslate } from '@/i18n/use-translate'
+ import { cn } from '@/lib/class-names'
+ import { withoutRenderedCodeNewline } from '@/lib/clipboard/clipboard-line-endings'
+@@ -32,6 +34,8 @@ export function NativeChatCodeBlock({
+   deferHighlight?: boolean
+ }): React.JSX.Element {
+   const t = useTranslate()
++  const qqChat = useContext(QQChatLayoutContext)
++  const replyBot = useContext(NativeChatReplyBotContext)
+   const code = extractCodeText(children)
+   const { rowKey, growing } = useContext(NativeChatMarkdownCodeBlockContext)
+   // Keep wrap state in the transcript store so windowing and streaming block recuts cannot reset it; never persist it.
+@@ -56,6 +60,26 @@ export function NativeChatCodeBlock({
+   const colored = useSeenOnScreen(content, highlights && deferHighlight && !sourceHidden)
+   const actions = code ? (
+     <>
++      {qqChat && rowKey && !plain && (
++        <button
++          type="button"
++          className="qq-code-quote size-6 shrink-0 items-center justify-center rounded-md text-chat-foreground-faint hover:bg-accent hover:text-accent-foreground"
++          aria-label="引用代码"
++          title="引用代码"
++          onClick={(event) => {
++            const row = event.currentTarget.closest('[data-native-chat-message-author="agent"]')
++            const messageId = row?.getAttribute('data-native-chat-message-id')
++            if (messageId) startNativeChatReply(event.currentTarget, {
++              messageId,
++              author: 'agent',
++              text: withoutRenderedCodeNewline(code),
++              ...replyBot
++            })
++          }}
++        >
++          <Quote className="size-3.5" />
++        </button>
++      )}
+       <NativeChatCodeWrapButton wrapped={wrapped} onToggle={() => setWrapped(!wrapped)} />
+       <NativeChatCopyButton
+         platformLineEndings
+@@ -113,7 +137,7 @@ export function NativeChatCodeBlock({
+               )
+             : language
+               ? 'px-3.5 pt-0.5 pb-3'
+-              : 'mr-17 p-3 pr-1.5'
++              : qqChat ? 'mr-24 p-3 pr-1.5' : 'mr-17 p-3 pr-1.5'
+         )}
+       >
+         {highlights && language ? (
 diff --git a/src/renderer/src/components/native-chat/messages/actions/NativeChatCopyButton.tsx b/src/renderer/src/components/native-chat/messages/actions/NativeChatCopyButton.tsx
 index c6ec7e27d6fac235baa60ac49a3a6dad14938026..83fb40bcb6e80066b9704a0e712e78e2a9a1bb3d 100644
 --- a/src/renderer/src/components/native-chat/messages/actions/NativeChatCopyButton.tsx
@@ -712,6 +771,52 @@ index c6ec7e27d6fac235baa60ac49a3a6dad14938026..83fb40bcb6e80066b9704a0e712e78e2
        if (resetTimerRef.current !== null) {
          window.clearTimeout(resetTimerRef.current)
        }
+diff --git a/src/renderer/src/components/native-chat/messages/actions/NativeChatReplyAction.tsx b/src/renderer/src/components/native-chat/messages/actions/NativeChatReplyAction.tsx
+index 97cfd96974ae15b6364c0fee7766289891834b84..b0276dbca029227720e24e6c5a0330e87583964c 100644
+--- a/src/renderer/src/components/native-chat/messages/actions/NativeChatReplyAction.tsx
++++ b/src/renderer/src/components/native-chat/messages/actions/NativeChatReplyAction.tsx
+@@ -1,4 +1,7 @@
+-import { Reply } from 'lucide-react'
++import { useContext } from 'react'
++import { Pin, Quote, Reply } from 'lucide-react'
++import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
++import { pinReply } from '@/qq/qq-reply-pins'
+ import { cn } from '@/lib/class-names'
+ import { useTranslate } from '@/i18n/use-translate'
+ import {
+@@ -15,8 +18,10 @@ export function NativeChatReplyAction({
+   className?: string
+ }): React.JSX.Element {
+   const t = useTranslate()
+-  const label = t('components.native-chat.reply.action', 'Reply')
++  const qqReply = useContext(QQChatLayoutContext) && source.author === 'agent'
++  const label = qqReply ? '引用' : t('components.native-chat.reply.action', 'Reply')
+   return (
++    <>
+     <button
+       type="button"
+       data-native-chat-reply-action=""
+@@ -30,7 +35,19 @@ export function NativeChatReplyAction({
+         className
+       )}
+     >
+-      <Reply className="size-3.5" />
++      {qqReply ? <Quote className="size-3.5" /> : <Reply className="size-3.5" />}
+     </button>
++    {qqReply && (
++      <button
++        type="button"
++        aria-label="加入对照托盘"
++        title="加入对照托盘"
++        className="flex size-6 shrink-0 items-center justify-center rounded-md text-chat-hint hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring [[data-native-chat-subagent-view]_&]:hidden"
++        onClick={(event) => pinReply(event.currentTarget, source)}
++      >
++        <Pin className="size-3.5" />
++      </button>
++    )}
++    </>
+   )
+ }
 diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx
 index 9a0a0a458bc4ca92673a6eac0df6f6ae88f480c1..399e9087391d079725151e5d8d1f5e6a3fa300a0 100644
 --- a/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx
@@ -859,6 +964,100 @@ index d56ad428458c3a17744facfe3fcf299914fe54ee..c95d549d4bd2c2df1a53a0d69cb4ef63
    textareaRef: React.RefObject<NativeChatComposerInput | null>
    draft: string
    disabled: boolean
+diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx
+index 119dfb62f09050e49101d5566bdca207bacaac24..b717ecd49edfc30f3550311bf18fed605c12e42c 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx
+@@ -4,6 +4,7 @@ import {
+   FileText,
+   Globe,
+   History,
++  Pin,
+   Quote,
+   Reply,
+   Search,
+@@ -27,6 +28,7 @@ import {
+   withoutRenderedCodeNewline
+ } from '@/lib/clipboard/clipboard-line-endings'
+ import type { NativeChatContextMenuTarget } from './native-chat-context-menu-target'
++import { pinReply } from '@/qq/qq-reply-pins'
+ import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
+ 
+ export function NativeChatSelectionCopyMenuItem({ text }: { text: string }): React.JSX.Element {
+@@ -52,15 +54,19 @@ function copyText(text: string): void {
+ export function NativeChatContextMenuTargetItems({
+   target,
+   onQuote,
+-  rewind
++  rewind,
++  qqChat = false
+ }: {
+   target: NativeChatContextMenuTarget
++  qqChat?: boolean
+   onQuote: (text: string) => void
+   rewind: NativeChatRewindSurface | undefined
+ }): React.JSX.Element {
+   const t = useTranslate()
+   const { quoteText, link, codeText, messageText, rewindItemId, slackPostedItemId, replyTo } =
+     target
++  const qqReply = qqChat && replyTo?.source.author === 'agent' ? replyTo : null
++  const excerpt = codeText && withoutRenderedCodeNewline(codeText)
+   const slackMirror = useNativeChatSlackMirrorContext()
+   const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
+   return (
+@@ -101,14 +107,28 @@ export function NativeChatContextMenuTargetItems({
+           {t('components.native-chat.copyMessage.copy', 'Copy message')}
+         </DropdownMenuItem>
+       ) : null}
+-      {replyTo ? (
++      {qqReply ? (
++        <>
++          <DropdownMenuItem onSelect={() => startNativeChatReply(qqReply.from, {
++            ...qqReply.source,
++            text: quoteText || excerpt || qqReply.source.text
++          })}>
++            <Quote />
++            {quoteText ? '引用选中文本' : excerpt ? '引用代码' : '引用'}
++          </DropdownMenuItem>
++          <DropdownMenuItem onSelect={() => pinReply(qqReply.from, qqReply.source)}>
++            <Pin />
++            加入对照托盘
++          </DropdownMenuItem>
++        </>
++      ) : replyTo ? (
+         <DropdownMenuItem onSelect={() => startNativeChatReply(replyTo.from, replyTo.source)}>
+           <Reply />
+           {t('components.native-chat.reply.action', 'Reply')}
+         </DropdownMenuItem>
+       ) : null}
+       {rewindItemId && rewind ? (
+-        <NativeChatRewindMenuItem itemId={rewindItemId} rewind={rewind} />
++        <NativeChatRewindMenuItem itemId={rewindItemId} rewind={rewind} qqChat={qqChat} />
+       ) : null}
+       {slackPostedItemId && slackMirror ? (
+         <DropdownMenuItem onSelect={() => void slackMirror.post(slackPostedItemId, 'delete')}>
+@@ -136,9 +156,11 @@ export function NativeChatFindMenuItem({ onSelect }: { onSelect: () => void }):
+ /** The hover rewind button's action, disabled with its reason when the button would be. */
+ function NativeChatRewindMenuItem({
+   itemId,
+-  rewind
++  rewind,
++  qqChat
+ }: {
+   itemId: string
++  qqChat: boolean
+   rewind: NativeChatRewindSurface
+ }): React.JSX.Element {
+   const t = useTranslate()
+@@ -150,7 +172,7 @@ function NativeChatRewindMenuItem({
+     >
+       <History />
+       <span className="grid min-w-0 flex-1">
+-        {t('components.native-chat.rewind.action', 'Rewind to here')}
++        {qqChat ? '撤回并重新编辑' : t('components.native-chat.rewind.action', 'Rewind to here')}
+         {/* A disabled row cannot show the button's tooltip, so its reason sits under the label,
+             wrapping to the other rows' width (contain-inline-size) instead of widening the menu. */}
+         {rewind.disabledReason ? (
 diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
 index 32fae37138b24eb1d5c56e3ccd2aca5654131bc8..e4d32904a72d89c6f039f6f64ecfe6539144fe91 100644
 --- a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
@@ -1134,6 +1333,41 @@ index 4f6d95c5c3809f5ca5cbfb0f8e26728b2af3d117..022a0def4ee8f1a554612f48e4765a29
            }}
          >
            <SquareTerminal className="size-3" />
+diff --git a/src/renderer/src/components/native-chat/pane/actions/use-native-chat-context-menu.tsx b/src/renderer/src/components/native-chat/pane/actions/use-native-chat-context-menu.tsx
+index b72085fa9186d7c2c7dd7921f98d121c21a9fb03..478afc525dce1cd36399b4ce7e5fab6e52c87d25 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/use-native-chat-context-menu.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/use-native-chat-context-menu.tsx
+@@ -1,5 +1,6 @@
+ import {
+   useCallback,
++  useContext,
+   useRef,
+   useState,
+   type MouseEventHandler,
+@@ -7,6 +8,7 @@ import {
+   type RefObject
+ } from 'react'
+ import { flushSync } from 'react-dom'
++import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
+ import {
+   formatNativeChatQuote,
+   nativeChatSelectionText,
+@@ -160,6 +162,7 @@ export function useNativeChatContextMenu({
+   menu: React.JSX.Element
+ } {
+   const t = useTranslate()
++  const qqChat = useContext(QQChatLayoutContext)
+   const menuOpenedAtRef = useRef(0)
+   const shownChat = useNativeChatShownChat()
+   const [state, setState] = useState<NativeChatContextMenuState>({
+@@ -287,6 +290,7 @@ export function useNativeChatContextMenu({
+           {hasSelection ? <NativeChatSelectionCopyMenuItem text={state.selectedText} /> : null}
+           <NativeChatContextMenuTargetItems
+             target={target}
++            qqChat={qqChat}
+             onQuote={(text) => {
+               flushSync(() => setState((prev) => ({ ...prev, open: false })))
+               composerRef.current?.appendText(formatNativeChatQuote(text))
 diff --git a/src/renderer/src/components/native-chat/subagents/NativeChatSubagentRun.tsx b/src/renderer/src/components/native-chat/subagents/NativeChatSubagentRun.tsx
 index 67923cc3abc4490fbe4587050adeaad2faa37f10..85678b7db4a0250d7a67515dde0c613d395def22 100644
 --- a/src/renderer/src/components/native-chat/subagents/NativeChatSubagentRun.tsx

@@ -38,8 +38,10 @@ import {
 } from './ConversationEditor'
 import { conversationFavoriteKey } from './qq-conversation-favorites'
 import { markConversationRead, type ConversationUnread } from './qq-conversation-unread'
+import { useQQAttention } from './qq-session-summary'
 
 const ConversationNativeMenu = lazy(() => import('./ConversationNativeMenu'))
+const attentionLabels = { approval: '[等你批准]', reply: '[等你回复]', pending: '[待处理]' }
 
 function DraftLabel({ scope }: { scope: string }) {
   const hasDraft = useSyncExternalStore(
@@ -98,6 +100,7 @@ export const ConversationRow = memo(function ConversationRow({
       ? row.paneKey
       : row.sessionId && structuredAgentSessionDraftScopeKey(row.sessionId)
   const waiting = needsAttention(row)
+  const attention = useQQAttention(row, waiting)
   return (
     <>
       <ContextMenu onOpenChange={setMenu}>
@@ -172,13 +175,11 @@ export const ConversationRow = memo(function ConversationRow({
               </span>
               <span className="qq-summary truncate text-[13px] leading-5" title={title}>
                 {waiting && (
-                  <b className={row.question ? 'qq-reply' : 'qq-pending'}>
-                    {row.question ? '[等你回复]' : '[待处理]'}
-                  </b>
+                  <b className={`qq-${attention}`}>{attentionLabels[attention]}</b>
                 )}
                 {draftScope && <DraftLabel scope={draftScope} />}
                 {working ? (
-                  <span className="qq-activity">{row.preview || '正在输入…'}</span>
+                  <span className="qq-activity">{row.preview || '[正在输入…]'}</span>
                 ) : (
                   row.preview || title
                 )}

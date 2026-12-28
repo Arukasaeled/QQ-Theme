@@ -23,7 +23,7 @@ import type { Bot } from '../../../shared/bot-types'
 import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
 import type { BotRowLineChat } from '../../../shared/bots/bot-row-line'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-import { agentIdentity, wasChatCancelled, type ConversationItem } from './conversation-model'
+import { agentIdentity, runningActivity, wasChatCancelled, type ConversationItem } from './conversation-model'
 
 function subscribe(listener: () => void) {
   const { hostId, target } = ownBotHost()
@@ -127,6 +127,9 @@ function liveSideChat(bot: Bot, sessionId: string): ConversationItem | undefined
     root: summary.launchDirectory ?? '',
     updatedAt: summary.updatedAt,
     status: state,
+    preview: state === 'working'
+      ? runningActivity(summary.toolName ?? '', summary.toolInput)
+      : (summary.lastAssistantMessage || summary.latestPrompt)?.slice(0, 120).replace(/\s+/g, ' ').trim(),
     question: summary.attentionAsksOnlyQuestions,
     active: false,
     pinned: false

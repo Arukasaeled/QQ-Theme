@@ -147,22 +147,36 @@ export function agentIdentity(type: string | undefined) {
   return { agent, name: agent ? getAgentLabel(agent) : formatAgentTypeLabel(type) }
 }
 
+export function runningActivity(tool: string, input?: string): string {
+  if (/read|open_file/i.test(tool)) {
+    if (input?.startsWith('{')) {
+      try {
+        const args: unknown = JSON.parse(input)
+        if (args && typeof args === 'object') {
+          for (const key of ['paths', 'files', 'file_paths']) {
+            const paths: unknown = Reflect.get(args, key)
+            if (Array.isArray(paths) && paths.length > 1 && paths.every((path) => typeof path === 'string')) {
+              return `[正在读取 ${paths.length} 个文件…]`
+            }
+          }
+        }
+      } catch { /* Structured previews may be truncated. */ }
+    }
+    return '[正在读取文件…]'
+  }
+  if (/edit|write|patch/i.test(tool)) return '[正在编辑文件…]'
+  if (/search|grep|glob/i.test(tool)) return '[正在搜索…]'
+  if (/bash|shell|exec|command/i.test(tool)) return '[正在执行命令…]'
+  return '[正在输入…]'
+}
+
 export function conversationPreview(entry?: AgentStatusEntry) {
   if (!entry) return {}
   const tool = entry.toolName ?? ''
   const question =
     Boolean(entry.interactivePrompt) || /askuserquestion|request_user_input/i.test(tool)
   if (entry.state === 'working') {
-    const preview = /read|open_file/i.test(tool)
-      ? '正在读取文件…'
-      : /edit|write|patch/i.test(tool)
-        ? '正在编辑文件…'
-        : /search|grep|glob/i.test(tool)
-          ? '正在搜索…'
-          : /bash|shell|exec/i.test(tool)
-            ? '正在执行命令…'
-            : '正在输入…'
-    return { preview }
+    return { preview: runningActivity(tool, entry.toolInput) }
   }
   const reply = !entry.lastAssistantMessageIsToolOutput && entry.lastAssistantMessage
   const message = reply || entry.prompt || entry.lastCompletedAssistantMessage

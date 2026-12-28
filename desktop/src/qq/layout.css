@@ -3,6 +3,7 @@
 @import './chat.css';
 @import './appearance.css';
 @import './motion.css';
+@import './interactions.css';
 
 :root {
   --qq-frame: #f5f5f5;

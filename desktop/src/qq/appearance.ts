@@ -19,6 +19,7 @@ export type Appearance = {
   navigation: boolean
   themeButton: boolean
   nativeFooter: boolean
+  waitingFirst: boolean
   sidebarWidth: number
 }
 
@@ -31,6 +32,7 @@ export const defaults: Appearance = {
   navigation: true,
   themeButton: true,
   nativeFooter: false,
+  waitingFirst: false,
   sidebarWidth: 250
 }
 

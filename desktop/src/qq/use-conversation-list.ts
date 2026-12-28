@@ -34,7 +34,8 @@ export function useConversationList(
   displays: Record<string, Display>,
   filter: ConversationFilter,
   favorites: ReadonlySet<string>,
-  unread: ReadonlyMap<string, ConversationUnread>
+  unread: ReadonlyMap<string, ConversationUnread>,
+  waitingFirst: boolean
 ) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -52,17 +53,26 @@ export function useConversationList(
       const live = new Map(rows.map((row) => [row.key, row]))
       return held.order.map((row) => live.get(row.key)).filter((row) => row !== undefined)
     }
-    if (!needle && filter === 'all') {
+    if (!needle && filter === 'all' && !waitingFirst) {
       return rows
     }
-    return rows.filter(
+    const matchesFilter = rows.filter(
       (row) =>
         (filter !== 'favorites' || favorites.has(conversationFavoriteKey(row))) &&
         (filter !== 'waiting' || needsAttention(row)) &&
         (filter !== 'unread' || unread.has(row.key)) &&
         (!needle || matches(row, needle, displays[row.key]))
     )
-  }, [rows, held, needle, displays, filter, favorites, unread])
+    if (!waitingFirst) return matchesFilter
+    // Retain the original ordering within each section, including during tool activity.
+    const pinned: Conversation[] = []
+    const waiting: Conversation[] = []
+    const rest: Conversation[] = []
+    for (const row of matchesFilter) {
+      (row.pinned ? pinned : needsAttention(row) ? waiting : rest).push(row)
+    }
+    return [...pinned, ...waiting, ...rest]
+  }, [rows, held, needle, displays, filter, favorites, unread, waitingFirst])
   useLayoutEffect(() => {
     committed.current = visible
   }, [visible])

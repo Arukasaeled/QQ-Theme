@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { MessageSquarePlus, Search, Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -165,6 +165,27 @@ export function QQPromptMenu({
   )
 }
 
+export function useQQPrompts(worktreeId: string) {
+  const candidate = getRepoIdFromWorktreeId(worktreeId)
+  const repoId = useAppStoreKey(
+    'repos',
+    (repos) => getIndexedReposById(repos, candidate)[0]?.id ?? null
+  )
+  const { hosts, executionHostId, refreshRemoteHost, remoteHostLoadFailed, remoteHostPending } =
+    useTerminalQuickCommandHosts(worktreeId, !!worktreeId)
+  useEffect(() => {
+    refreshRemoteHost()
+  }, [refreshRemoteHost])
+  const visible = useVisibleTerminalQuickCommandHosts(hosts, executionHostId, repoId)
+  const groups = useMemo(() => visible
+    .map((host) => ({
+      ...host,
+      prompts: [...host.repoCommands, ...host.globalCommands].filter(isTerminalAgentQuickCommand)
+    }))
+    .filter((host) => host.prompts.length > 0), [visible])
+  return { groups, remoteHostPending, remoteHostLoadFailed }
+}
+
 function QQPromptMenuItems({
   worktreeId,
   disabled,
@@ -175,22 +196,7 @@ function QQPromptMenuItems({
   onPick: (prompt: string) => void
 }) {
   const t = useTranslate()
-  const candidate = getRepoIdFromWorktreeId(worktreeId)
-  const repoId = useAppStoreKey(
-    'repos',
-    (repos) => getIndexedReposById(repos, candidate)[0]?.id ?? null
-  )
-  const { hosts, executionHostId, refreshRemoteHost, remoteHostLoadFailed, remoteHostPending } =
-    useTerminalQuickCommandHosts(worktreeId)
-  useEffect(() => {
-    refreshRemoteHost()
-  }, [refreshRemoteHost])
-  const groups = useVisibleTerminalQuickCommandHosts(hosts, executionHostId, repoId)
-    .map((host) => ({
-      ...host,
-      prompts: [...host.repoCommands, ...host.globalCommands].filter(isTerminalAgentQuickCommand)
-    }))
-    .filter((host) => host.prompts.length > 0)
+  const { groups, remoteHostPending, remoteHostLoadFailed } = useQQPrompts(worktreeId)
 
   return (
     <>
