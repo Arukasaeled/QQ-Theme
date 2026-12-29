@@ -1,5 +1,13 @@
 # Changelog
 
+## Desktop 1.0.0-beta.4 (unreleased)
+
+- Requires the official Windows x64 build of Orca 1.4.326 at `27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2` with Electron 45.8.2. Keep Beta 3 for 1.4.323.
+- Settings, the app menu and the tray share read-only checks for stable Orca and QQ desktop ZIP releases. Each feed has its own result and retry. The external `qq-desktop.json` names the required build, architecture, ZIP and SHA-256. A missing or invalid manifest leaves compatibility unconfirmed.
+- The main title bar holds the avatar, nickname and optional signature. Wide workspace panels show announcements and searchable members together.
+- Prepare a matching ZIP, quit completely, back up the profile, update through Orca and extract QQ to a fresh folder. On mismatch the launcher offers release information, diagnostics and a return to Orca.
+- Local validation used isolated sample data. Live models, remote sessions, personal profiles, cross-machine deployment and hosted CI remain unverified. See [compatibility](docs/COMPATIBILITY.md).
+
 ## Desktop 1.0.0-beta.3
 
 - The QQ layout uses edge-aligned bubbles, a top composer toolbar, a slim navigation rail and a compact usage indicator. Detached chats share the same layout.
