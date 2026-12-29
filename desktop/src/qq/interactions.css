@@ -263,3 +263,26 @@ button.qq-drawer-member:not(:disabled):hover { background: var(--qq-hover); }
   .qq-workspace-drawer { padding: 6px; }
   .qq-drawer-card { padding: 6px; }
 }
+
+@media (min-width: 1180px) {
+  .qq-drawer-navigation { grid-template-columns: 1.5fr 1fr; }
+}
+.qq-announcement-summary {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  max-height: 36vh;
+  padding-bottom: 8px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--qq-line);
+}
+.qq-announcement-summary .qq-drawer-paths { display: none; }
+.qq-member-search {
+  flex: none;
+  padding: 6px 9px;
+  border: 1px solid var(--qq-line);
+  border-radius: 6px;
+  background: var(--qq-input);
+}
+.qq-member-search:focus-visible { outline: 2px solid var(--qq-blue); }
+.qq-workspace-drawer:has(.qq-drawer-member) .qq-member-empty { display: none; }

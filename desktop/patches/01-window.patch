@@ -287,10 +287,15 @@ index feeb556909e9f9f9ceb45b8631271b5f7fa0e5e1..5b00ff6ecf3f81bb47bd1a1de3c55ae3
    useEffect(() => {
      // Re-sync when root theme, plugin palette, terminal pane surface, or window backdrop attributes change.
 diff --git a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
-index 663a7bb1876071f5acd758294c8599661a8948f9..f11b996b9c9e88e555d1dbbd6ebf0f689441d83b 100644
+index 663a7bb1876071f5acd758294c8599661a8948f9..87001a2082bc6b4200586e8d0c6757d40204c30e 100644
 --- a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
 +++ b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
-@@ -157,9 +157,11 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
+@@ -1,3 +1,4 @@
++import { QQProfileMenu } from '@/qq/QQProfileMenu'
+ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+ import { ArrowLeft, ArrowRight, LogIn, MoreHorizontal } from 'lucide-react'
+ import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
+@@ -157,11 +158,13 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
      // Measure the whole row for tab-strip spacing. w-max prevents the collapsed w-0 wrapper shrinking Windows text to one glyph.
      <div
        ref={titlebarLeftControlsRef}
@@ -303,9 +308,21 @@ index 663a7bb1876071f5acd758294c8599661a8948f9..f11b996b9c9e88e555d1dbbd6ebf0f68
 +          : `flex h-full shrink-0 items-center${leftTitlebarChromeLayout.isFloating ? ' w-max' : ' w-full'}`
 +      }
      >
-       <div className={`flex h-full items-center${hasCustomTitleBar ? ' gap-1' : ''}`}>
+-      <div className={`flex h-full items-center${hasCustomTitleBar ? ' gap-1' : ''}`}>
++      <div className={layout.qqChrome ? "qq-app-mark" : `flex h-full items-center${hasCustomTitleBar ? ' gap-1' : ''}`}>
          {hasMacTrafficLights && !isFullScreen ? (
-@@ -211,7 +213,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
+           <div className="titlebar-traffic-light-pad" />
+         ) : hasCustomTitleBar ? (
+@@ -179,7 +182,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
+                   onClick={() => window.api.ui.popupMenu()}
+                   {...keepPaneFocusPressProps}
+                 >
+-                  <MoreHorizontal size={16} />
++                  {layout.qqChrome ? <img src={logo} alt="" draggable={false} /> : <MoreHorizontal size={16} />}
+                 </button>
+               </TooltipTrigger>
+               <TooltipContent side="bottom" sideOffset={6}>
+@@ -211,7 +214,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
              </TooltipContent>
            </Tooltip>
          )}
@@ -314,7 +331,21 @@ index 663a7bb1876071f5acd758294c8599661a8948f9..f11b996b9c9e88e555d1dbbd6ebf0f68
            <Tooltip>
              <TooltipTrigger asChild>
                <button
-@@ -263,6 +265,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
+@@ -235,7 +238,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
+             </TooltipContent>
+           </Tooltip>
+         )}
+-        {hasCustomTitleBar && showLogo && (
++        {hasCustomTitleBar && showLogo && !layout.qqChrome && (
+           <img src={logo} alt="" aria-hidden className="titlebar-logo" />
+         )}
+         {showSidebar && !hasCustomTitleBar && showAppName && !isSecondaryWindow && (
+@@ -259,10 +262,12 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
+           </ContextMenu>
+         )}
+       </div>
++      {layout.qqChrome && <QQProfileMenu />}
+       {/* Show shared workspace/page history wherever its shortcut is available. */}
        {shouldShowWorktreeHistoryControls(activeView) && !isTabWindow() && (
          // Collapsed headers shrink-wrap, so ml-auto alone cannot leave a history-button gutter.
          <div

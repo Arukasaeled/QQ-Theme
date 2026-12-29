@@ -66,6 +66,7 @@ function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnl
   )
   const [profile, setProfile] = useState(() => readProfile(storageKey))
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
   const name = profile.nickname || fallbackName
 
   useLayoutEffect(() => {
@@ -101,14 +102,20 @@ function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnl
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="qq-profile-trigger" aria-label={`编辑个人资料，${name}`} title={name}>
+        <button ref={trigger} type="button" className="qq-profile-trigger" aria-label={`编辑个人资料，${name}`} title={name}>
           <span className="qq-profile-avatar size-7 text-xs">
             <Avatar profile={profile} name={name} />
           </span>
+          <span className="qq-profile-name">{name}</span>
+          {profile.motto && <span className="qq-profile-motto">{profile.motto}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent
-        side="right"
+        side="bottom"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          trigger.current?.focus({ preventScroll: true })
+        }}
         align="start"
         sideOffset={6}
         className="qq-profile-popover w-80"

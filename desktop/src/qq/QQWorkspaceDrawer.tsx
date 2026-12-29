@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AtSign, ChevronRight, GitBranch, Megaphone, Pin, Plug, RefreshCw, Settings2, Terminal, Users, X } from 'lucide-react'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { toast } from 'sonner'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useMcpServers } from '@/components/settings/mcp-servers/use-mcp-servers'
@@ -29,6 +30,7 @@ import { profilePreference } from './profile-preferences'
 import { insertQQChatDraft, qqActiveChatTarget } from './qq-composer-target'
 import { drawerWorkspace, readWorkspaceAnnouncements, workspaceDrawerTarget, type DrawerWorkspace } from './qq-workspace-drawer-data'
 
+const wideDrawer = '(min-width: 1180px)'
 const sections = [
   ['announcements', Megaphone, '群公告'],
   ['members', Users, '群成员'],
@@ -37,12 +39,18 @@ const sections = [
 export type QQDrawerSection = typeof sections[number][0]
 
 export function QQDrawerNavigation({ section, select }: { section: QQDrawerSection; select: (next: QQDrawerSection) => void }) {
+  const wide = useMediaQuery(wideDrawer)
+  const items = wide ? [sections[0], sections[2]] : sections
   return <nav className="qq-drawer-navigation" aria-label="群聊抽屉">
-    {sections.map(([value, Icon, title]) => (
-      <button key={value} type="button" aria-pressed={section === value} onClick={() => select(value)} title={title}>
-        <Icon size={14} aria-hidden /> <span>{title}</span>
-      </button>
-    ))}
+    {items.map(([value, Icon, label]) => {
+      const title = wide && value === 'announcements' ? '公告与成员' : label
+      const selected = section === value || (wide && section === 'members' && value === 'announcements')
+      return (
+        <button key={value} type="button" aria-pressed={selected} onClick={() => select(value)} title={title}>
+          <Icon size={14} aria-hidden /> <span>{title}</span>
+        </button>
+      )
+    })}
   </nav>
 }
 
@@ -209,6 +217,9 @@ function plainTerminals(workspace: DrawerWorkspace, agents: readonly Conversatio
 }
 
 function Members({ workspace, profile }: { workspace: DrawerWorkspace; profile: string }) {
+  const [search, setSearch] = useState('')
+  const query = search.trim().toLocaleLowerCase()
+  const matches = (name: string) => name.toLocaleLowerCase().includes(query)
   const snapshot = useNativeConversations()
   const { displays } = useConversationDisplays(profile)
   const { statuses, terminalState } = useAppStoreFields(['agentStatusByPaneKey', 'agentStatusEpoch', 'tabsByWorktree', 'unifiedTabsByWorktree', 'ptyIdsByTabId'], useShallow((state) => ({
@@ -225,7 +236,9 @@ function Members({ workspace, profile }: { workspace: DrawerWorkspace; profile: 
   }
 
   return <>
-    <div className="qq-drawer-heading"><strong title={workspace.path}>{workspace.name}</strong></div>
+    <div className="qq-drawer-heading"><strong title={workspace.path}>群成员 · {workspace.name}</strong></div>
+    <input type="search" className="qq-member-search" aria-label="搜索群成员" placeholder="搜索群成员"
+      value={search} onChange={(event) => setSearch(event.target.value)} />
     <section className="qq-drawer-card">
       <h3><Users size={14} /> 主控与子代理</h3>
       {!snapshot.ready && <p role="status">正在读取群成员…</p>}
@@ -237,6 +250,9 @@ function Members({ workspace, profile }: { workspace: DrawerWorkspace; profile: 
         const children = parent && parent.worktreeId === workspace.id && row.sessionId
           ? buildRunningAgentChildRowModels(parent, agentChildRowContextForParent(parent,
             row.status === 'working' || needsAttention(row) || row.status === 'done')) : []
+        const visibleChildren = children.filter((child) => child.kind === 'agent' &&
+          (matches(title) || matches(agentChildRowName(child))))
+        if (!matches(title) && !visibleChildren.length) return null
         const activateChild = (providerId: string) => {
           if (!paneKey || !currentTab(row, true) || !sameWorkspace(workspace)) return
           open(row)
@@ -256,7 +272,7 @@ function Members({ workspace, profile }: { workspace: DrawerWorkspace; profile: 
               <ContextMenuItem onSelect={() => mention(row, workspace, name)}><AtSign /> 派活到草稿</ContextMenuItem>
             </ContextMenuContent>
           </ContextMenu> : button}
-          {children.filter((child) => child.kind === 'agent').map((child) => {
+          {visibleChildren.map((child) => {
             const childName = agentChildRowName(child)
             const childButton = <button className="qq-drawer-member qq-drawer-child" type="button" key={child.id}
               disabled={!child.providerId || !row.tabId}
@@ -283,12 +299,12 @@ function Members({ workspace, profile }: { workspace: DrawerWorkspace; profile: 
     </section>
     <section className="qq-drawer-card">
       <h3><Terminal size={14} /> 后台终端</h3>
-      {agentTerminals.map((row) => (
+      {agentTerminals.filter((row) => matches(displays[row.key]?.name || row.name)).map((row) => (
         <button className="qq-drawer-member" key={row.key} type="button" onClick={() => open(row)}>
           <span title={row.name}>{displays[row.key]?.name || row.name}</span>{statusDot(memberStatus(row))}
         </button>
       ))}
-      {shells.map(({ id, label, online }) => (
+      {shells.filter((shell) => matches(shell.label)).map(({ id, label, online }) => (
         <button className="qq-drawer-member" key={id} type="button" onClick={() => {
           if (!sameWorkspace(workspace) || !plainTerminals(workspace, agentTerminals).some((shell) => shell.id === id)) return
           activateTabAndFocusPane(id, null)
@@ -300,19 +316,31 @@ function Members({ workspace, profile }: { workspace: DrawerWorkspace; profile: 
       ))}
       {!agentTerminals.length && !shells.length && <p>暂无终端。</p>}
     </section>
-    {target && <McpMembers workspace={workspace} target={target} />}
+    {query && <p className="qq-member-empty" role="status">没有匹配的群成员。</p>}
+    {target && !query && <McpMembers workspace={workspace} target={target} />}
   </>
 }
 
 export function QQWorkspaceDrawer({ section }: { section: Exclude<QQDrawerSection, 'tools'> }) {
+  const wide = useMediaQuery(wideDrawer)
   useWindowOwnershipSnapshot()
   const workspace = useAppStore(useShallow(drawerWorkspace))
   const profile = useQQProfileId()
   const identity = workspace && JSON.stringify([profile, workspace.host, workspace.id])
-  return <aside className="qq-workspace-drawer scrollbar-sleek" aria-label={section === 'announcements' ? '群公告' : '群成员'}>
-    {workspace && identity ? section === 'announcements'
-      ? <Announcements key={identity + workspace.path} workspace={workspace} identity={identity} />
-      : <Members key={identity} workspace={workspace} profile={profile} />
-      : <p>打开工作区即可查看群公告和成员。</p>}
+  const announcements = workspace && identity && (
+    <Announcements key={identity + workspace.path} workspace={workspace} identity={identity} />
+  )
+  const members = workspace && identity && <Members key={identity} workspace={workspace} profile={profile} />
+  const title = wide ? '公告与成员' : section === 'announcements' ? '群公告' : '群成员'
+  return <aside className="qq-workspace-drawer scrollbar-sleek" aria-label={title}>
+    {!workspace ? <p>打开工作区即可查看群公告和成员。</p> : wide ? (
+      <>
+        <section className="qq-announcement-summary scrollbar-sleek" aria-label="群公告">
+          <strong>群公告</strong>
+          {announcements}
+        </section>
+        {members}
+      </>
+    ) : section === 'announcements' ? announcements : members}
   </aside>
 }

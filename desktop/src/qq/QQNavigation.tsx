@@ -18,7 +18,6 @@ import { getEffectiveKeybindingsForAction } from '../../../shared/keybindings/ef
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { QQChatLayoutContext } from './qq-chat-layout'
 import { useQQProfileId } from './appearance'
-import { QQProfileMenu } from './QQProfileMenu'
 import type { ConversationFilter } from './use-conversation-list'
 
 const QQPeople = lazy(() => import('./QQPeople').then(({ QQPeople }) => ({ default: QQPeople })))
@@ -90,7 +89,6 @@ export function QQNavigationRail({ listVisible }: { listVisible: boolean }) {
   }
   return (
     <nav className="qq-navigation" aria-label="QQ 导航">
-      <QQProfileMenu />
       <Button variant="ghost" size="icon-sm" aria-label="会话" title="会话"
         aria-current={current === 'chat' ? 'page' : undefined}
         aria-controls={listVisible ? WORKSPACE_LIST_REGION_ID : undefined}

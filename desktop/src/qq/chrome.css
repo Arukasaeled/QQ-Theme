@@ -17,14 +17,21 @@
   background: var(--qq-frame);
   border-bottom: 1px solid var(--qq-line);
 
-  .titlebar-logo {
-    order: -1;
-    height: 18px;
-    margin-inline: 12px 2px;
-  }
+  -webkit-app-region: drag;
 
-  .window-controls-leading-spacer {
-    order: -2;
+  .qq-app-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 48px;
+
+    img {
+      width: 20px;
+      height: 20px;
+      flex: none;
+
+      :root:not(.dark) & { filter: invert(1); }
+    }
   }
 
   [aria-label].titlebar-icon-button {
@@ -104,8 +111,40 @@
 }
 
 .qq-profile-trigger {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 40px;
+  max-width: min(40vw, 480px);
+  padding: 3px 6px;
+  margin-inline: 6px 24px;
+  border-radius: 8px;
+  white-space: nowrap;
   cursor: pointer;
-  margin-bottom: 5px;
+
+  &:hover,
+  &[aria-expanded='true'] { background: var(--qq-hover); }
+  &:focus-visible { outline: 2px solid var(--qq-blue); }
+
+  .qq-profile-name,
+  .qq-profile-motto {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .qq-profile-name {
+    flex: 0 0 auto;
+    max-width: min(160px, 100% - 37px);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .qq-profile-motto { font-size: 12px; }
+}
+
+@media (max-width: 860px) {
+  .qq-profile-trigger .qq-profile-motto { display: none; }
 }
 
 .qq-status {
