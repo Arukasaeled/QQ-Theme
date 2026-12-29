@@ -54,3 +54,4 @@ jobs:
           node --check desktop/index.cjs
           node --check desktop/package-portable.mjs
           node --check desktop/portable-config.cjs
+          node desktop/maintenance/sync-theme-palette.mjs --check

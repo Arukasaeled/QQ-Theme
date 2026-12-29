@@ -1,0 +1,12 @@
+/* Generated from themes/qq-{light,dark}.json by desktop/maintenance/sync-theme-palette.mjs. */
+
+:root {
+  --qq-canvas: #ffffff; /* --background */
+  --qq-frame: #f5f5f5; /* --muted */
+  --qq-incoming: #ffffff; /* --card */
+  --qq-on-accent: #ffffff; /* --primary-foreground */
+}
+
+:root.dark {
+  --qq-on-accent: #ffffff; /* --primary-foreground */
+}
