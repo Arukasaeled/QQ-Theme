@@ -1,95 +1,47 @@
-# QQ-Theme 桌面版更新与优化交接
+# QQ-Theme 更新路线
 
-2026-12-29 · 基线 [Desktop Beta 3](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3) · 提交 `8db2fe2` · Windows x64
+目标是让用户升级 Orca 后仍能用 QQ 配色和已支持的交互。把必须跟随上游的代码集中到少数接入点，日常改样式、头像和面板不用反复改 Orca 源码。
 
-**下版要解决三个用户可见的问题。** 检查更新必须说明实际查到了什么，桌面包要适配官方 Orca 1.4.326，主窗口的个人头像、昵称和签名要回到一级顶栏。下方版本快照和原因分析保留接手时的记录。勾选项表示已完成开发及本地验收。
+当前基线为 Windows x64 桌面 Beta 4，对应 Orca 1.4.326、提交 `27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2`。配色插件 1.0.3 独立维护。下列内容是后续方案，尚未实施。上一轮完成清单保留在 `4ff11dd`，实测结果见[兼容矩阵](COMPATIBILITY.md)。
 
-## 1. 接手时的版本快照
+## 一、先分清哪些功能可以独立更新
 
-| 对象 | 核对结果 |
-| --- | --- |
-| 已发布的 QQ 桌面版 | `1.0.0-beta.3`，标签 `desktop-v1.0.0-beta.3`。当前只支持 Orca `1.4.323` 的指定构建 |
-| 本机官方 Orca | 安装清单为 `1.4.323`，提交 `d0ea8932dcc60124d16507afa9c7b3b31a541d27`。与 Beta 3 匹配 |
-| 上游稳定版 | [Orca v1.4.326](https://github.com/stablyai/orca/releases/tag/v1.4.326)，2026-12-28 21:09 UTC 发布。[源码提交](https://github.com/stablyai/orca/commit/27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2) 为 `27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2` |
-| 目标构建依赖 | [上游 package.json](https://github.com/stablyai/orca/blob/v1.4.326/package.json) 仍指定 Electron `45.8.2`、pnpm `12.18.0`。Electron 相同不能证明 Orca 的模块、IPC 或数据格式兼容 |
-| 目标安装包 | [orca-windows-setup.exe](https://github.com/stablyai/orca/releases/download/v1.4.326/orca-windows-setup.exe) 的 GitHub 资产 SHA-256 为 `cf6863de9fe14456745c42846596471e520a793fbbca100b0198857674f18508`。构建时仍需核对下载文件 |
-| 市场配色插件 | `1.0.3`，独立版本线，不参与桌面 ZIP 的升级比较 |
+| 用户需要的体验 | 推荐依托 | 原版刚升级时怎么办 |
+| --- | --- | --- |
+| 深浅色、强调色、文字、背景、边框 | 官方 data 主题，使用公开颜色令牌 | 只要主题仍被宿主接受，就继续在原版使用。无需等待桌面 ZIP |
+| 工作区导航、最近历史、状态摘要 | 可选的官方插件面板，按需申请读取权限 | 仅显示有授权、可确认的数据。标明范围和截断，提供打开工作区的入口 |
+| 双层顶栏、完整会话列表、原生气泡和输入区、跨窗草稿 | 少量宿主接入点加独立 QQ 组件 | 已验证的宿主可按功能回退原生组件。未验证的整包仍在启动前拦截，引导使用原版和配色插件 |
 
-**当前影响**　Beta 3 与本机原版匹配，只说明可以启动。用户若先将原版升级到 1.4.326，Beta 3 会因版本不匹配拒绝启动。已有新版原版的用户应先使用原版，等待匹配的 QQ 包。不要为启动旧包而降级已迁移的 Profile。
+**为什么分三层。** [1.4.326 主题规范](https://github.com/stablyai/orca/blob/v1.4.326/docs/reference/plugin-themes.md)限定了可写的颜色令牌。[插件清单](https://github.com/stablyai/orca/blob/v1.4.326/docs/reference/plugin-manifest.md)支持面板，`sidebarCards` 仍为保留字段。不要给现有纯配色插件增加 Worker 权限。若需要工作区面板，先验证用户是否愿意单独启用它。
 
-## 2. P0 · 修复“检查更新”误报
+[Host API 1.10](https://github.com/stablyai/orca/blob/v1.4.326/docs/reference/plugin-host-api.md)中，`workspace.list` 提供工作区，`agents.list` 提供智能体状态，`agent.listSessions` 提供本机历史。三者都无法保证还原每个窗口的全部打开标签。尤其不能用 `agent.resume` 代替切换到已有聊天，它可能启动新终端。对照[已有实验](ARCHITECTURE.md)和[上游标签订阅](https://github.com/stablyai/orca/blob/v1.4.326/src/renderer/src/runtime/local-structured-session-tabs-sync/subscription.ts)，内部 RPC 仅留在匹配版本的桌面适配代码里。
 
-### 已定位的原因
+## 二、P0 · 先减少补丁冲突
 
-根据用户反馈和 1.4.323 代码核对，设置页存在一条**没有查询发布源就显示“已是最新”**的路径。尚未在 1.4.326 上实测。下列 `src/` 路径属于上游 Orca，持久修改需落在本仓库的补丁或 Overlay 中。
+从 1.4.323 升到 1.4.326 时有 12 个文件出现合并冲突。Beta 4 的[六份补丁](../desktop/patches)改动 59 个上游文件，其中聊天 27 个、窗口 15 个。先处理这两块。
 
-1. [desktop/index.cjs](../desktop/index.cjs) 的便携入口要求 `process.defaultApp` 为真、`app.isPackaged` 为假。这是当前复用运行时的启动方式。
-2. 设置页 `src/renderer/src/components/settings/updates/run-update-check.ts` 发起 `window.api.updater.check()`。主进程 `src/main/updater/lifecycle/updater-ipc-handlers.ts` 将请求交给 `checkForUpdatesFromMenu`。
-3. 同目录 `updater-menu-checks.ts` 在 `!app.isPackaged` 时直接返回 `not-available`。定时检查的 `updater-scheduling.ts` 也有同类分支。
-4. 设置页 `update-status-row-model.ts` 将没有附加信息的 `not-available` 映射成 `up-to-date`，`UpdateStatusRow.tsx` 最终显示“已是最新”。
+- [ ] **先试一个消息行。** 选用户消息和助手消息各一条。宿主只提供消息归属、头像槽和操作槽，圆角、贴边、宽度、间距、时间及悬停样式放在 QQ 自己的组件或 CSS 里。优先使用稳定的 `data-qq-*` 标记，避免匹配翻译文案、节点顺序和构建产出的类名。遇到缺失标记时恢复原生行。用两版源码比较接入点、冲突数和实际改动量，再决定是否扩展。
+- [ ] **让 Orca 继续拥有输入框。** 保留原生编辑器、输入法、附件、焦点、发送、停止和草稿逻辑。QQ 只负责工具栏和发送区的位置与外观。试着将 `02-chat.patch` 中复制或挪动整段 JSX 的地方缩减为布局属性或插槽。验收中文选词回车不误发、附件可重排、跨窗草稿无丢失。
+- [ ] **收拢窗口改动。** 让主窗口只挂载一次资料区、导航和状态区。侧栏、分屏、小窗仍由 Orca 维护归属。把尺寸建议与会话转移解耦，缺少紧凑窗口支持时调用原生新窗口。若窗口归属未知，禁用转移并说明原因。
+- [ ] **收拢数据依赖。** 从 [conversation-service.ts](../desktop/src/qq/conversation-service.ts) 开始，移出暴露给 UI 的上游 `Tab`、`Bot` 等内部类型。在 [conversations.ts](../desktop/src/qq/conversations.ts) 和 [conversation-actions.ts](../desktop/src/qq/conversation-actions.ts) 一侧完成数据转换和操作分派。UI 只接收显示字段、稳定身份和可用操作。跨主机、跨窗口操作前重新确认目标，断连显示未知。
+- [ ] **共享一套外观定义。** 对照 [themes](../themes) 和 [appearance.ts](../desktop/src/qq/appearance.ts)，将两端通用的颜色映射到公开令牌。圆角、间距、密度、动效留给桌面 CSS。保留原有资料键和导入格式，保证同一 Profile 下昵称、签名和会话别名可延续。
 
-### 修复清单
+## 三、P1 · 让上游更新变成可重复的维护工作
 
-- [x] **先消除误报。** 在 QQ 便携版中区分“尚未检查”“当前入口不支持检查”“检查失败”和“已成功检查”。真实查询接通之前，提供“查看官方版本”和“查看 QQ 发布页”。保留原版、开发预览和远程服务各自的更新语义。
-- [x] **分开显示两个产品。** 设置 → 关于分别列出“Orca 原版”和“QQ-Theme 桌面版”。原版展示本机安装版本、官方最新稳定版；QQ 版展示自身版本、最新桌面包、所需 Orca 版本。可从 `desktop/versions.json` 与包内 `qq-desktop.json` 获取 QQ 构建信息，不能只读返回 Orca 版本的 `app.getVersion()`。
-- [x] **接入只读检查。** 原版对照 [官方稳定发布](https://api.github.com/repos/stablyai/orca/releases/latest)。QQ 版查询 [仓库发布列表](https://api.github.com/repos/Arukasaeled/QQ-Theme/releases)，筛选已发布的 `desktop-v*` 及 Windows x64 ZIP，Beta 用户包含预发布版，排除市场插件标签。按语义版本比较，不能只查 `/latest`，它会漏掉 Beta 3。
-- [x] **明示兼容关系。** 建议每个桌面 Release 额外附带从构建信息生成的机器可读清单，至少包含桌面版本、支持的 Orca 版本和提交、架构、ZIP 文件名及校验值。旧 Release 缺字段时显示“兼容性待确认”并链接说明，不推断可安装。
-- [x] **统一入口。** 设置页、应用菜单、托盘和更新通知使用同一结果。检查失败可重试；如展示缓存，标出上次成功检查时间。不要把远程服务器或插件的更新结果写进桌面状态。
-- [x] **保持手动升级。** 给出匹配包和官方发布页链接。沿用原版的安装与更新流程，不伪造 `app.isPackaged`，不从 QQ 版调用原版的下载安装或重启覆盖逻辑。
+1. [ ] **发现版本。** 在现有 [检查工作流](../.github/workflows/check.yml) 上设计可手动触发、可选定期运行的上游检查。读取[官方稳定版](https://api.github.com/repos/stablyai/orca/releases/latest)，解析标签指向的实际提交，与 [versions.json](../desktop/versions.json) 比较。未变化直接结束，限流或断网标记为未知。候选版本、提交、安装包摘要、Electron 和 pnpm 一起核对，保留当前发布基线。
+2. [ ] **先做便宜的检查。** 比较插件清单、主题令牌、Host API、补丁涉及的文件和 QQ 的直接导入。按文件名在干净候选源码重放补丁。分别列出上下文冲突、导入移动、类型变化、运行时资源变化。只在重复发生且锚点唯一时试用 AST 变换。没有匹配或多处匹配就停止该项，拒绝模糊替换。
+3. [ ] **按影响决定交付。** 只有公开令牌变化时单独验证市场配色。桌面包即使补丁全部通过，也要使用目标版本源码和官方资源做[完整构建](BUILD.md)，核对原生模块、IPC、Preload 和安装清单。保持版本与提交精确匹配，不能因为 Electron 相同就放行旧包。
+4. [ ] **用同一组隔离数据验证。** 打开两个工作区，保留一个草稿和一个分屏。检查会话数量、置顶、切换、移入小窗再移回、重启恢复。另测版本失配在打开 Profile 前终止。对实际发生变化的入口补做检查，远程能力没有测试条件时明确标记。
+5. [ ] **生成候选包。** 复用 [Windows 工作流](../.github/workflows/build-windows.yml) 输出 ZIP、SHA-256、`qq-desktop.json` 和精确适配范围。先供人工验证，通过后再决定是否发布。用户可以继续通过原版的官方渠道升级。QQ 只提供查询和链接。
 
-### 必须能区分的结果
+## 四、P1 · 让用户知道哪个包能用
 
-| 条件 | 应显示的结果与操作 |
-| --- | --- |
-| 本机 1.4.323，官方 1.4.326，QQ 仅支持 1.4.323 | **Orca 1.4.326 可用。当前 QQ 版仅支持 1.4.323，升级原版后需切回原版使用。** |
-| 上游已更新，也有匹配的 QQ 新包 | 显示两个版本和对应下载入口，提示先备份并退出，准备好匹配的 QQ 包再升级原版 |
-| 官方与本机相同，QQ 有新包 | 原版一行显示“已是最新”，QQ 一行显示新版本及所需原版版本 |
-| 无网络、接口限流、未执行检查 | 对应行显示“检查失败，重试”或“尚未检查”。另一行单独保留有效结果 |
-| 本机已经升级，旧 QQ 无法启动 | 原生启动器列出当前及支持构建，提供“查看兼容版本”“返回原版”和诊断入口，无需进入设置页 |
+- [ ] [更新检查](../desktop/main/qq-updates.ts)分别展示「最新桌面版」和「匹配本机的最高版本」。例如本机仍是 1.4.323，最新 QQ 要求 1.4.326 时，应同时提供旧版说明和新版升级顺序。优先按平台、架构、Orca 版本与提交筛选，再按语义版本排序。Beta 渠道包含预发布，稳定渠道排除预发布。旧包缺有效清单就标记待确认，避免把版本号相近当作兼容。
+- [ ] 只有官方新版本、没有已验证 QQ 包时，明确提示可先用原版配色，保留当前版本选择。已有匹配包时提示先备份、退出、准备匹配 ZIP，再通过官方流程升级。失配后不要求用户降级 Profile。
+- [ ] 给可选面板按宿主版本、`orca.host.has`、授权及当前连接状态逐项启用能力。无权限时说明哪些数据不可见，禁止将空列表显示为“没有会话”。插件故障不应妨碍原版启动。
 
-## 3. P0 · 适配 Orca 1.4.326
+## 五、P2 · 逐步争取官方接入点
 
-- [x] **独立准备目标环境。** 保留当前 1.4.323 安装和 Beta 3 产物。用独立源码工作树及匹配的可丢弃 Windows 构建环境，核对目标安装清单、Git 提交和 Electron。现有 [构建脚本](../desktop/build.mjs) 会检查默认安装目录，仅换源码会被拦截。
-- [x] **重放补丁。** 在干净的 1.4.326 上按文件名应用 [desktop/patches](../desktop/patches)，逐项处理窗口布局、聊天、会话列表、Bot 订阅和独立小窗的变更，复制 [desktop/src](../desktop/src)。重点复核窗口归属、会话移动、草稿恢复及更新 IPC。不要只改版本号或跳过提交校验。
-- [x] **同步版本来源。** 更新 [versions.json](../desktop/versions.json)、[检查工作流](../.github/workflows/check.yml) 和 [Windows 构建工作流](../.github/workflows/build-windows.yml) 的目标提交、安装包地址和摘要。建议让两个工作流从同一清单取值，避免以后只改一处。核对 [portable-config.cjs](../desktop/portable-config.cjs) 和 [打包脚本](../desktop/package-portable.mjs) 依赖的原生模块、资源目录及二进制文件。
-- [x] **重建并打包。** 版本跨越后按 [BUILD.md](BUILD.md) 低并发全量构建 CLI、Main、Preload、Renderer，做 Node 和 Renderer 类型检查。同步启动器 `Cargo.toml`、`Cargo.lock` 和桌面版本，保留版本独立的运行时缓存。不要复用 1.4.323 的编译输出。
-- [x] **验证匹配与失配两条路径。** 在隔离 Profile 解压新 ZIP，用 `Orca QQ.exe` 启动 1.4.326 组合，确认聊天、草稿和小窗可恢复。失配组合在打开 Profile 前终止并给出可操作提示。若仍需支持 1.4.323，保留 Beta 3 下载并清楚标出两个包的适用版本。
-
-## 4. P1 · 按用户截图修正主窗口布局
-
-**以本次截图为准。** 早先“把个人头像放在极左导航栏”的要求已被取代。个人头像属于整扇主窗口，聊天对象头像属于具体会话。可对照 [Beta 3 深色实机图](../images/desktop-dark.png) 查看差异。
-
-```text
-┌ 应用标识   [我的头像] 昵称  个性签名…             运行状态 / 用量   窗口控制 ┐
-├────────┬───────────────────┬──────────────────────────────────────────────┤
-│ 会话   │ 搜索           ＋ │ 当前会话或工作区名称                 常用操作 ⋯ │
-│ 通讯录 ├───────────────────┼─────────────────────────────┬────────────────┤
-│ 收藏   │ 会话头像  名称 时间 │ 聊天记录                     │ 群公告         │
-│ 工作区 │          消息摘要  │                             ├────────────────┤
-│        │                   ├─────────────────────────────┤ 群成员    搜索 │
-│        │                   │ 工具栏 / 输入区              │                │
-│ 设置   │                   │                    发送  ⌄  │                │
-└────────┴───────────────────┴─────────────────────────────┴────────────────┘
-```
-
-- [x] **一级顶栏。** 在 [QQNavigation.tsx](../desktop/src/qq/QQNavigation.tsx) 的 `QQNavigationRail` 移除可见的 `QQProfileMenu`。在 [01-window.patch](../desktop/patches/01-window.patch) 的 `TitlebarLeftControls` 内、应用标识右侧挂载一次，头像起点与下方会话列表内容对齐。右边保留 `QQTitlebarActions` 的运行状态、用量和窗口控制。导航栏从“会话”开始。
-- [x] **个人资料。** [QQProfileMenu.tsx](../desktop/src/qq/QQProfileMenu.tsx) 当前触发器只显示头像。改成单行圆头像、昵称、弱化签名，复用已有资料存储和“显示个性签名”开关。点击打开向下对齐的编辑浮层，关闭后焦点回到触发器。窗口变窄时先隐藏签名，再截断昵称，头像始终可见。
-- [x] **拖动与同步。** 在 [chrome.css](../desktop/src/qq/chrome.css) 调整原导航栏头像边距和顶栏可点击区域。资料按钮使用 `no-drag`，空白处仍能拖动、双击最大化。保留小窗 `stylesOnly` 路径，修改个人头像后同步本人消息和小窗；修改智能体头像仍只影响对应会话、标题和智能体气泡。
-- [x] **二级顶栏与聊天。** 搜索框与会话标题处于同一横排。保留贴边气泡、上置工具栏和右下发送按钮。用真实会话操作填充右侧按钮，避免添加没有功能的通话、视频或天气占位。
-- [x] **截图延伸建议。** 宽窗口展开右栏后，可将 [QQWorkspaceDrawer.tsx](../desktop/src/qq/QQWorkspaceDrawer.tsx) 目前互斥的公告与成员页改为上方公告摘要、下方可搜索成员列表。窄窗保留切换和收起，工具入口独立保留。优先完成头像归位，不让这项扩展阻塞兼容修复。
-
-## 5. 交付前勾选
-
-- [x] 记录一次“本地落后于官方”和一次“检查不可用”的界面结果，确认各入口没有误报。新版本恰好相同时也要能证明发生了真实查询。
-- [x] 同一隔离示例会话输出深色、浅色主窗口以及窄窗或独立小窗截图，核对顶栏头像、签名收缩、拖动区及右侧窗口按钮。分屏不重复挂载个人资料。
-- [x] 同步中英文 README、[安装说明](INSTALL.md)、[兼容矩阵](COMPATIBILITY.md)、[构建说明](BUILD.md) 和更新日志。发布说明写明精确支持版本、升级顺序、未验证范围，保留旧包与校验文件。建议下一版使用新标签，例如 `desktop-v1.0.0-beta.4`。
-- [x] 分开提交版本适配、更新检查和布局改动。交接时附提交号、ZIP、SHA-256、实机截图及未完成项。真实模型和远程会话在 Beta 3 尚未验证，不能沿用为已通过结论。
-
-**工作区边界**　只用隔离 Profile 验收，不改真实 `%APPDATA%\orca`，不强退用户进程。保留现有 `docs/HANDOFF.md`、`docs/adjust.md`、`docs/turn.md` 的本地改动。本地 Beta 4 已适配 1.4.326，未推送或发布。
-
-## 6. 本地交付 · 2026-12-29
-
-- 版本适配 `a7affc4`、只读检查 `36bfeea`、布局 `ea33a75`、文档与截图 `1786484`。
-- [Windows x64 ZIP](../../qq-326/beta4/Orca-QQ-Theme-1.0.0-beta.4-win-x64.zip) · [SHA-256](../../qq-326/beta4/Orca-QQ-Theme-1.0.0-beta.4-win-x64.zip.sha256) · [兼容清单](../../qq-326/beta4/qq-desktop.json)。
-- [模拟旧版，实际查询](../../qq-326/qa/behind.png) · [模拟官方接口不可用](../../qq-326/qa/offline.png) · [重试后版本相同](../../qq-326/qa/same.png)。
-- [界面截图](../README.md)与[验证范围](COMPATIBILITY.md)。窗口按钮和拖动区做了 Windows 命中测试，未实操物理拖动和双击。未测真实模型、远程会话、真实 Profile、跨机运行和远程 CI。
+- [ ] 向上游整理三个独立提案，分别是携带主机和窗口身份的标签订阅、按稳定 ID 执行原生操作、标题栏和聊天区的受控插槽。先准备最小示例与权限边界，再决定是否提交。
+- [ ] 每当公开 API 覆盖一项现有能力，用同一组示例数据比较数量、顺序、窗口归属及操作结果。通过后删掉对应私有导入与补丁，记录仍需保留的原因。跟踪每次升级手工解决的冲突数、涉及的上游文件数和从发现版本到产出候选包的时间。
+- [ ] 若以后支持独立皮肤资源包，先限定为版本化的颜色、图标和布局参数，声明适用的宿主接口版本。禁止从远程加载任意脚本、修改官方 app.asar、常开调试端口或直接读写原版数据库。
