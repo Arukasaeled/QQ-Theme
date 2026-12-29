@@ -42,6 +42,7 @@ if (existsSync(patches)) {
     if (applied.status !== 0) run('git', ['apply', path])
   }
 }
+cpSync(join(here, 'main'), join(source, 'src/main/updater'), { recursive: true })
 const overlay = join(here, 'src')
 if (existsSync(overlay)) cpSync(overlay, join(source, 'src/renderer/src'), { recursive: true })
 

@@ -145,10 +145,11 @@ async function packagePortable(args) {
     name: config.packageName, productName: config.productName, version: config.version,
     private: true, main: 'index.cjs'
   })
-  writeJson(join(app, config.releaseManifest), {
+  const metadata = {
     desktopVersion: config.desktopVersion, version: config.version, commit: config.commit,
     electronVersion: config.electronVersion, platform: 'win32', arch: 'x64'
-  })
+  }
+  writeJson(join(app, config.releaseManifest), metadata)
 
   const zip = join(output, name + '.zip')
   const partial = zip + '.partial'
@@ -160,6 +161,7 @@ async function packagePortable(args) {
   for await (const chunk of createReadStream(zip)) hash.update(chunk)
   const digest = hash.digest('hex')
   writeFileSync(zip + '.sha256', digest + '  ' + name + '.zip\n')
+  writeJson(join(output, config.releaseManifest), { ...metadata, zip: name + '.zip', sha256: digest })
   console.log('Staged ' + stage + '\nCreated ' + zip + '\nSHA-256 ' + digest)
 }
 

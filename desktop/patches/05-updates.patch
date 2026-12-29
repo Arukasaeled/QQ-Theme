@@ -1,0 +1,161 @@
+diff --git a/src/main/tray/system-tray-menu.ts b/src/main/tray/system-tray-menu.ts
+index 1e906a78a0a936a8373dcc6a550a1848e0ba24a4..80f5620cbb3066fc6009fe860f2f41585a0145f5 100644
+--- a/src/main/tray/system-tray-menu.ts
++++ b/src/main/tray/system-tray-menu.ts
+@@ -31,7 +31,7 @@ export function buildTrayMenu(opts: SystemTrayOptions, devLabel: string | null):
+     },
+     { type: 'separator' },
+     // Share app-menu translation keys so tray labels cannot drift.
+-    ...(process.platform === 'darwin'
++    ...(process.platform === 'darwin' || globalThis.qqDesktopUpdates
+       ? ([
+           {
+             id: 'settings',
+diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
+index ab48e9699fe044332c226bdea764665dfe8ac556..20359ab82fe3fdc30ee84a7def687a7ebeb6f12f 100644
+--- a/src/main/updater/lifecycle/updater-setup.ts
++++ b/src/main/updater/lifecycle/updater-setup.ts
+@@ -1,3 +1,4 @@
++import { checkQQUpdates } from '../qq-updates'
+ import { app } from 'electron'
+ import type { BrowserWindow } from 'electron'
+ import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
+@@ -67,15 +68,21 @@ export class UpdaterSetup {
+   })
+ 
+   checkForUpdates(): void {
+-    this.updater.checks.checkInBackground()
++    if (!globalThis.qqDesktopUpdates) this.updater.checks.checkInBackground()
+   }
+ 
+   checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
++    if (globalThis.qqDesktopUpdates) {
++      const { settings, status } = this.updater
++      void checkQQUpdates(globalThis.qqDesktopUpdates, settings.isTeamUpdatesDisabled(),
++        (snapshot) => status.notifyWindow('updater:status', snapshot), options?.qqRetry)
++      return
++    }
+     this.updater.checks.checkFromMenu(options)
+   }
+ 
+   downloadUpdate(automatic = false): void {
+-    this.updater.downloads.download(automatic)
++    if (!globalThis.qqDesktopUpdates) this.updater.downloads.download(automatic)
+   }
+ 
+   applyAutomaticUpdatesSetting(): void {
+@@ -102,6 +109,7 @@ export class UpdaterSetup {
+     trigger: UpdateInstallTrigger,
+     isCurrentTeamRestart?: () => boolean
+   ): QuitAndInstallAdmission {
++    if (globalThis.qqDesktopUpdates) return { accepted: false, reason: 'unsupported-install' }
+     return this.updater.installs.request(trigger, isCurrentTeamRestart)
+   }
+ 
+diff --git a/src/main/updater/updater-service-slot.ts b/src/main/updater/updater-service-slot.ts
+index 5161f93a0ff305d58e3d3b564aa7f7e73be12ccf..89691c2667b776d93693a2e2e12288d9a02ba7f6 100644
+--- a/src/main/updater/updater-service-slot.ts
++++ b/src/main/updater/updater-service-slot.ts
+@@ -1,7 +1,11 @@
+ import { createListenerSet } from '#shared/collections/listener-set'
+-import type { UpdateStatus } from '#shared/updater/update-status-types'
++import type { QQUpdates, UpdateStatus } from '#shared/updater/update-status-types'
+ import { memoizeSuccessfulLoad } from '#shared/concurrency/memoize-successful-load'
+ 
++declare global {
++  var qqDesktopUpdates: QQUpdates | undefined
++}
++
+ export type RegisteredUpdaterService = {
+   getUpdateStatus: () => UpdateStatus
+   isQuittingForUpdate: () => boolean
+@@ -27,6 +31,7 @@ export function setStartupUpdateInstallInProgress(active: boolean): void {
+ export const loadUpdaterService = memoizeSuccessfulLoad(() => import('./updater-service'))
+ 
+ export function getLoadedUpdateStatus(): UpdateStatus {
++  if (globalThis.qqDesktopUpdates) return { state: 'idle', qq: globalThis.qqDesktopUpdates }
+   return registered ? registered.getUpdateStatus() : { state: 'idle' }
+ }
+ 
+diff --git a/src/renderer/src/app-shell/ipc-events/native-app/updater-status-ipc-bridge.ts b/src/renderer/src/app-shell/ipc-events/native-app/updater-status-ipc-bridge.ts
+index 42386f784f962d256cb2dd50ae1e736692416f5b..3905a6a6b0819c4c59d6e809cdc6904be6dfa490 100644
+--- a/src/renderer/src/app-shell/ipc-events/native-app/updater-status-ipc-bridge.ts
++++ b/src/renderer/src/app-shell/ipc-events/native-app/updater-status-ipc-bridge.ts
+@@ -1,3 +1,4 @@
++import { notifyQQUpdates } from '@/qq/QQUpdates'
+ import { toast } from 'sonner'
+ import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
+ import { translate } from '@/i18n/i18n'
+@@ -39,7 +40,10 @@ export function registerUpdaterStatusIpcBridge(unsubs: (() => void)[]): void {
+   // Current behavior intentionally permits the initial snapshot to overwrite an earlier push.
+   window.api.updater.getStatus().then(applyUpdaterStatus)
+ 
+-  unsubs.push(window.api.updater.onStatus(applyUpdaterStatus))
++  unsubs.push(window.api.updater.onStatus((status) => {
++    applyUpdaterStatus(status)
++    if (status.state === 'idle' && status.qq) notifyQQUpdates(status.qq)
++  }))
+   unsubs.push(
+     window.api.updater.onClearDismissal(() => {
+       useAppStore.getState().clearDismissedUpdateVersion()
+diff --git a/src/renderer/src/components/settings/updates/GeneralUpdateSettingsSection.tsx b/src/renderer/src/components/settings/updates/GeneralUpdateSettingsSection.tsx
+index 7f7d164939c057adc1198a385dc81bc8c691d400..dc9a0d3e8f6b32b09b28c11fc7046a8f5ad0f0ea 100644
+--- a/src/renderer/src/components/settings/updates/GeneralUpdateSettingsSection.tsx
++++ b/src/renderer/src/components/settings/updates/GeneralUpdateSettingsSection.tsx
+@@ -1,3 +1,4 @@
++import { QQUpdateRows } from '@/qq/QQUpdates'
+ import type React from 'react'
+ import { useEffect, useState } from 'react'
+ import { toast } from 'sonner'
+@@ -133,6 +134,17 @@ export function GeneralUpdateSettingsSection({
+     })
+   }
+ 
++  if (updateStatus.state === 'idle' && updateStatus.qq) {
++    return (
++      <SettingsGroup title="关于与更新" action={headerAction}>
++        <SearchableSetting {...getCheckForUpdatesSearchEntry()} forceVisible={showAllRows}>
++          <QQUpdateRows state={updateStatus.qq} />
++        </SearchableSetting>
++        <GeneralRemoteServerUpdates forceVisible={showAllRows} />
++      </SettingsGroup>
++    )
++  }
++
+   const model = getUpdateStatusRowModel(updateStatus, {
+     showManualRestart,
+     retainedVersion: nextRetainedVersion,
+diff --git a/src/shared/updater/update-status-types.ts b/src/shared/updater/update-status-types.ts
+index b5131213f10b03cc9106a791f05d629b5a383115..5f6b87692f0d74e23f8c8dd3f70bb231d8bfcbd0 100644
+--- a/src/shared/updater/update-status-types.ts
++++ b/src/shared/updater/update-status-types.ts
+@@ -13,7 +13,20 @@ export type ChangelogData = {
+   releasesBehind: number | null
+ }
+ 
++export type QQRelease = { latest: string; required?: { version: string; commit: string } }
++export type QQResult =
++  | { phase: 'unchecked' | 'unsupported' | 'checking' | 'failed' }
++  | (QQRelease & { phase: 'checked'; at: number; comparison: number })
++export type QQUpdates = {
++  version: string
++  commit: string
++  desktopVersion: string
++  orca: QQResult
++  qq: QQResult
++}
++
+ export type UpdateCheckOptions = {
++  qqRetry?: 'orca' | 'qq'
+   includePrerelease?: boolean
+   includePerfPrerelease?: boolean
+   localBuild?: boolean
+@@ -85,7 +98,7 @@ export type TeamUpdateRestart = { deadlineAt: number } & (
+ )
+ 
+ export type UpdateStatus = (
+-  | { state: 'idle' }
++  | { state: 'idle'; qq?: QQUpdates }
+   | { state: 'checking'; userInitiated?: boolean }
+   | {
+       state: 'available'

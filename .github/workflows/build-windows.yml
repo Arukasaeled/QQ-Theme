@@ -73,6 +73,7 @@ jobs:
           path: |
             ${{ runner.temp }}/qq-portable/*.zip
             ${{ runner.temp }}/qq-portable/*.zip.sha256
+            ${{ runner.temp }}/qq-portable/qq-desktop.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

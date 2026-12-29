@@ -191,6 +191,16 @@ fn launch(bundle: &Path, local: &Path, profile: &Path, supported: &Value) -> Res
     if !local.is_absolute() || !profile.is_absolute() {
         return Err("无法定位当前用户的 Orca 目录。".into());
     }
+    let verify_installation = || {
+        if original.join("Orca.exe").is_file() && matches(&json(&installed), supported) {
+            Ok(())
+        } else {
+            Err(String::from(
+                "原版缺失或构建不匹配，请查看兼容版本。不要降级已迁移的 Profile。",
+            ))
+        }
+    };
+    verify_installation()?;
     let lock = profile.join("orcad.lock");
     if let Some(path) = owner(&lock) {
         // Windows may report the physical path behind a redirected LocalAppData.
@@ -239,9 +249,7 @@ fn launch(bundle: &Path, local: &Path, profile: &Path, supported: &Value) -> Res
         }
     }
     // An update may have landed while waiting.
-    if !original.join("Orca.exe").is_file() || !matches(&json(&installed), supported) {
-        return Err("原版缺失或构建不匹配，请使用匹配版本。".into());
-    }
+    verify_installation()?;
     if !profile.join("orca-profile-index.json").is_file() {
         return Err("请先启动一次原版 Orca 并退出。".into());
     }
@@ -316,19 +324,29 @@ fn main() {
         let log = dir.join("launcher.log");
         let _ = fs::create_dir_all(dir);
         let _ = fs::write(&log, &detail);
+        let original = local.join("Programs/orca/Orca.exe");
+        let mut actions = vec!["查看兼容版本", "查看日志", "复制脱敏诊断信息"];
+        if original.is_file() {
+            actions.push("返回原版");
+        }
         loop {
-            match dialog(
-                "Orca QQ 未启动",
-                &detail,
-                &["查看日志", "复制脱敏诊断信息"],
-                None,
-            ) {
+            match dialog("Orca QQ 未启动", &detail, &actions, None) {
                 100 => {
-                    let _ = Command::new(system("notepad.exe")).arg(&log).spawn();
+                    let _ = Command::new(system("explorer.exe"))
+                        .arg("https://github.com/Arukasaeled/QQ-Theme/releases")
+                        .spawn();
                 }
                 101 => {
+                    let _ = Command::new(system("notepad.exe")).arg(&log).spawn();
+                }
+                102 => {
                     if copy_diagnostic(&detail).is_ok() {
                         break;
+                    }
+                }
+                103 => {
+                    if Command::new(&original).spawn().is_ok() {
+                        return;
                     }
                 }
                 _ => break,

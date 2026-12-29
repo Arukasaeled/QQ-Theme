@@ -42,6 +42,12 @@ function checkPortable() {
     throw new Error('当前 Windows 账户没有已初始化的 Orca Profile。请先打开原版 Orca。')
   }
 
+  // Only the verified portable entry opts in. Do not leak this mode to child processes.
+  globalThis.qqDesktopUpdates = {
+    version: release.version, commit: release.commit, desktopVersion: metadata.desktopVersion,
+    orca: { phase: 'unchecked' }, qq: { phase: 'unchecked' }
+  }
+
   // Keep the original app.asar and updater out of Electron's app search path.
   const resources = realpathSync.native(join(original, 'resources'))
   for (const name of config.resourceDirs) {
