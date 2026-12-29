@@ -126,14 +126,21 @@ index 7f7d164939c057adc1198a385dc81bc8c691d400..dc9a0d3e8f6b32b09b28c11fc7046a8f
      showManualRestart,
      retainedVersion: nextRetainedVersion,
 diff --git a/src/shared/updater/update-status-types.ts b/src/shared/updater/update-status-types.ts
-index b5131213f10b03cc9106a791f05d629b5a383115..5f6b87692f0d74e23f8c8dd3f70bb231d8bfcbd0 100644
 --- a/src/shared/updater/update-status-types.ts
 +++ b/src/shared/updater/update-status-types.ts
-@@ -13,7 +13,20 @@ export type ChangelogData = {
+@@ -13,7 +13,28 @@ export type ChangelogData = {
    releasesBehind: number | null
  }
  
-+export type QQRelease = { latest: string; required?: { version: string; commit: string } }
++export type QQBuild = { version: string; commit: string }
++export type QQRelease = {
++  latest: string
++  commit?: string
++  required?: QQBuild
++  compatible?: string
++  compatibilityUnconfirmed?: boolean
++  upgrade?: QQBuild & { desktopVersion: string }
++}
 +export type QQResult =
 +  | { phase: 'unchecked' | 'unsupported' | 'checking' | 'failed' }
 +  | (QQRelease & { phase: 'checked'; at: number; comparison: number })
@@ -150,7 +157,7 @@ index b5131213f10b03cc9106a791f05d629b5a383115..5f6b87692f0d74e23f8c8dd3f70bb231
    includePrerelease?: boolean
    includePerfPrerelease?: boolean
    localBuild?: boolean
-@@ -85,7 +98,7 @@ export type TeamUpdateRestart = { deadlineAt: number } & (
+@@ -85,7 +106,7 @@ export type TeamUpdateRestart = { deadlineAt: number } & (
  )
  
  export type UpdateStatus = (
