@@ -28,6 +28,7 @@ import {
   normalizeWorkspaceSessionKeyToWorkspaceId
 } from '../../../shared/workspace/identity/workspace-scope'
 import { terminalConversations } from './conversation-terminals'
+import { projectConversationBot } from './conversation-projection'
 import {
   activityTime,
   conversationPreview,
@@ -164,10 +165,11 @@ export function conversationRows(
         tabId: tab.id,
         entityId: sessionId,
         paneKey,
-        chatTab: bot ? undefined : tab,
+        chatTitleAgent: bot ? undefined : tab.agentSessionAgent,
+        chatCustomTitle: bot ? undefined : tab.customLabel,
         agent: identity.agent,
         name: bot?.name ?? identity.name,
-        bot,
+        bot: bot && projectConversationBot(bot),
         title,
         root,
         updatedAt: activityTime(entry) ?? tab.lastFocusedAt ?? tab.createdAt,
@@ -238,7 +240,7 @@ export function conversationRows(
       kind: 'bot',
       hostId: bot.hostId,
       workspaceId,
-      bot,
+      bot: projectConversationBot(bot),
       name: bot.name,
       sessionId: bot.chatSessionId ?? undefined,
       agent: chat?.agent ?? identity.agent,

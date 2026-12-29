@@ -1,10 +1,20 @@
-import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import type { TerminalAgent } from '../../../shared/agent-status/identity/terminal-agent'
 import type { AgentRowState } from '../../../shared/agent-status/presentation/agent-row-decay-state'
-import type { Bot } from '../../../shared/bot-types'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 
-// Keys identify conversations. The adapter retains the current host, window, tab and split target.
+export type ConversationBot = Readonly<{
+  id: string
+  hostId: ExecutionHostId
+  folderWorkspaceId: string
+  chatSessionId: string | null
+  shareViewer: boolean
+  name: string
+  avatar: string | null
+  avatarColor?: string | null
+  avatarOutfit?: string | null
+}>
+
+// The row supplies display fields and stable identity. The adapter re-reads the current target.
 export type ConversationItem = {
   key: string
   kind: 'chat' | 'terminal' | 'bot'
@@ -12,8 +22,9 @@ export type ConversationItem = {
   title: string
   root: string
   agent?: TerminalAgent
-  chatTab?: Tab
-  bot?: Bot
+  chatTitleAgent?: string
+  chatCustomTitle?: string | null
+  bot?: ConversationBot
   status?: AgentRowState
   preview?: string
   question?: boolean

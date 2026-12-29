@@ -24,6 +24,7 @@ import { isBotGroupMemberSession } from '../../../shared/bots/groups/bot-group'
 import type { BotRowLineChat } from '../../../shared/bots/sidebar/bot-row-line'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { agentIdentity, runningActivity, wasChatCancelled, type ConversationItem } from './conversation-model'
+import { projectConversationBot } from './conversation-projection'
 
 function subscribe(listener: () => void) {
   const { hostId, target } = ownBotHost()
@@ -120,7 +121,7 @@ function liveSideChat(bot: Bot, sessionId: string): ConversationItem | undefined
     workspaceId,
     sessionId,
     paneKey,
-    bot,
+    bot: projectConversationBot(bot),
     name: bot.name,
     agent: agentIdentity(summary.agent).agent,
     title: structuredChatShownName(feed, sessionId) || side.title || '侧聊',
