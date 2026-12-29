@@ -15,13 +15,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Read pinned Orca build
+        id: orca
+        shell: bash
+        run: node -p "'commit=' + require('./desktop/versions.json').commit" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
         with:
           repository: stablyai/orca
-          ref: d0ea8932dcc60124d16507afa9c7b3b31a541d27
+          ref: ${{ steps.orca.outputs.commit }}
           path: orca-base
           persist-credentials: false
-      - name: Verify overlay patches against Orca 1.4.323
+      - name: Verify overlay patches against pinned Orca
         shell: bash
         run: |
           test "$(git -C orca-base rev-parse HEAD)" = "$(node -p "require('./desktop/portable-config.cjs').commit")"

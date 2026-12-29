@@ -1,8 +1,8 @@
 import { toast } from 'sonner'
-import { readBotPins, toggleBotPin } from '@/components/bots/bot-pins'
-import { botErrorMessage, botGroupRenameErrorMessage } from '@/components/bots/bot-presentation'
-import { botSidebarEntryKey } from '@/components/bots/bot-sidebar-entry-keys'
-import { isBotChatTab } from '@/components/bots/bot-workspace'
+import { readBotPins, toggleBotPin } from '@/components/bots/sidebar/ordering/bot-pins'
+import { botErrorMessage, botGroupRenameErrorMessage } from '@/components/bots/core/bot-presentation'
+import { botSidebarEntryKey } from '@/components/bots/hosts/bot-sidebar-entry-keys'
+import { isBotChatTab } from '@/lib/bots/workspaces/bot-workspace'
 import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import { cancelPendingChatOpen } from '@/lib/agent-session/open/chat-open-intent'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
@@ -11,7 +11,7 @@ import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
 import { renameBotGroupRoom } from '@/lib/bot-group-room-rename'
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
 import { BOT_NAME_MAX_LENGTH } from '../../../shared/bot-types'
-import { cutBotGroupThreadTitle } from '../../../shared/bots/bot-group-schema'
+import { cutBotGroupThreadTitle } from '../../../shared/bots/groups/bot-group-schema'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import { normalizeAgentSessionConversationName } from '../../../shared/agent-session/conversation-naming/agent-session-conversation-name'
 import { readStructuredChatTabSavedName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
@@ -223,7 +223,7 @@ export function bindConversation(item: ConversationItem, renames: ChatRenames): 
       togglePin: () => {
         const current = currentBot()
         if (current) {
-          toggleBotPin(botSidebarEntryKey(current), current.name, !readBotPins().keys.length)
+          toggleBotPin(botSidebarEntryKey(current), !readBotPins().keys.length)
         }
       }
     }

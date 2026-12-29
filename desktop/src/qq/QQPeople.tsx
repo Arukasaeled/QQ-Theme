@@ -1,7 +1,7 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Bot as BotIcon, ChevronRight, Search, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
-import { openBotFromSidebar } from '@/components/bots/BotRow'
+import { openBotFromSidebar } from '@/components/bots/sidebar/rows/BotRow'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'

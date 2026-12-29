@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Columns2, Copy, FileDown, FolderOpen, PanelTop, SquareArrowOutUpRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { findBotByWorkspace } from '@/components/bots/bot-workspace'
+import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { buildMarkdownExportHtml } from '@/components/editor/markdown/export/markdown-export-html'
 import { pdfExportErrorText } from '@/components/editor/markdown/export/pdf-export-error-copy'
-import { projectStructuredAgentSessionMessages } from '@/components/native-chat/conversation/projection/structured-agent-session-message-projection'
-import { findStructuredAgentSessionReadOwner } from '@/components/native-chat/session/structured/read/structured-agent-session-read-owner-registry'
+import { projectStructuredAgentSessionMessages } from '@/runtime/native-chat/session-read/structured-agent-session-message-projection'
+import { findStructuredAgentSessionReadOwner } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner-registry'
 import { openWorktreePath } from '@/components/sidebar/workspace-actions/open/WorktreeOpenInMenu'
 import {
   canMoveTabToNewPaneColumn,

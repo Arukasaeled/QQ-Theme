@@ -15,11 +15,11 @@ import { useStructuredChatTabPresentation } from '@/runtime/native-chat/naming/s
 import { agentIdentity } from './conversation-model'
 import { QQNumber } from './QQNumber'
 import { needsAttention } from './use-conversation-list'
-import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
+import { structuredAgentSessionDraftScopeKey } from '@/store/native-chat/drafts/native-chat-draft-scope'
 import {
   readNativeChatComposerDraft,
   subscribeToNativeChatComposerDraft
-} from '@/components/native-chat/drafts/native-chat-composer-draft-store'
+} from '@/store/native-chat/drafts/native-chat-composer-draft-store'
 import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
 import {
   ContextMenu,
@@ -70,7 +70,7 @@ export const ConversationRow = memo(function ConversationRow({
 }) {
   // Orca stages a pick on an empty chat without rewriting the original tab.
   const { preWork } = useStructuredChatTabPresentation(
-    item.chatTab, item.agent, item.title, Boolean(item.bot), undefined, item.hostId
+    item.chatTab, item.title, Boolean(item.bot), undefined, item.hostId
   )
   const row = preWork?.agent && preWork.agent !== item.agent
     ? { ...item, ...agentIdentity(preWork.agent), title: preWork.label }

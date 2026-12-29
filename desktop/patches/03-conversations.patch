@@ -36,7 +36,7 @@ index 76a176ede52e14444659caf2ba773eba1946b85c..040a89c929aeb878c19dbae265b67c5a
      // A left drag from a titlebar-widened edge moves nothing on screen, so it must not raise the saved width.
      resolveFinalWidth: (draft, start) => (draft < start ? Math.min(draft, sidebarWidth) : draft)
 diff --git a/src/renderer/src/components/sidebar/index.tsx b/src/renderer/src/components/sidebar/index.tsx
-index d38b3053737f09818a2968a3c5ab5c1debd1e210..798c9f74d1af696f2101f81f97713118ec7ff970 100644
+index ec21c8ea61a2c8b860403c65a98160d5e6dc405e..fea4de095f8ab2ded65703f75a31546d9c7e4344 100644
 --- a/src/renderer/src/components/sidebar/index.tsx
 +++ b/src/renderer/src/components/sidebar/index.tsx
 @@ -1,4 +1,7 @@
@@ -47,21 +47,24 @@ index d38b3053737f09818a2968a3c5ab5c1debd1e210..798c9f74d1af696f2101f81f97713118
  import { useAppStore } from '@/store/index'
  import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
  import { TooltipProvider } from '@/components/ui/tooltip'
-@@ -29,13 +32,10 @@ import { SidebarProjectDropOverlay } from './project-admission/drop/SidebarProje
+@@ -26,16 +29,12 @@ import { SidebarProjectDropOverlay } from './project-admission/drop/SidebarProje
  import { useWorkspaceBoardPanel } from './workspace-board/surface/useWorkspaceBoardPanel'
  import { useWorkspaceRevealBodyRedirect } from './worktree-list/navigation/use-workspace-reveal-body-redirect'
  import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
 -import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
  import { AgentDashboardSidebarHost, MainSidebarBotsSection } from './sidebar-lazy-sections'
  import { LoadingMarker, SidebarLoadingBoundary } from './SidebarLoadingStatus'
- import { SidebarActivityBody, ThreadsSection, useActivityFolds } from './sidebar-activity-body'
+ import { SidebarActivityBody, ThreadsSection } from './sidebar-activity-body'
+ import { ThreadRowsVisible } from './threads/unified/unified-threads-store'
+ import { ThreadListSection, UnifiedThreads, showsThreadListOnly } from './threads/unified/sections'
  import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchainScanBanner'
 -import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 -import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
+-import { UnkeptTerminalsBanner } from '../maintenance/terminal-daemon/UnkeptTerminalsBanner'
  import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
  import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
  import { SidebarContentViewport } from './SidebarContentViewport'
-@@ -135,7 +135,9 @@ function Sidebar({
+@@ -126,7 +125,9 @@ function Sidebar({
      }
    }, [agentDashboardDrawerOpen, setAgentDashboardDrawerOpen, showAgentDashboard])
  
@@ -72,29 +75,30 @@ index d38b3053737f09818a2968a3c5ab5c1debd1e210..798c9f74d1af696f2101f81f97713118
  
    const drawerCoversSeam =
      workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
-@@ -147,6 +149,7 @@ function Sidebar({
-   const botsEnabled = useAppStoreFields(['settings', 'orcaProfileAuthStatus'], selectBotsEnabled)
-   const sectionsVisible = sidebarSectionVisibility(settings, botsEnabled)
-   const mainList = !setScoped && sidebarBody !== 'agents'
-+  const { conversations, backToChats } = useConversationView(mainList && rowsMounted)
-   const botsShown = mainList && sectionsVisible.bots
-   const threadsEnabled = !setScoped && sectionsVisible.threads
-   const threadsShown = mainList && sectionsVisible.threads
-@@ -205,12 +208,7 @@ function Sidebar({
+@@ -138,6 +139,7 @@ function Sidebar({
+     popoutWindow: setScoped,
+     showingAgents
+   })
++  const { conversations, backToChats } = useConversationView(!setScoped && !showingAgents && rowsMounted)
+   const sidebarRef = React.useCallback(
+     (node: HTMLDivElement | null) => {
+       containerRef.current = node
+@@ -188,13 +190,7 @@ function Sidebar({
    const projectsSection = (
-     <React.Fragment key="projects">
-       {!projectsHidden && header}
+     <ThreadRowsVisible.Provider key="projects" value={projectsVisible}>
+       {!sections.projects.hidden && header}
 -      {!isPairedWebClientWindow() && (
 -        <>
 -          <SeveredTerminalDaemonBanner />
 -          <StalledTerminalDaemonBanner />
+-          <UnkeptTerminalsBanner />
 -        </>
 -      )}
 +      <TerminalDaemonBanners />
-       {projectScoped ? null : (
-         <ActivityThreadCollapseContext.Provider value={agentsCollapseState}>
-           <SidebarActivityBody
-@@ -306,7 +304,9 @@ function Sidebar({
+       {projectScoped || (unified && !activityInbox) ? null : (
+         <SidebarActivityBody
+           inbox={activityInbox}
+@@ -289,7 +285,9 @@ function Sidebar({
              <>
                <SidebarSectionDragArea sidebarStyle={leftSidebarStyle}>
                  <SidebarContentViewport>
@@ -105,8 +109,8 @@ index d38b3053737f09818a2968a3c5ab5c1debd1e210..798c9f74d1af696f2101f81f97713118
                      <SecondarySidebarContent
                        visible={sidebarOpen}
                        onOpenBot={closeWorkspaceBoard}
-@@ -343,14 +343,17 @@ function Sidebar({
-                       {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
+@@ -326,14 +324,17 @@ function Sidebar({
+                       {!rowsMounted || (activityInbox && showingAgents) ? null : (
                          <SidebarNav
                            searchAccessory={
 -                            bellBySearch ? (

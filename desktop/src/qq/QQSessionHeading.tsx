@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import { Pin } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
-import { useBotForChatTab } from '@/components/bots/bot-workspace'
+import { useBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { projectedStructuredChatTabSavedName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
@@ -13,7 +13,7 @@ import { useLiveTabLabel } from '@/store/keyed-subscriptions/use-keyed-store-hoo
 import { useAppStoreEntry, useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import type { Bot } from '../../../shared/bot-types'
-import { isBotHomeTab } from '../../../shared/bots/bot-home-tab'
+import { isBotHomeTab } from '../../../shared/bots/chats/bot-home-tab'
 import { useAppearance, useQQProfileId } from './appearance'
 import { type Display, useConversationDisplays } from './conversation-displays'
 import { agentIdentity } from './conversation-model'
@@ -43,7 +43,7 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
     const entry = state.agentStatusByPaneKey.get(chatPaneKey(tab.entityId))
     return entry?.worktreeId === tab.worktreeId ? entry.agentType : undefined
   })
-  const { preWork } = useStructuredChatTabPresentation(tab, liveAgent, label, Boolean(bot), undefined)
+  const { preWork } = useStructuredChatTabPresentation(tab, label, Boolean(bot), undefined)
   const agent = agentIdentity(preWork?.agent ?? liveAgent ?? tab.agentSessionAgent)
   const title = projectedStructuredChatTabSavedName(tab, names) || preWork?.label || label || '新会话'
   const name = display?.name || bot?.name || agent.name

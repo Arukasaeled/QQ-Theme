@@ -2,8 +2,8 @@ import { useMemo, useSyncExternalStore } from 'react'
 import {
   readBotBackgroundSessionTabs,
   subscribeBotBackgroundSessionTabs
-} from '@/components/bots/bot-background-sessions'
-import { openBotSession } from '@/components/bots/bot-session-open'
+} from '@/components/bots/chats/bot-background-sessions'
+import { openBotSession } from '@/components/bots/chats/bot-session-open'
 import { subscribeStructuredAgentLaunchStatus } from '@/lib/agent-session/launch/structured-agent-session-launch-state-store'
 import { readHostBots } from '@/lib/bot-catalog-snapshot'
 import { ownBotHost } from '@/lib/bot-hosts'
@@ -20,8 +20,8 @@ import { shallow } from '@/store/shallow'
 import { chatPaneKey } from '../../../shared/agent-session/view/chat-pane-address'
 import { structuredAgentSessionAgentStatus } from '../../../shared/agent-session/view/structured-agent-session-agent-status'
 import type { Bot } from '../../../shared/bot-types'
-import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
-import type { BotRowLineChat } from '../../../shared/bots/bot-row-line'
+import { isBotGroupMemberSession } from '../../../shared/bots/groups/bot-group'
+import type { BotRowLineChat } from '../../../shared/bots/sidebar/bot-row-line'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { agentIdentity, runningActivity, wasChatCancelled, type ConversationItem } from './conversation-model'
 

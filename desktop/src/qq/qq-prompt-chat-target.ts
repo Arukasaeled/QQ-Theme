@@ -1,5 +1,5 @@
-import { nativeChatComposerDestinationIn } from '@/components/native-chat/composer/focus/native-chat-composer-destination'
-import { NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE } from '@/components/native-chat/subagents/native-chat-open-subagent'
+import { nativeChatComposerDestinationIn } from '@/store/native-chat/mounted-composers/native-chat-composer-destination'
+import { NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE } from '@/lib/agent-session/navigation/native-chat-open-subagent'
 
 const CHAT_ROOT = '[data-native-chat-root="true"]'
 const HIDDEN = '[hidden], [inert], [aria-hidden="true"]'

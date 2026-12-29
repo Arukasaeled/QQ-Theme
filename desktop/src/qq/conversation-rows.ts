@@ -1,5 +1,5 @@
-import { botSidebarEntryKey } from '@/components/bots/bot-sidebar-entry-keys'
-import { findBotForChatTab } from '@/components/bots/bot-workspace'
+import { botSidebarEntryKey } from '@/components/bots/hosts/bot-sidebar-entry-keys'
+import { findBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
 import { getActivityThreadTaskTitle } from '@/lib/workspace/activity/activity-thread-display'
 import {
@@ -19,8 +19,8 @@ import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { findKnownWorktreeById } from '@/store/slices/worktrees/listing/detected-worktree-meta'
 import { chatPaneKey } from '../../../shared/agent-session/view/chat-pane-address'
 import { isWorktreeRetiredByRemoval } from '../../../shared/worktree/removal/removal-visibility'
-import { isBotHomeTab } from '../../../shared/bots/bot-home-tab'
-import { indexBotHomes } from '../../../shared/bots/bot-homes'
+import { isBotHomeTab } from '../../../shared/bots/chats/bot-home-tab'
+import { indexBotHomes } from '../../../shared/bots/workspaces/bot-homes'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { isFloatingWorkspaceId } from '../../../shared/workspace/identity/floating-workspace-worktree'
 import {

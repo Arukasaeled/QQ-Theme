@@ -2,14 +2,14 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
-import { version, commit, installedRoot } from './portable-config.cjs'
+import { version, commit, electronVersion, installedRoot } from './portable-config.cjs'
 
 const here = import.meta.dirname
 const launcher = 'Orca (QQ UI).cmd'
 const flags = new Set(['--renderer-only', '--preview'])
 const paths = process.argv.slice(2).filter((arg) => !flags.has(arg))
 const preview = process.argv.includes('--preview')
-const source = resolve(paths[0] || join(here, '../../orca-323'))
+const source = resolve(paths[0] || join(here, '../../orca-' + version.split('.').at(-1)))
 const dest = resolve(paths[1] || join(here, '../../QQ-Theme-Desktop'))
 const installed = join(installedRoot(process.env.LOCALAPPDATA), 'resources')
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'))
@@ -32,10 +32,9 @@ if (!existsSync(join(runtime, 'electron.exe'))) {
 }
 const runtimeVersion = readFileSync(join(runtime, 'version'), 'utf8').trim()
 const pinned = json(join(electron, 'package.json')).version
-if (runtimeVersion.split('.')[0] !== pinned.split('.')[0]) {
-  throw new Error('Use the Electron major version pinned by Orca')
+if (runtimeVersion !== electronVersion || pinned !== electronVersion) {
+  throw new Error('Use the pinned Electron runtime ' + electronVersion)
 }
-if (runtimeVersion !== pinned) console.warn('Using local Electron ' + runtimeVersion + ', Orca pins ' + pinned)
 if (existsSync(patches)) {
   for (const file of readdirSync(patches).filter((name) => name.endsWith('.patch')).sort()) {
     const path = join(patches, file)

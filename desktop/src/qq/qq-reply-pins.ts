@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
-import type { NativeChatReplySource } from '@/components/native-chat/composer/reply/native-chat-reply-context'
-import { nativeChatPrimaryComposer } from '@/components/native-chat/composer/focus/native-chat-composer-destination'
+import type { NativeChatReplySource } from '@/store/native-chat/replies/native-chat-reply-target'
+import { nativeChatPrimaryComposer } from '@/store/native-chat/mounted-composers/native-chat-composer-destination'
 import { findAgentSessionPinScope } from './qq-reply-source'
 import { profilePreference } from './profile-preferences'
 import { useAppStore } from '@/store'

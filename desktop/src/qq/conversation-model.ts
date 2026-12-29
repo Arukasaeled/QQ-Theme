@@ -19,7 +19,7 @@ import { agentTypeToIconAgent } from '../../../shared/agent-status/presentation/
 import { formatAgentTypeLabel } from '../../../shared/agent-status/presentation/agent-type-label'
 import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { Bot } from '../../../shared/bot-types'
-import { findBotGroupRoom, type BotGroup } from '../../../shared/bots/bot-group'
+import { findBotGroupRoom, type BotGroup } from '../../../shared/bots/groups/bot-group'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId

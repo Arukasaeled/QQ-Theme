@@ -106,7 +106,9 @@ async function packagePortable(args) {
   requirePaths(source, [...appFiles, 'resources/licenses', 'out/main/index.js', 'out/preload/index.js',
     'out/renderer/index.html', 'out/renderer/.orca-web-client-files.json', 'out/cli/index.js'])
   requirePaths(installed, [...installedFiles, 'node_modules/node-pty/package.json',
-    'node_modules/@orca/process-host/package.json', 'node_modules/@vscode/windows-process-tree/package.json'])
+    ...['process-host', 'windows-notifications', 'windows-power', 'windows-registry', 'windows-security']
+      .map((name) => 'node_modules/@orca/' + name + '/package.json'),
+    'node_modules/@vscode/windows-process-tree/package.json'])
   requirePaths(agentBrowser, agentBrowserLicenses)
   requirePaths(electron, runtimeFiles)
   if (readFileSync(join(electron, 'version'), 'utf8').trim() !== config.electronVersion) {

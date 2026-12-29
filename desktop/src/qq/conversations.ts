@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { useBotPins } from '@/components/bots/bot-pins'
+import { useBotPins } from '@/components/bots/sidebar/ordering/bot-pins'
 import { useBotHomeWorkspaces, useBots, useBotsEnabled, useHasBot } from '@/lib/bot-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
 import { useWindowOwnershipSnapshot } from '@/lib/workspace/ownership/window-ownership-client'

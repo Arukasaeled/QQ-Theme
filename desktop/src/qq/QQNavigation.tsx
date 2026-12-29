@@ -8,7 +8,7 @@ import {
   type AppRailDestinationId
 } from '@/components/app-rail/app-rail-destinations'
 import { WORKSPACE_LIST_REGION_ID } from '@/components/app-rail/app-rail-layout'
-import { toggleAgentDashboardFromWindowShortcut } from '@/hooks/app-commands/workspace-shortcut-ipc-bridge'
+import { toggleAgentDashboardFromWindowShortcut } from '@/app-shell/app-commands/workspace-shortcut-ipc-bridge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { appStoreActions } from '@/store/actions'

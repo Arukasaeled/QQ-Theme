@@ -100,7 +100,7 @@ export function QQStatusWidget() {
         onCloseAutoFocus={controller.usageMenuFocusHandoff.onCloseAutoFocus}
       >
         <UsagePanel.WithFallback fallback={<span className="px-2 py-1 text-xs">正在加载用量…</span>}
-          controller={controller} />
+          controller={controller} loading={{ isLoading: controller.usageLoading, waiting: [] }} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

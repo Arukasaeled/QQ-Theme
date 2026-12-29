@@ -16,7 +16,7 @@ import { findKnownWorktreeById } from '@/store/slices/worktrees/listing/detected
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { chatPaneKey } from '../../../shared/agent-session/view/chat-pane-address'
 import { structuredAgentSessionTabId } from '../../../shared/agent-session/view/structured-agent-session-projection'
-import { botGroupRoom, findBotGroupRoom, type BotGroup } from '../../../shared/bots/bot-group'
+import { botGroupRoom, findBotGroupRoom, type BotGroup } from '../../../shared/bots/groups/bot-group'
 import { isWorktreeRetiredByRemoval } from '../../../shared/worktree/removal/removal-visibility'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { currentTab } from './conversation-actions'

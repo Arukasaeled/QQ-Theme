@@ -10,6 +10,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { SeveredTerminalDaemonBanner } from '@/components/maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 import { StalledTerminalDaemonBanner } from '@/components/maintenance/terminal-daemon/StalledTerminalDaemonBanner'
+import { UnkeptTerminalsBanner } from '@/components/maintenance/terminal-daemon/UnkeptTerminalsBanner'
 
 const Conversations = lazyWithPreload(() =>
   import('@/qq/NativeConversationSidebar').then(({ NativeConversationSidebar }) => ({
@@ -22,6 +23,7 @@ export function TerminalDaemonBanners() {
     <>
       <SeveredTerminalDaemonBanner />
       <StalledTerminalDaemonBanner />
+      <UnkeptTerminalsBanner />
     </>
   )
 }
