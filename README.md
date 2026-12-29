@@ -7,19 +7,16 @@
 ![Windows 桌面 Beta 深色模式，显示会话侧栏、双层顶栏和原生聊天](images/desktop-dark.png)
 
 <details>
-<summary>浅色模式、独立小窗、分屏与回复对照</summary>
+<summary>浅色模式、窄窗口、独立小窗与分屏</summary>
 
 ![浅色模式](images/desktop-light.png)
 ![窄窗口](images/desktop-narrow.png)
 ![独立小窗](images/desktop-popup.png)
 ![并排分屏](images/desktop-split.png)
-![对照托盘](images/desktop-compare.png)
-
-[更换头像后的侧栏、标题与气泡](images/desktop-avatar.png) · [切换前的 Codex](images/switch-before.png) · [切换后的 Gemini](images/switch-after.png)
 
 </details>
 
-主窗口、窄窗、独立小窗和分屏使用 Beta 4 的隔离示例会话。对照与头像切换图保留早期版本的演示。
+主窗口、窄窗、独立小窗和分屏使用 Beta 4 的隔离示例会话。
 
 ## 选择版本
 
@@ -45,14 +42,4 @@ Beta 4 为本地构建，尚未发布。原版仍在 1.4.323 时请使用 [Beta 
 
 ## 项目资料
 
-[集成方式与原版扩展实测](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)
-
-<details>
-<summary>早期布局设计稿</summary>
-
-这些图片是独立的 HTML 设计稿。上面的实际运行截图可用于判断桌面版的界面和功能。
-
-![深色设计稿](images/qq-theme-dark-latest.png)
-![浅色设计稿](images/qq-theme-light-latest.png)
-
-</details>
+[更新路线](docs/UPDATE-TODO.md) · [集成方式与原版扩展实测](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)

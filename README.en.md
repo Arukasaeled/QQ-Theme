@@ -6,7 +6,7 @@ A conversation-first Windows layout for Orca. The sidebar brings together the co
 
 ![The Windows desktop Beta showing the conversation sidebar, two-level header and native chat](images/desktop-dark.png)
 
-The screenshots show a running Windows preview with sample conversations and messages. See the [Chinese README](README.md) for light mode, the detached window and avatar changes.
+The screenshots show a running Windows preview with sample conversations and messages. See the [Chinese README](README.md) for light mode, narrow layouts, detached chats and split panes.
 
 | Edition | Features | Installation |
 | --- | --- | --- |
@@ -25,4 +25,4 @@ Use `Ctrl+K` to find chats, workspaces, prompts and actions. Hold `Alt` and hove
 
 Right-click a conversation for native actions. Use the sidebar project button and the title-bar tabs toggle to return to Orca's project view and tabs. Open your profile and appearance settings from the title bar. Wide windows show announcements above a searchable member list. If the original app has updated, quit the Beta and open Orca from the Start menu until a matching Beta is available.
 
-[Architecture and experimental results](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
+[Roadmap (Chinese)](docs/UPDATE-TODO.md) · [Architecture and experimental results](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
