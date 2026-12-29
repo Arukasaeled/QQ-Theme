@@ -209,8 +209,8 @@
 :root[data-qq-user-initial]:not([data-qq-user-avatar])
   [data-qq-chat]
   [data-native-chat-root]
-  [data-native-chat-message-author='user']
-  > [data-native-chat-avatar] {
+  [data-qq-message='user']:has(> [data-qq-message-body])
+  > [data-qq-message-avatar] {
   background: var(--qq-send-bg);
   color: white;
   font-size: 14px;

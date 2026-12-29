@@ -13,8 +13,8 @@
 
   :root[data-qq-user-avatar]
     &
-    [data-native-chat-message-author='user']
-    > [data-native-chat-avatar] {
+    [data-qq-message='user']:has(> [data-qq-message-body])
+    > [data-qq-message-avatar] {
     background: center / cover var(--qq-user-avatar);
     overflow: hidden;
 
@@ -40,15 +40,18 @@
   }
 
   [data-native-chat-transcript-column] {
-    [data-native-chat-message-author] {
+    [data-qq-message='agent']:has(> [data-qq-message-avatar]):has(> [data-qq-message-sender]),
+    [data-qq-message='user']:has(> [data-qq-message-body]) {
       min-width: 0;
     }
 
-    [data-native-chat-message-author]:has(> [data-native-chat-avatar]) {
+    [data-qq-message='agent']:has(> [data-qq-message-avatar]):has(> [data-qq-message-sender]),
+    [data-qq-message='user']:has(> [data-qq-message-body]):has(> [data-qq-message-avatar]) {
       min-block-size: var(--qq-chat-avatar);
     }
 
-    [data-native-chat-message-author] > [data-native-chat-avatar] {
+    [data-qq-message='agent']:has(> [data-qq-message-avatar]):has(> [data-qq-message-sender]) > [data-qq-message-avatar],
+    [data-qq-message='user']:has(> [data-qq-message-body]) > [data-qq-message-avatar] {
       position: absolute;
       inset-block-start: 0;
       display: grid;
@@ -64,19 +67,19 @@
       user-select: none;
     }
 
-    [data-native-chat-message-author='agent']:has(> [data-native-chat-sender]) {
+    [data-qq-message='agent']:has(> [data-qq-message-avatar]):has(> [data-qq-message-sender]) {
       padding-inline-start: calc(var(--qq-chat-avatar) + var(--qq-avatar-gap));
 
-      > [data-native-chat-avatar] {
+      > [data-qq-message-avatar] {
         inset-inline-start: 0;
       }
 
-      > [data-native-chat-sender] {
+      > [data-qq-message-sender] {
         display: block;
         margin-block-end: var(--spacing);
       }
 
-      > .native-chat-markdown {
+      > [data-qq-message-body] {
         width: fit-content;
         max-width: min(100%, 76cqi);
         padding: calc(var(--spacing) * 2.25) var(--qq-bubble-padding);
@@ -87,17 +90,17 @@
       }
     }
 
-    [data-native-chat-message-author='user'] {
-      &:has(> [data-native-chat-avatar]) {
+    [data-qq-message='user']:has(> [data-qq-message-body]) {
+      &:has(> [data-qq-message-avatar]) {
         padding-inline-end: calc(var(--qq-chat-avatar) + var(--qq-avatar-gap));
       }
 
-      > [data-native-chat-avatar] {
+      > [data-qq-message-avatar] {
         inset-inline-end: 0;
         background-color: color-mix(in srgb, var(--qq-blue) 14%, var(--chat-canvas));
       }
 
-      > [data-native-chat-user-bubble] {
+      > [data-qq-message-body] {
         --chat-user-surface: var(--qq-sent);
         --chat-user-border: transparent;
         --chat-inline-code-fill: rgb(0 0 0 / 16%);
@@ -127,9 +130,9 @@
       }
     }
 
-    [data-native-chat-message-author='agent']:has(> [data-native-chat-sender])
-      > .native-chat-markdown,
-    [data-native-chat-message-author='user'] > [data-native-chat-user-bubble] {
+    [data-qq-message='agent']:has(> [data-qq-message-avatar]):has(> [data-qq-message-sender])
+      > [data-qq-message-body],
+    [data-qq-message='user']:has(> [data-qq-message-body]) > [data-qq-message-body] {
       min-width: 0;
       overflow-wrap: anywhere;
 
@@ -139,10 +142,10 @@
       }
     }
 
-    [data-native-chat-message-author='agent']:has(> [data-native-chat-sender])
-      > .native-chat-markdown,
-    [data-native-chat-message-author='user']
-      > [data-native-chat-user-bubble]
+    [data-qq-message='agent']:has(> [data-qq-message-avatar]):has(> [data-qq-message-sender])
+      > [data-qq-message-body],
+    [data-qq-message='user']:has(> [data-qq-message-body])
+      > [data-qq-message-body]
       .native-chat-markdown {
       > :first-child {
         margin-block-start: 0;
@@ -175,7 +178,6 @@
       --qq-chat-avatar: calc(var(--spacing) * 7);
       --qq-avatar-gap: calc(var(--spacing) * 1.5);
       --qq-bubble-padding: calc(var(--spacing) * 2.5);
-
     }
   }
 
@@ -221,11 +223,17 @@
 
     > div > .native-chat-composer-card {
       position: relative;
+      display: flex;
+      flex-direction: column;
       padding: var(--qq-resize-size) 0 0;
       border: 0;
       border-radius: 0;
       box-shadow: none;
       background: transparent;
+    }
+
+    [data-qq-composer-actions] {
+      display: contents;
     }
 
     [data-qq-composer-toolbar] {
@@ -234,7 +242,7 @@
       color: var(--chat-foreground);
     }
 
-    [data-composer-editor-slot] [data-native-chat-prompt-editor] {
+    [data-native-chat-prompt-editor] {
       caret-color: var(--qq-blue);
       overflow-wrap: anywhere;
       min-height: 40px;
@@ -318,7 +326,7 @@
 
   @container (height >= 460px) {
     &:not([data-native-chat-dock-fit~='composer']) [data-qq-composer] {
-      [data-composer-editor-slot] [data-native-chat-prompt-editor] {
+      [data-native-chat-prompt-editor] {
         min-height: max(40px, var(--qq-editor-height, min(6cqh, 56px)));
       }
 
@@ -339,8 +347,9 @@
   }
 
   @media (forced-colors: active) {
-    [data-native-chat-avatar],
-    [data-native-chat-message-author='agent'] > .native-chat-markdown,
+    [data-qq-message-avatar],
+    [data-qq-message='agent']:has(> [data-qq-message-avatar]):has(> [data-qq-message-sender])
+      > [data-qq-message-body],
     [data-chat-primary-action] button {
       outline: 1px solid currentColor;
     }
