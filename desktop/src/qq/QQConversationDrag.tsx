@@ -2,17 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Columns2, SquareArrowOutUpRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { findMovableTabOrGroup } from '@/components/tab-bar/pane-actions/tab-window-menu-model'
 import {
   captureTabGroupPanelGeometrySnapshot, findTabGroupPanelUnderPointer, resolvePanelEdgePaneColumnSplit
 } from '@/components/tab-group/drag/tab-group-panel-split-target'
-import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
-import { moveTabToNewWindow } from '@/lib/workspace/ownership/tab-window-moves'
 import { classifyWindowDropRelease } from '@/lib/workspace/ownership/window-drop'
-import { isPendingTab } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
 import { applyTabDropAsToday, dropTabThroughLayoutOwner } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import { useAppStore } from '@/store'
-import { currentTab } from './conversation-actions'
+import {
+  conversationWindowTransferState,
+  currentLayoutTab,
+  moveConversationToNewWindow
+} from './conversation-layout-actions'
 import type { Conversation } from './conversation-service'
 import type { PaneColumnSplitTarget } from '@/components/tab-group/drag/tab-drop-zone'
 
@@ -30,13 +30,7 @@ type Drag = {
 }
 
 function currentMovableTab(row: Conversation) {
-  if (row.room || row.split || row.kind === 'bot') return null
-  const tab = currentTab(row, true)
-  const state = useAppStore.getState()
-  if (!tab || isPendingTab(tab.id) ||
-    getResolvedExecutionHostIdForWorktree(state, row.workspaceId) !== row.hostId ||
-    !state.groupsByWorktree[row.workspaceId]?.some((group) => group.id === tab.groupId && group.tabOrder.includes(tab.id))) return null
-  return tab
+  return row.room ? undefined : currentLayoutTab(row)
 }
 
 function targetAt(row: Conversation, point: Point): Target | null {
@@ -47,8 +41,7 @@ function targetAt(row: Conversation, point: Point): Target | null {
     viewportWidth: window.innerWidth, viewportHeight: window.innerHeight
   })
   if (decision === 'transfer') {
-    const movable = findMovableTabOrGroup({ scope: 'tab', tabId: tab.id, groupId: tab.groupId, worktreeId: tab.worktreeId })
-    return movable?.canMoveToNewWindow && movable.workspace.hostId === row.hostId ? { type: 'window' } : null
+    return conversationWindowTransferState(row).ready ? { type: 'window' } : null
   }
   if (decision !== 'local') return null
   // Native chat is an overlay sibling of the measured panel, not its DOM child.
@@ -77,12 +70,9 @@ function commit(row: Conversation, point: Point, screen: Point) {
   if (!tab || !target) return
   const fail = () => toast.error('会话位置已变化，移动未完成')
   if (target.type === 'window') {
-    const movable = findMovableTabOrGroup({ scope: 'tab', tabId: tab.id, groupId: tab.groupId, worktreeId: tab.worktreeId })
-    if (!movable?.canMoveToNewWindow || movable.workspace.hostId !== row.hostId) return
-    const dropPoint = Number.isFinite(screen.x) && Number.isFinite(screen.y) ? screen : undefined
-    void moveTabToNewWindow(movable.workspace, tab.id, dropPoint, true).then((result) => {
-      if (!result.ok && result.code !== 'commit_failed') fail()
-    }).catch(fail)
+    void moveConversationToNewWindow(row, 'compact', screen).then((error) => {
+      if (error) toast.error(error)
+    })
     return
   }
   const { groupId, zone } = target.split

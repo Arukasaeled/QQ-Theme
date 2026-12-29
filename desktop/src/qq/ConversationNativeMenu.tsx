@@ -11,7 +11,6 @@ import {
   canMoveTabToNewPaneColumn,
   moveTabToNewPaneColumn
 } from '@/components/tab-bar/pane-actions/tab-move-to-pane-column'
-import { findMovableTabOrGroup } from '@/components/tab-bar/pane-actions/tab-window-menu-model'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { readTerminalContextText } from '@/lib/agent-session/context/terminal-context-text'
 import { readHostBots } from '@/lib/bot-catalog-snapshot'
@@ -26,7 +25,6 @@ import {
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
 import { findIndexedRepoOwnerForHost } from '@/lib/workspace/ownership/repo-owner-index'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
-import { moveTabToNewWindow } from '@/lib/workspace/ownership/tab-window-moves'
 import {
   currentWindowKey,
   isWorkspaceOwnedByThisWindow,
@@ -50,6 +48,11 @@ import { isPersonWorkspaceKey } from '../../../shared/workspace/identity/person-
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import { isWorktreeRetiredByRemoval } from '../../../shared/worktree/removal/removal-visibility'
 import { currentTab } from './conversation-actions'
+import {
+  conversationWindowTransferState,
+  currentLayoutTab,
+  moveConversationToNewWindow
+} from './conversation-layout-actions'
 import { conversationHost, conversationRoom, wasChatCancelled } from './conversation-model'
 import type { Conversation } from './conversation-service'
 
@@ -62,7 +65,9 @@ const items = [
   ['pdf', FileDown, '导出会话摘录为 PDF…']
 ] as const
 
-type MenuActions = Partial<Record<(typeof items)[number][0], () => void>>
+type MenuActions = Partial<Record<(typeof items)[number][0], () => void>> & {
+  windowUnavailable?: string
+}
 
 // Only export already loaded context. A CLI fork would launch another agent.
 function contextReader(row: Conversation, tab: Tab): (() => string) | undefined {
@@ -138,35 +143,23 @@ async function exportExcerpt(row: Conversation, read: () => string): Promise<voi
   }
 }
 
-function layoutActions(tab: Tab, hostId: Conversation['hostId']): MenuActions {
+function layoutActions(row: Conversation): MenuActions {
+  const tab = currentLayoutTab(row)
+  if (!tab) return {}
   const { id: tabId, groupId, worktreeId } = tab
   const state = useAppStore.getState()
-  const group = state.groupsByWorktree[worktreeId]?.find((entry) => entry.id === groupId)
-  if (
-    !group?.tabOrder.includes(tabId) ||
-    getResolvedExecutionHostIdForWorktree(state, worktreeId) !== hostId
-  ) {
-    return {}
-  }
   const actions: MenuActions = {}
-  const movable = findMovableTabOrGroup({ scope: 'tab', worktreeId, tabId, groupId })
-  if (
-    movable?.canMoveToNewWindow &&
-    movable.workspace.hostId === hostId &&
-    typeof window.api?.runtime?.call === 'function'
-  ) {
-    const move = (compact: boolean) => {
-      void moveTabToNewWindow(movable.workspace, tabId, undefined, compact)
-        .then((result) => {
-          // Orca already reports failed commits through ownership:moveFailed.
-          if (!result.ok && result.code !== 'commit_failed') {
-            toast.error('无法将会话移到新窗口')
-          }
-        })
-        .catch(() => toast.error('无法将会话移到新窗口'))
+  const transfer = conversationWindowTransferState(row)
+  if (transfer.ready) {
+    const move = (appearance: 'compact' | 'native') => {
+      void moveConversationToNewWindow(row, appearance).then((error) => {
+        if (error) toast.error(error)
+      })
     }
-    actions.window = () => move(false)
-    actions.compact = () => move(true)
+    actions.window = () => move('native')
+    actions.compact = () => move('compact')
+  } else if (transfer.reason) {
+    actions.windowUnavailable = transfer.reason
   }
   // The local drop fallback looks up the tab by ID alone.
   if (state.getTab(tabId) === tab && canMoveTabToNewPaneColumn(tabId, groupId)) {
@@ -222,7 +215,7 @@ function menuActions(row: Conversation): MenuActions {
   }
 
   const offline = (row.bot || row.room) && isBotHostDown(hostId)
-  const actions: MenuActions = tab && !row.split && !offline ? layoutActions(tab, hostId) : {}
+  const actions: MenuActions = tab && !offline ? layoutActions(row) : {}
   const launch =
     tab?.contentType === 'agent-session'
       ? state.structuredSessionLaunchDirectoryByTabId[tab.id]
@@ -278,12 +271,15 @@ export function ConversationNativeMenu({ row }: { row: Conversation }) {
   }
   const actions = menuActions(row)
   const visible = items.filter(([key]) => actions[key])
-  if (!visible.length) {
+  if (!visible.length && !actions.windowUnavailable) {
     return null
   }
   return (
     <>
       <ContextMenuSeparator />
+      {actions.windowUnavailable && (
+        <ContextMenuItem disabled>{actions.windowUnavailable}</ContextMenuItem>
+      )}
       {visible.map(([key, Icon, label]) => (
         <ContextMenuItem
           key={key}
