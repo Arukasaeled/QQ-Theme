@@ -1,5 +1,13 @@
 # Changelog
 
+## Desktop 1.0.0-beta.3
+
+- The QQ layout uses edge-aligned bubbles, a top composer toolbar, a slim navigation rail and a compact usage indicator. Detached chats share the same layout.
+- Search commands with Ctrl+K, preview another chat with Alt, drag to split or detach, and open the right sidebar for project notes and workspace members.
+- Quote replies and code or pin snapshots from different chats. Pick a snapshot from the tray, compare two columns, and copy or remove each independently.
+- Counters roll by digit. Theme changes reveal from the click position. Both respect reduced motion.
+- The native launcher distinguishes an older QQ instance from the original Orca and shows build revisions in diagnostics. ZIP builds include a separate SHA-256 checksum.
+
 ## Desktop 1.0.0-beta.2
 
 - The Windows launcher reuses the matching Orca installation and can wait for the original app to exit. Launch failures include a log and redacted diagnostics.

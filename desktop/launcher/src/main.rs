@@ -195,19 +195,31 @@ fn launch(bundle: &Path, local: &Path, profile: &Path, supported: &Value) -> Res
     if let Some(path) = owner(&lock) {
         // Windows may report the physical path behind a redirected LocalAppData.
         if !path.ends_with(runtime_dir.join("electron.exe")) {
+            let other_qq = path
+                .parent()
+                .and_then(Path::parent)
+                .is_some_and(|dir| dir.ends_with("OrcaQQ"));
+            let (title, actions): (_, &[&str]) = if other_qq {
+                ("其他版本的 Orca QQ 正在运行", &["等待退出并启动新版"])
+            } else {
+                (
+                    "原版 Orca 或其他服务正在使用此配置",
+                    &["返回原版", "等待退出并启动 QQ 版"],
+                )
+            };
             match dialog(
-                "原版 Orca 或其他服务正在使用此配置",
-                "请在原版中退出（包括托盘）。等待期间可以随时取消，启动器不会关闭任何进程。",
-                &["返回原版", "等待退出并启动 QQ 版"],
+                title,
+                "请自行退出正在运行的版本（包括托盘）。等待期间可以随时取消，启动器不会关闭任何进程。",
+                actions,
                 None,
             ) {
-                100 => {
+                100 if !other_qq => {
                     Command::new(original.join("Orca.exe"))
                         .spawn()
                         .map_err(|_| "无法打开原版 Orca")?;
                     return Ok(());
                 }
-                101 => {
+                100 | 101 => {
                     let mut state = Wait {
                         lock: lock.clone(),
                         released: false,
@@ -285,10 +297,16 @@ fn main() {
             .as_str()
             .filter(|v| v.len() < 32 && v.chars().all(|c| c.is_ascii_digit() || c == '.'))
             .unwrap_or("未知");
+        let revision = installed["commit"]
+            .as_str()
+            .filter(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .map(|s| &s[..9])
+            .unwrap_or("未知构建");
         let detail = format!(
-            "{}\n\n当前 Orca {}  ·  支持 Orca {} ({})\nOrca QQ {}  ·  Electron {}  ·  Windows x64",
+            "{}\n\n当前 Orca {} ({})\n支持 Orca {} ({})\nOrca QQ {}  ·  Electron {}  ·  Windows x64",
             reason,
             current,
+            revision,
             supported["version"].as_str().unwrap(),
             &supported["commit"].as_str().unwrap()[..9],
             env!("CARGO_PKG_VERSION"),

@@ -1,5 +1,13 @@
 # QQ-Theme 开发交接
 
+## 2026 年 12 月 29 日 · Windows Beta 3
+
+Phase A `6eb5582`、Phase B `00a11ab`、Phase C `472a3c0` 已完成。Phase D 的轻量 ZIP 和 SHA-256 校验文件在仓库外的 `../qq-turn-d/portable/`。构建复用 `../qq-turn-a/src` 的 Orca 1.4.323 工作树和已验证的 Main、Preload、CLI，已重建 Renderer。旧版 Main 构建问题已解决。
+
+详见[兼容与验证范围](COMPATIBILITY.md)及[构建步骤](BUILD.md)。后续如需验证真实模型或远程会话，请使用专门的测试账户和远程目标。
+
+## 历史记录 · Phase 6 快照
+
 更新于 2026 年 12 月 27 日。开发暂停在 Phase 6 快照 `7b00cd9`。最后完成本机隔离验证的 Windows x64 Beta 来自 Phase 5。恢复工作时，优先解决 Electron Main 构建，再验收 Phase 6 的交互。
 
 ## 阶段进度

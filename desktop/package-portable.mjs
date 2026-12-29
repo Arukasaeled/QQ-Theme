@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
-  closeSync, cpSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync,
+  closeSync, cpSync, createReadStream, lstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync,
   writeFileSync
 } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -76,7 +77,7 @@ function writeJson(file, data) {
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n')
 }
 
-function packagePortable(args) {
+async function packagePortable(args) {
   if (args.length === 1 && args[0] === '--help') {
     console.log(usage)
     return
@@ -119,7 +120,7 @@ function packagePortable(args) {
   const stage = join(output, name)
   const target = resolve(process.env.CARGO_TARGET_DIR || join(import.meta.dirname, 'launcher/target'))
   execFileSync('cargo', ['build', '--manifest-path', join(import.meta.dirname, 'launcher/Cargo.toml'),
-    '--target-dir', target, '--release', '--locked'], {
+    '--target-dir', target, '--release', '--locked', '--jobs', process.env.CARGO_BUILD_JOBS || '1'], {
     env: { ...process.env, RUSTFLAGS: `${process.env.RUSTFLAGS ?? ''} -C target-feature=+crt-static` },
     stdio: 'inherit', windowsHide: true
   })
@@ -153,11 +154,15 @@ function packagePortable(args) {
     stdio: 'inherit', windowsHide: true
   })
   renameSync(partial, zip)
-  console.log('Staged ' + stage + '\nCreated ' + zip)
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(zip)) hash.update(chunk)
+  const digest = hash.digest('hex')
+  writeFileSync(zip + '.sha256', digest + '  ' + name + '.zip\n')
+  console.log('Staged ' + stage + '\nCreated ' + zip + '\nSHA-256 ' + digest)
 }
 
 try {
-  packagePortable(process.argv.slice(2))
+  await packagePortable(process.argv.slice(2))
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

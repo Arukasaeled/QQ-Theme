@@ -7,9 +7,10 @@
 
 ## 启动与切回原版
 
-1. 将完整的 `Orca-QQ-Theme-1.0.0-beta.2-win-x64.zip` 解压至本地可写的 NTFS 目录，例如 `D:\Apps\Orca-QQ-Theme`。保留 ZIP 中的目录结构。
+1. 将完整的 `Orca-QQ-Theme-1.0.0-beta.3-win-x64.zip` 解压至新的本地可写 NTFS 目录，例如 `D:\Apps\Orca-QQ-Theme-Beta3`。保留 ZIP 中的目录结构。可用 PowerShell 的 `Get-FileHash` 将 ZIP 的 SHA-256 与同名 `.sha256` 文件核对。
 2. 双击 `Orca QQ.exe`。启动器核对原版版本及提交，首次启动在 `%LOCALAPPDATA%\OrcaQQ` 创建运行时缓存。重复启动会唤醒已有窗口。
    - 原版占用配置时，可选择「返回原版」「等待退出并启动 QQ 版」或取消。选择等待后，请自行退出原版。配置锁释放后启动器会自动继续。
+   - 旧版 QQ 占用配置时，可等待退出或取消。请从托盘完全退出旧版。
    - 若启动失败，可查看日志或复制脱敏诊断。启动器将最近一次错误写入 `%LOCALAPPDATA%\OrcaQQ\launcher.log`。
 3. 如需恢复原版，完全退出 QQ 版，从 Windows 开始菜单打开原版。
 4. 卸载时，退出 QQ 版，在资源管理器中删除解压目录。也可移除上述运行时缓存。部分目录是指向原版的联接，请勿进入联接逐个删除文件。不要删除 `%APPDATA%\orca`、原版安装目录或自己的项目文件夹。
@@ -21,7 +22,7 @@ QQ 版没有安装器、后台更新器或发布签名。用可信来源提供�
 ## English
 
 1. Install and launch the official Windows x64 build of Orca 1.4.323 before using the Beta. The original app must be in `%LOCALAPPDATA%\Programs\orca` at commit `d0ea8932dcc60124d16507afa9c7b3b31a541d27`.
-2. Extract the entire Windows x64 ZIP into a writable local NTFS directory and run `Orca QQ.exe`. The launcher reuses the installed runtime and activates the existing window on subsequent launches. If Orca holds the profile lock, return to Orca, wait for it to quit, or cancel. Quit Orca yourself to release the lock. Launch errors offer a log and a redacted diagnostic copy.
+2. Optionally compare the ZIP's SHA-256 with the accompanying `.sha256` file using PowerShell's `Get-FileHash`. Extract the entire ZIP into a new writable local NTFS directory and run `Orca QQ.exe`. The launcher reuses the installed runtime and activates the existing window on subsequent launches. If Orca holds the profile lock, return to Orca, wait for it to quit, or cancel. If a previous QQ version is running, quit it from the tray to release the lock. Launch errors offer a log and a redacted diagnostic copy.
 3. To switch back, quit the Beta and use the Start menu. You can keep using the original if its version has moved ahead of the Beta.
 4. To uninstall, quit the Beta and remove its extracted directory in Explorer. You can also remove the cache at `%LOCALAPPDATA%\OrcaQQ`. Leave the contents of linked directories intact. Keep the original installation, projects and `%APPDATA%\orca`.
 
