@@ -15,6 +15,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
       - name: Read pinned Orca build
         id: orca
         shell: bash
@@ -55,3 +58,14 @@ jobs:
           node --check desktop/package-portable.mjs
           node --check desktop/portable-config.cjs
           node desktop/maintenance/sync-theme-palette.mjs --check
+      - name: Test release selection and upstream preflight
+        shell: bash
+        run: |
+          node --test desktop/maintenance/upstream-preflight.test.mjs
+          scratch="$(mktemp -d)"
+          mkdir -p "$scratch/main" "$scratch/tests"
+          cp desktop/main/qq-release-catalog.ts "$scratch/main/"
+          cp desktop/tests/qq-release-catalog.test.mjs "$scratch/tests/"
+          semver="$(node -p "require('./orca-base/package.json').devDependencies.semver")"
+          npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund --no-package-lock "semver@$semver"
+          node --test "$scratch/tests/qq-release-catalog.test.mjs"

@@ -1,0 +1,33 @@
+name: Orca upstream preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Test the report generator
+        run: node --test desktop/maintenance/upstream-preflight.test.mjs
+      - name: Discover and compare the current Orca stable release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node desktop/maintenance/upstream-preflight.mjs "$RUNNER_TEMP/orca-preflight"
+      - name: Save preflight report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-upstream-preflight
+          path: ${{ runner.temp }}/orca-preflight
+          if-no-files-found: error
+          retention-days: 14
