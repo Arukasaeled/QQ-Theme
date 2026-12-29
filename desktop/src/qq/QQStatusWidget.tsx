@@ -39,9 +39,10 @@ export function QQStatusWidget() {
   const spend = headline ? undefined : readings.find((provider) =>
     provider.status === 'ok' && provider.apiSpend && Number.isFinite(provider.apiSpend.tokens))
   const tokenCount = spend?.apiSpend?.tokens
+  const tokens = tokenCount === undefined ? null
+    : Intl.NumberFormat(undefined, { notation: 'compact' }).format(tokenCount)
   const allowance = headline ? '剩余 ' + headline.remaining + '%' :
-    tokenCount !== undefined ? '今日 ' + Intl.NumberFormat(undefined, { notation: 'compact' }).format(tokenCount) + ' Token' :
-    '额度暂无数据'
+    tokens !== null ? '今日 ' + tokens + ' Token' : '额度暂无数据'
   const label = '运行中 ' + counts.working + ' · ' + (headline ? headline.name + ' ' : '') + allowance
   if (!controller) return null
 
@@ -61,7 +62,8 @@ export function QQStatusWidget() {
               <span>运行中 <QQNumber value={counts.working} /></span>
               <span className="qq-status-separator" aria-hidden />
               <span className="qq-status-usage">
-                {headline ? <>{headline.name} 剩余 <QQNumber value={headline.remaining} />%</> : allowance}
+                {headline ? <>{headline.name} 剩余 <QQNumber value={headline.remaining} />%</> :
+                  tokens !== null ? <>今日 <QQNumber value={tokens} /> Token</> : allowance}
               </span>
             </Button>
           </DropdownMenuTrigger>

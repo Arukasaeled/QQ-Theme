@@ -111,8 +111,8 @@
   color: var(--qq-muted);
   padding: 1px 3px 1px 5px;
 }
-.qq-tray-pins > span > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.qq-tray-pins > span > svg, .qq-tray-pins button { flex: none; }
+.qq-tray-pins .qq-open-pin { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.qq-tray-pins > span > svg, .qq-tray-pins button:last-child { flex: none; }
 .qq-tray-pins button { padding: 2px; border-radius: 4px; }
 .qq-reply-dialog {
   width: min(950px, calc(100vw - 32px));
@@ -124,6 +124,17 @@
 .qq-reply-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 0; }
 .qq-reply-compare[data-single] { grid-template-columns: minmax(0, 1fr); }
 .qq-reply-compare section { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.qq-compare-actions { display: flex; align-items: center; gap: 4px; }
+.qq-compare-actions select { flex: 1; min-width: 0; font-size: 13px; text-overflow: ellipsis; }
+.qq-compare-actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--qq-muted);
+  &:hover { background: var(--qq-hover); color: var(--qq-blue); }
+}
 .qq-reply-compare select, .qq-reply-compare pre {
   border: 1px solid var(--qq-line);
   background: var(--qq-transcript);
@@ -131,9 +142,12 @@
   padding: 7px 9px;
 }
 .qq-reply-compare pre {
-  min-height: min(300px, 40vh);
+  flex: 1 1 auto;
+  min-height: 0;
+  height: min(420px, 50vh);
   overflow: auto;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

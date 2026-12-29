@@ -63,6 +63,7 @@ function setConstraints(key: string, update: (current: string[]) => string[]) {
     const newValue = JSON.stringify(update(readConstraints(key)))
     localStorage.setItem(key, newValue)
     window.dispatchEvent(new StorageEvent('storage', { key, newValue }))
+    toast.success('项目约束已更新', { id: 'qq-constraints', duration: 1200 })
     return true
   } catch {
     toast.error('无法保存项目约束')
@@ -82,6 +83,10 @@ function Constraints({ storageKey }: { storageKey: string }) {
     <form className="qq-drawer-rule" onSubmit={(event) => {
       event.preventDefault()
       const next = text.trim()
+      if (rules.includes(next)) {
+        toast('该约束已置顶', { id: 'qq-constraints', duration: 1200 })
+        return
+      }
       if (next && setConstraints(storageKey, (old) =>
         old.includes(next) || old.length >= MAX_RULES ? old : [...old, next])) setText('')
     }}>

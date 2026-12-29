@@ -145,11 +145,16 @@ export function QQConversationSidebar({
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="qq-filter-button"
+              className="qq-filter-button relative"
               data-filtered={filter !== 'all'}
-              aria-label={`筛选会话 · ${filters.find(([value]) => value === filter)?.[1]}`}
+              aria-label={`筛选会话 · ${filters.find(([value]) => value === filter)?.[1]}${unread.size ? `，${unread.size} 个未读会话` : ''}`}
             >
               <ListFilter />
+              {unread.size > 0 && (
+                <span className="qq-unread-count" aria-hidden>
+                  <QQNumber value={unread.size > 99 ? '99+' : unread.size} />
+                </span>
+              )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" aria-label="会话筛选" sideOffset={6}>

@@ -12,7 +12,27 @@
   overflow: clip;
   > span {
     display: block;
+    /* Generated text stays out of transcript search and copied selections. */
+    &::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; }
   }
+}
+
+.qq-unread-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  color: white;
+  background: #dc3545;
+  box-shadow: 0 0 0 1.5px var(--qq-list);
+  pointer-events: none;
 }
 
 .qq-conversation-header input::-webkit-search-cancel-button {
@@ -59,8 +79,18 @@
     rotate: -135deg;
   }
 }
-[data-qq-motion='off'] [data-qq-chat] .collapsible-height-content {
+[data-qq-motion='off'] :is(
+  [data-qq-chat] .collapsible-height-content, [data-native-chat-jump-latest],
+  [data-slot$='menu-content'], [data-slot$='menu-sub-content'], [data-slot='popover-content'],
+  .qq-reply-dialog
+) {
   animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-qq-motion] :is(.qq-reply-dialog, [data-slot='dialog-overlay']) {
+    animation: none;
+  }
 }
 
 @keyframes qq-reveal {
@@ -117,17 +147,41 @@
       animation: qq-switch 85ms ease-out;
     }
 
-    [data-native-chat-jump-latest] {
+    .qq-drawer-doc summary svg {
+      transition: transform 180ms var(--qq-spring);
+    }
+    .qq-drawer-doc::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      height: 0;
+      transition: height 170ms var(--qq-ease-out), content-visibility 170ms allow-discrete;
+    }
+    .qq-drawer-doc[open]::details-content { height: auto; }
+    .qq-drawer-navigation button {
+      transition: background-color var(--qq-motion-fast) ease, color var(--qq-motion-fast) ease;
+    }
+    .qq-tray-trigger, .qq-drawer-member, .qq-compare-actions button {
+      transition: scale 180ms var(--qq-spring);
+      &:active { scale: .98; }
+    }
+    .qq-reply-compare pre {
+      animation: qq-switch 100ms ease-out;
+    }
+    [data-qq-chat] .native-chat-appearance[data-native-chat-root] [data-native-chat-jump-latest] {
       transition:
         scale 210ms var(--qq-spring),
+        translate 210ms var(--qq-spring),
         opacity 130ms ease;
       &[data-shown='false'] {
         scale: 0.8;
+        translate: 0 4px;
       }
       &:active {
         scale: 0.9;
       }
     }
+    [data-slot='context-menu-sub-content'],
+    [data-slot='dropdown-menu-sub-content'],
     [data-slot='context-menu-content'],
     [data-slot='dropdown-menu-content'],
     [data-slot='popover-content'] {
