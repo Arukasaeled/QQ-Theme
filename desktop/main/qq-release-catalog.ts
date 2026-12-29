@@ -40,7 +40,7 @@ export async function readOrcaRelease(read: ReadJson): Promise<QQRelease> {
 }
 
 async function readDesktopBuild(read: ReadJson, entry: Listing): Promise<QQBuild | undefined> {
-  if (!entry.hasManifest) return
+  if (!entry.hasManifest) return undefined
   try {
     const { version, zip } = entry
     const url = 'https://github.com/' + qqRepo + '/releases/download/' + tagPrefix + version + '/' + manifest
@@ -55,6 +55,7 @@ async function readDesktopBuild(read: ReadJson, entry: Listing): Promise<QQBuild
   } catch {
     // A single unreadable manifest must not hide the rest of the catalog.
   }
+  return undefined
 }
 
 export async function readDesktopReleases(

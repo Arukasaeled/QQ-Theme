@@ -62,6 +62,7 @@ jobs:
         shell: bash
         run: |
           node --test desktop/maintenance/upstream-preflight.test.mjs
+          node --test desktop/tests/conversation-projection.test.mjs
           scratch="$(mktemp -d)"
           mkdir -p "$scratch/main" "$scratch/tests"
           cp desktop/main/qq-release-catalog.ts "$scratch/main/"
