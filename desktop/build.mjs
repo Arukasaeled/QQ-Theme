@@ -36,11 +36,19 @@ if (runtimeVersion !== electronVersion || pinned !== electronVersion) {
   throw new Error('Use the pinned Electron runtime ' + electronVersion)
 }
 if (existsSync(patches)) {
-  for (const file of readdirSync(patches).filter((name) => name.endsWith('.patch')).sort()) {
+  const files = readdirSync(patches).filter((name) => name.endsWith('.patch')).sort()
+  // Later patches edit earlier hunks. Git reverses the sequence in memory only for a single input.
+  const pending = []
+  let confirmed = ''
+  for (const file of files.reverse()) {
     const path = join(patches, file)
-    const applied = spawnSync('git', ['apply', '--reverse', '--check', path], { cwd: source, windowsHide: true })
-    if (applied.status !== 0) run('git', ['apply', path])
+    const input = readFileSync(path, 'utf8') + '\n' + confirmed
+    const check = spawnSync('git', ['apply', '--reverse', '--check', '-'], { cwd: source, input, windowsHide: true })
+    if (check.error) throw check.error
+    if (check.status === 0) confirmed = input
+    else pending.push(path)
   }
+  for (const path of pending.reverse()) run('git', ['apply', path])
 }
 cpSync(join(here, 'main'), join(source, 'src/main/updater'), { recursive: true })
 const overlay = join(here, 'src')

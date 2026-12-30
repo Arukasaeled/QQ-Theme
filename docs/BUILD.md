@@ -28,7 +28,9 @@ node "$qq/desktop/package-portable.mjs" $source "$source/node_modules/electron/d
 
 构建会把 `desktop/main` 复制到上游 `src/main/updater`，把 `desktop/src` 复制到 `src/renderer/src`。发布时保留安装包外的清单，其中包含 ZIP 文件名及摘要。
 
-如需单独验证补丁，在固定提交的干净 Orca 源码中，按文件名顺序执行 `git apply`。Windows Beta 工作流由手动触发，在临时 Windows runner 安装固定版本的原版 Orca，编译并依次检查 Node、Renderer 类型，再将 ZIP、SHA-256 校验文件和外部兼容清单 `qq-desktop.json` 上传为 CI artifact。工作流不会启动 QQ 版或发布 GitHub Release。检查工作流由 PR 或手动触发，验证补丁、市场插件清单和主题 JSON，并检查打包与入口脚本的语法。
+如需单独验证补丁，在固定提交的干净 Orca 源码中，按文件名顺序执行 `git apply`。重复构建时，`desktop/build.mjs` 从最后一份补丁向前检查，把每份补丁和已确认的后续补丁一起交给 `git apply --reverse --check`，再按原顺序应用缺少的补丁。06 和 07 修改了 02 的代码，单独反查 02 可能失败。反查不会改写源码。
+
+Windows Beta 工作流由手动触发，在临时 Windows runner 安装固定版本的原版 Orca，编译并依次检查 Node、Renderer 类型，再将 ZIP、SHA-256 校验文件和外部兼容清单 `qq-desktop.json` 上传为 CI artifact。工作流不会启动 QQ 版或发布 GitHub Release。检查工作流由 PR 或手动触发，验证补丁、市场插件清单和主题 JSON，并检查打包与入口脚本的语法。
 
 ## English
 
