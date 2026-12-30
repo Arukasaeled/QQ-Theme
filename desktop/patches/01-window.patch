@@ -90,7 +90,7 @@ index 7f4a00534fc07f5031052d37faa7539befdfba4a..97c807226586b39a670f65405fb35717
          </Suspense>
        ) : null}
 diff --git a/src/renderer/src/app-shell/AppWorkspaceShell.tsx b/src/renderer/src/app-shell/AppWorkspaceShell.tsx
-index 16edc929c0097aa91eb0ce80b0743b96c015cd72..df7144718761149845a5a7af2403108f0a4e45bb 100644
+index 16edc929c0097aa91eb0ce80b0743b96c015cd72..b4ee9bb741051c5c6cb532692f3d38752c59211e 100644
 --- a/src/renderer/src/app-shell/AppWorkspaceShell.tsx
 +++ b/src/renderer/src/app-shell/AppWorkspaceShell.tsx
 @@ -9,6 +9,9 @@ import {
@@ -124,7 +124,7 @@ index 16edc929c0097aa91eb0ce80b0743b96c015cd72..df7144718761149845a5a7af2403108f
    // Keep the workspace panel flush against the open right sidebar's 1px seam instead of separating them.
    const connectedToRightSidebar = layout.showRightSidebarControls && layout.rightSidebarOpen
    // Defer fetching RightSidebar until opened, then retain it when closed so plugin panels survive toggles.
-@@ -280,12 +286,22 @@ export function AppWorkspaceShell(props: {
+@@ -280,10 +286,20 @@ export function AppWorkspaceShell(props: {
          'The app is still running. Retry the shell or use the menu to report the crash details.'
        )}
      >
@@ -139,14 +139,12 @@ index 16edc929c0097aa91eb0ce80b0743b96c015cd72..df7144718761149845a5a7af2403108f
            and sidebar look the same either way; the content column paints nothing of its own. */}
        <div
          className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
-         data-shell-card=""
-         data-unified-sidebar={unifiedSidebar ? '' : undefined}
 +        data-qq-chat={layout.qqChat ? '' : undefined}
 +        data-qq-popup={layout.qqPopup ? '' : undefined}
 +        data-qq-workspace={layout.qqChrome ? '' : undefined}
+         data-shell-card=""
+         data-unified-sidebar={unifiedSidebar ? '' : undefined}
          data-shell-card-no-status-bar={layout.statusBarShown === false ? '' : undefined}
-         data-workspace-window={layout.workspaceWindowMode ? '' : undefined}
-         data-bot-window={layout.botWindowMode ? '' : undefined}
 @@ -293,7 +309,7 @@ export function AppWorkspaceShell(props: {
          {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
          <div className="flex flex-col flex-1 min-w-0 min-h-0">
@@ -380,29 +378,23 @@ index f5a1bdfaa63d0b5ef8b1ed0e59b1cf233713671f..356491d7f86e772751eb8c4e530ead07
        {layout.showRightSidebarControls && !layout.rightSidebarOpen ? <RightSidebarToggle /> : null}
        {/* Reserve the custom window-controls overlay’s width. */}
 diff --git a/src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts b/src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts
-index c80c38f1916ff2f8aaf3980a60241fdbe0d57acb..3a3cfc8d18190baa8b1b4a626c1cf8f494b3d4ff 100644
+index c80c38f1916ff2f8aaf3980a60241fdbe0d57acb..6a346e9e21b667c57aaa83f286801903b9c7e17c 100644
 --- a/src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts
 +++ b/src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts
-@@ -9,8 +9,12 @@ import {
+@@ -9,6 +9,8 @@ import {
    hasVisiblePendingCreation,
    selectWorktreeCreationSurfaceShown
  } from '@/lib/workspace/creation/worktree-creation-surface'
-+import { isTabWindow } from '@/lib/workspace/ownership/window-ownership-identity'
++import { qqWorkspaceLayout } from '@/qq/host/workspace'
 +import { useAppearance } from '@/qq/appearance'
-+import { isWebClientLocation } from '../platform/web-client-location'
  import {
    isBotWindow,
-+  isMainWindow,
    isSecondarySidebarWindow,
-   isSingleWorkspaceWindow,
-   useWindowSupportsStatusBar
-@@ -39,11 +43,16 @@ export function useAppChromeLayout() {
+@@ -39,11 +41,14 @@ export function useAppChromeLayout() {
    const secondarySidebarMode = isSecondarySidebarWindow()
    const supportsStatusBar = useWindowSupportsStatusBar()
    const activeView = useAppStoreKey('activeView')
-+  const qqChat = activeView === 'terminal' && !isWebClientLocation()
-+  const qqChrome = qqChat && isMainWindow()
-+  const qqPopup = qqChat && isTabWindow()
++  const { qqChat, qqChrome, qqPopup } = qqWorkspaceLayout(activeView)
    const savedSidebarOpen = useAppStoreKey('sidebarOpen')
 -  const sidebarWidth = useAppStoreKey('sidebarWidth')
 +  const savedSidebarWidth = useAppStoreKey('sidebarWidth')
@@ -415,7 +407,7 @@ index c80c38f1916ff2f8aaf3980a60241fdbe0d57acb..3a3cfc8d18190baa8b1b4a626c1cf8f4
    const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
    const rightSidebarTab = useAppStoreKey('rightSidebarTab')
    const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
-@@ -63,10 +72,11 @@ export function useAppChromeLayout() {
+@@ -63,10 +68,11 @@ export function useAppChromeLayout() {
        leftSidebarTintOpacity: s.settings?.leftSidebarTintOpacity
      }))
    )
@@ -429,7 +421,7 @@ index c80c38f1916ff2f8aaf3980a60241fdbe0d57acb..3a3cfc8d18190baa8b1b4a626c1cf8f4
    const activePendingCreationId = useAppStoreKey('activePendingCreationId')
    const startupSessionHydrated = useAppStoreKey('startupSessionHydrated')
    // Booleans only: App owns this hook, and raw active ids would re-render the whole app on every workspace switch.
-@@ -126,7 +136,7 @@ export function useAppChromeLayout() {
+@@ -126,7 +132,7 @@ export function useAppChromeLayout() {
    const workspaceChromeActive =
      activeView === 'terminal' && hasActiveWorktree && !creationLayoutActive
    // Activity/Space own full pages and hide the workspace sidebar; popped-out windows show a scoped sidebar.
@@ -438,7 +430,7 @@ index c80c38f1916ff2f8aaf3980a60241fdbe0d57acb..3a3cfc8d18190baa8b1b4a626c1cf8f4
    // Tasks/Landing keep sidebar-width chrome when open; creation suppresses stacked chrome.
    const stackedSidebarOpen =
      !workspaceChromeActive && !creationLayoutActive && showSidebar && sidebarOpen
-@@ -151,7 +161,7 @@ export function useAppChromeLayout() {
+@@ -151,7 +157,7 @@ export function useAppChromeLayout() {
    const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
    useLayoutEffect(() => {
      const controls = titlebarLeftControlsRef.current
@@ -447,7 +439,7 @@ index c80c38f1916ff2f8aaf3980a60241fdbe0d57acb..3a3cfc8d18190baa8b1b4a626c1cf8f4
        return
      }
  
-@@ -164,6 +174,7 @@ export function useAppChromeLayout() {
+@@ -164,6 +170,7 @@ export function useAppChromeLayout() {
      observer.observe(controls)
      return () => observer.disconnect()
    }, [
@@ -455,7 +447,7 @@ index c80c38f1916ff2f8aaf3980a60241fdbe0d57acb..3a3cfc8d18190baa8b1b4a626c1cf8f4
      isFullScreen,
      showTitlebarAppNameSetting,
      showSidebar,
-@@ -179,7 +190,7 @@ export function useAppChromeLayout() {
+@@ -179,7 +186,7 @@ export function useAppChromeLayout() {
    )
    const showRightSidebarControls = canShowRightSidebarForView(activeView)
    const showTitlebarExpandButton = workspaceChromeActive && !hasTabBar && effectiveActiveTabExpanded
@@ -464,7 +456,7 @@ index c80c38f1916ff2f8aaf3980a60241fdbe0d57acb..3a3cfc8d18190baa8b1b4a626c1cf8f4
    // Until the session restore picks the active workspace, "none" only means "not yet": no empty-state flash.
    const nothingOpen =
      activeView === 'terminal' &&
-@@ -198,7 +209,10 @@ export function useAppChromeLayout() {
+@@ -198,7 +205,10 @@ export function useAppChromeLayout() {
        appRailWidth,
        botWindowMode,
        // Tab strips start right of the rail, so they only reserve the header's overhang past it.
@@ -476,7 +468,7 @@ index c80c38f1916ff2f8aaf3980a60241fdbe0d57acb..3a3cfc8d18190baa8b1b4a626c1cf8f4
        creationLayoutActive,
        showLanding: nothingOpen && !creationLayoutActive,
        nothingOpen,
-@@ -242,6 +256,9 @@ export function useAppChromeLayout() {
+@@ -242,6 +252,9 @@ export function useAppChromeLayout() {
        leftTitlebarChromeLayout,
        listHiddenByRailPage,
        nothingOpen,
@@ -498,28 +490,6 @@ index f870b8e646eaeda2ff6cb0d38cabea1db6ccafb2..68d4db13ec292408c80ca87dfe6e123c
  
  @font-face {
    font-family: 'Geist';
-diff --git a/src/renderer/src/components/app-rail/AppRail.tsx b/src/renderer/src/components/app-rail/AppRail.tsx
-index e5b75c96fd0f45387c577ad5a24560f46df9f280..171b0ff841a41bb3c9342d9ff30e8898ca18d3e7 100644
---- a/src/renderer/src/components/app-rail/AppRail.tsx
-+++ b/src/renderer/src/components/app-rail/AppRail.tsx
-@@ -5,7 +5,7 @@ import {
-   BookOpen,
-   CalendarClock,
-   Files,
--  Layers,
-+  MessageCircleMore,
-   List,
-   PanelLeftDashed,
-   Smartphone
-@@ -357,7 +357,7 @@ export function AppRail({
-             <AppRailButton
-               itemId="workspaces"
-               icon={
--                <Layers
-+                <MessageCircleMore
-                   size={APP_RAIL_ICON_SIZE}
-                   strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
-                   aria-hidden
 diff --git a/src/renderer/src/components/right-sidebar/RightSidebar.tsx b/src/renderer/src/components/right-sidebar/RightSidebar.tsx
 index 9c29f08b2d18f043d140de7b5ef38c0bf2a26afa..484bdcbe9cea07edfb0b8f9454801c26333ae266 100644
 --- a/src/renderer/src/components/right-sidebar/RightSidebar.tsx
@@ -637,14 +607,13 @@ index ed705d1978d9e786bc0d1739f28daf46c2864912..67d80fa43f9be2f642df235f6fab611e
    }
  
 diff --git a/src/renderer/src/components/tab-bar/strip/tab-bar-surface.tsx b/src/renderer/src/components/tab-bar/strip/tab-bar-surface.tsx
-index 17a48c2433028dc44d548a4bdeb43f3ab9bae172..7a052f3cb00b33797efe1a8f0dfb116181a6bc5e 100644
+index 17a48c2433028dc44d548a4bdeb43f3ab9bae172..e04eace82814faa3e3bab65f43fbeffca1906886 100644
 --- a/src/renderer/src/components/tab-bar/strip/tab-bar-surface.tsx
 +++ b/src/renderer/src/components/tab-bar/strip/tab-bar-surface.tsx
 @@ -1,5 +1,6 @@
  import React from 'react'
--import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-+import { ChevronLeft, ChevronRight, Columns2, Plus } from 'lucide-react'
-+import { appStoreActions } from '@/store/actions'
+ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
++import { QQSplitButton } from '@/qq/host/split'
  import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
  import { translate } from '@/i18n/i18n'
  import type { Translate } from '@/i18n/use-translate'
@@ -672,35 +641,11 @@ index 17a48c2433028dc44d548a4bdeb43f3ab9bae172..7a052f3cb00b33797efe1a8f0dfb1161
        {pinnedCount > 0 ? (
          <PinnedHomeTabSlot sortableIds={strip.pinnedSortableIds} withStrip={strip.stripHasTabs}>
            {renderItems([{ kind: 'tabs', start: 0, end: pinnedCount }], 0)}
-@@ -267,6 +276,31 @@ export function renderTabBarSurface(
+@@ -267,6 +276,7 @@ export function renderTabBarSurface(
            botGroup={botGroup}
          />
        </DropdownMenu>
-+      {props.groupId && (
-+        <Tooltip>
-+          <TooltipTrigger asChild>
-+            <Button
-+              type="button"
-+              variant="ghost"
-+              size="icon-xs"
-+              className="qq-split-button titlebar-no-drag my-auto hidden shrink-0"
-+              aria-label="向右分屏"
-+              onClick={() => {
-+                appStoreActions.createEmptySplitGroup(worktreeId, resolvedGroupId, 'right', {
-+                  activate: true,
-+                  landing: true
-+                })
-+                appStoreActions.recordFeatureInteraction('tab-splits')
-+              }}
-+            >
-+              <Columns2 />
-+            </Button>
-+          </TooltipTrigger>
-+          <TooltipContent side="bottom" sideOffset={6}>
-+            向右分屏
-+          </TooltipContent>
-+        </Tooltip>
-+      )}
++      {props.groupId && <QQSplitButton worktreeId={worktreeId} groupId={resolvedGroupId} />}
      </div>
    )
  }

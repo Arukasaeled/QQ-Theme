@@ -1,11 +1,11 @@
 import { findMovableTabOrGroup } from '@/components/tab-bar/pane-actions/tab-window-menu-model'
-import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
-import { moveTabToNewWindow } from '@/lib/workspace/ownership/tab-window-moves'
 import {
+  getResolvedExecutionHostIdForWorktree,
   hasWindowOwnershipSnapshotHydrated,
+  isPendingTab,
   isTabOwnedByThisWindow
-} from '@/lib/workspace/ownership/window-ownership-client'
-import { isPendingTab } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
+} from './host/ownership'
+import { openTabWindow } from './host/window-transfer'
 import { useAppStore } from '@/store'
 import type { TabWindowWorkspace } from '../../../shared/window-ownership/tab-window-destinations'
 import { currentTab } from './conversation-actions'
@@ -36,7 +36,10 @@ type WindowTransfer =
 
 function windowTransfer(row: Conversation): WindowTransfer {
   const tab = currentLayoutTab(row)
-  if (!tab || typeof window.api?.runtime?.call !== 'function') return { ready: false }
+  if (!tab) return { ready: false }
+  if (typeof window.api?.runtime?.call !== 'function') {
+    return { ready: false, reason: '当前窗口无法使用会话转移' }
+  }
   if (!hasWindowOwnershipSnapshotHydrated()) {
     return { ready: false, reason: '正在确认会话的窗口归属，暂时无法移动' }
   }
@@ -74,7 +77,7 @@ export async function moveConversationToNewWindow(
     : undefined
   try {
     // Orca owns the move. The optional QQ sizing hint does not change the destination.
-    const result = await moveTabToNewWindow(
+    const result = await openTabWindow(
       target.workspace,
       target.tabId,
       dropPoint,

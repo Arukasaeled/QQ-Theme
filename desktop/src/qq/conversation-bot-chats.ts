@@ -13,7 +13,7 @@ import {
   getWindowOwnershipSnapshot,
   isWorkspaceOwnedByThisWindow,
   subscribeWindowOwnershipSnapshot
-} from '@/lib/workspace/ownership/window-ownership-client'
+} from './host/ownership'
 import { structuredChatShownName } from '@/runtime/native-chat/naming/structured-chat-shown-name'
 import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
 import { shallow } from '@/store/shallow'

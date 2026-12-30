@@ -1,9 +1,10 @@
 import { toast } from 'sonner'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Camera, Settings } from 'lucide-react'
+import { Camera } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useOrcaProfileAuthStatusRefresh } from '@/components/orca-profiles/use-orca-profile-auth-status-refresh'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAppearance, useAppearanceStyles } from './appearance'
@@ -60,10 +61,7 @@ export function QQProfileMenu({ stylesOnly = false }: { stylesOnly?: boolean }) 
 }
 
 function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnly: boolean }) {
-  const fallbackName = useAppStoreKey(
-    'orcaProfileAuthStatus',
-    (auth) => auth?.cloud?.displayName?.trim() || '本地用户'
-  )
+  const fallbackName = '本地用户'
   const [profile, setProfile] = useState(() => readProfile(storageKey))
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -119,8 +117,9 @@ function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnl
         align="start"
         sideOffset={6}
         className="qq-profile-popover w-80"
-        aria-label="个人资料"
+        aria-label="QQ 本地资料"
       >
+        <ProfileAccountStatus onNavigate={() => setOpen(false)} />
         <ProfileEditor
           initial={profile}
           fallbackName={fallbackName}
@@ -132,7 +131,7 @@ function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnl
             } catch {
               return false
             }
-            toast.success('个人资料已保存', { id: 'qq-profile' })
+            toast.success('本地资料已保存', { id: 'qq-profile' })
             setProfile(next)
             window.dispatchEvent(new StorageEvent('storage', { key: storageKey, newValue }))
             setOpen(false)
@@ -141,6 +140,47 @@ function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnl
         />
       </PopoverContent>
     </Popover>
+  )
+}
+
+function ProfileAccountStatus({ onNavigate }: { onNavigate: () => void }): React.JSX.Element {
+  useOrcaProfileAuthStatusRefresh()
+  const state = useAppStoreKey('orcaProfileAuthStatus', (auth) =>
+    auth?.managedGate?.blocked ? 'restricted' : auth?.state
+  )
+  const error = useAppStoreKey('orcaProfileAuthStatusError', Boolean)
+  const status = error ? '状态暂不可用' : {
+    local: '未登录',
+    unconfigured: '当前构建未配置',
+    connected: '已连接',
+    'reconnect-required': '需重新登录',
+    restricted: '受组织策略限制'
+  }[state ?? 'local']
+
+  function openSettings(pane: 'orca-account' | 'mobile'): void {
+    onNavigate()
+    appStoreActions.openSettingsTarget({ pane, repoId: null })
+    appStoreActions.openSettingsPage()
+  }
+
+  return (
+    <section className="mb-3 space-y-2 border-b border-border pb-3 text-xs">
+      <p className="font-medium">QQ 本地资料</p>
+      <p className="text-muted-foreground">
+        Orca Cloud · {state || error ? status : '正在读取状态'}
+      </p>
+      {state === 'unconfigured' && !error && (
+        <p className="text-muted-foreground">请使用官方 Orca 登录和设置外网 Relay。</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => openSettings('orca-account')}>
+          Orca 账号
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => openSettings('mobile')}>
+          移动端设置
+        </Button>
+      </div>
+    </section>
   )
 }
 
@@ -252,20 +292,7 @@ function ProfileEditor({
           {error}
         </p>
       )}
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="mr-auto"
-          onClick={() => {
-            onCancel()
-            appStoreActions.openSettingsPage()
-          }}
-        >
-          <Settings />
-          设置
-        </Button>
+      <div className="flex items-center justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           取消
         </Button>

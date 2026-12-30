@@ -1,56 +1,85 @@
-import { net } from 'electron'
 import { compare } from 'semver'
-import type { QQRelease, QQUpdates, UpdateStatus } from '../../shared/updater/update-status-types'
-import { readDesktopReleases, readOrcaRelease } from './qq-release-catalog'
+import type {
+  QQRelease, QQUpdateFailure, QQUpdateSource, QQUpdates, UpdateStatus
+} from '../../shared/updater/update-status-types'
+import { QQReleaseError, readDesktopReleases, readOrcaRelease } from './qq-release-catalog.ts'
 
-async function json(url: string, signal: AbortSignal): Promise<unknown> {
-  const response = await net.fetch(url, { signal, credentials: 'omit', cache: 'no-store' })
-  if (!response.ok) throw new Error('HTTP ' + response.status)
-  return response.json()
+type FetchReleaseJson = (url: string, signal: AbortSignal) => Promise<unknown>
+type UpdateTransport = {
+  fetch: (url: string, init: RequestInit) => Promise<Response>
+  isOnline?: () => boolean
 }
 
-// The official build and its QQ recommendation must come from the same check.
+export function createReleaseJsonReader(transport: UpdateTransport): FetchReleaseJson {
+  return async (url, signal) => {
+    // Chromium can report online with no route to GitHub, so requests still need error handling.
+    if (transport.isOnline?.() === false) throw new QQReleaseError('offline')
+    const response = await transport.fetch(url, { signal, credentials: 'omit', cache: 'no-store' })
+    if (response.status === 429 ||
+        (response.status === 403 && (response.headers.get('x-ratelimit-remaining') === '0' ||
+          response.headers.has('retry-after')))) throw new QQReleaseError('rate-limit')
+    if (response.status === 407) throw new QQReleaseError('proxy')
+    if (response.status === 404 && url.endsWith('/releases/latest')) {
+      throw new QQReleaseError('no-release')
+    }
+    if (!response.ok) throw new QQReleaseError('http')
+    try {
+      return await response.json()
+    } catch (error) {
+      if (signal.aborted) throw error
+      throw new QQReleaseError('invalid-response')
+    }
+  }
+}
+
+function failureCode(error: unknown, signal: AbortSignal): QQUpdateFailure {
+  if (signal.aborted) return 'timeout'
+  if (error instanceof QQReleaseError) return error.code
+  if (error instanceof Error) {
+    if (error.name === 'TimeoutError' || /ERR_(?:CONNECTION_)?TIMED_OUT/.test(error.message)) return 'timeout'
+    if (error.message.includes('ERR_INTERNET_DISCONNECTED')) return 'offline'
+    if (/(?:PROXY|TUNNEL_CONNECTION|ERR_BLOCKED_BY_CLIENT)/.test(error.message)) return 'proxy'
+  }
+  return 'network'
+}
+
 export async function checkQQUpdates(
   state: QQUpdates,
   disabled: boolean,
   publish: (status: UpdateStatus) => void,
-  retry?: 'orca' | 'qq'
+  read: FetchReleaseJson,
+  retry?: QQUpdateSource
 ): Promise<void> {
-  const send = () => publish({ state: 'idle', qq: { ...state } })
-  if (state.orca.phase === 'checking' || state.qq.phase === 'checking') return
-  if (disabled || !net.fetch) {
-    state.orca = state.qq = { phase: 'unsupported' }
-    send()
-    return
+  const send = () => {
+    state.revision++
+    publish({ state: 'idle', qq: { ...state } })
   }
-
-  const cached = retry === 'qq' && state.orca.phase === 'checked' ? state.orca : undefined
-  const checkOfficial = retry !== 'qq'
-  if (checkOfficial) state.orca = { phase: 'checking' }
-  state.qq = { phase: 'checking' }
+  if (state.orca.phase === 'checking' || state.qq.phase === 'checking') return
+  const keys: QQUpdateSource[] = retry === 'orca' || retry === 'qq' ? [retry] : ['orca', 'qq']
+  for (const key of keys) {
+    state[key] = { phase: 'checking', lastSuccess: state[key].lastSuccess }
+  }
   send()
 
-  const finish = (key: 'orca' | 'qq', result: QQRelease | undefined) => {
-    const current = key === 'orca' ? state.version : state.desktopVersion
-    state[key] = result
-      ? { ...result, phase: 'checked', at: Date.now(), comparison: compare(result.latest, current) }
-      : { phase: 'failed' }
+  async function run(key: QQUpdateSource): Promise<void> {
+    const signal = AbortSignal.timeout(key === 'orca' ? 6500 : 15000)
+    const json = (url: string) => read(url, signal)
+    const lastSuccess = state[key].lastSuccess
+    try {
+      if (disabled) throw new QQReleaseError('team-disabled')
+      const result: QQRelease = key === 'orca'
+        ? await readOrcaRelease(json)
+        : await readDesktopReleases(json, state, state.desktopVersion, signal)
+      const current = key === 'orca' ? state.version : state.desktopVersion
+      state[key] = {
+        phase: 'checked',
+        lastSuccess: { ...result, at: Date.now(), comparison: compare(result.latest, current) }
+      }
+    } catch (error) {
+      state[key] = { phase: 'failed', failure: failureCode(error, signal), lastSuccess }
+    }
     send()
   }
 
-  const officialSignal = AbortSignal.timeout(6500)
-  const official = checkOfficial
-    ? readOrcaRelease((url) => json(url, officialSignal)).then(
-        (result) => { finish('orca', result); return result },
-        () => { finish('orca', undefined); return undefined }
-      )
-    : Promise.resolve(cached)
-  const signal = AbortSignal.timeout(15000)
-  await Promise.all([
-    official,
-    readDesktopReleases((url) => json(url, signal), state, state.desktopVersion, official, signal).then(
-      (result) => finish('qq', result),
-      () => finish('qq', undefined)
-    )
-  ])
+  await Promise.all(keys.map(run))
 }

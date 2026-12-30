@@ -71,3 +71,13 @@ if (window.orca.host.has('sessionTabs.focus')) {
 **权限。** 将插槽作为单独启用的声明式贡献，宿主校验注册的面板、图标和尺寸，负责渲染、排列、焦点与禁用回退。贡献本身不授予会话读取或写入权限，不传消息 ID、文本或 DOM。首版只使用插件包内静态资源和宿主允许的动作。现有配色插件仍保持 data 模式。
 
 **验收。** 检查主窗口和分屏只有一份标题栏贡献，窄窗仍可操作原生控件，可键盘进入并回到触发按钮。用一条用户消息、一条助手消息验证图标位置。回归输入法选词回车、附件重排及跨窗草稿。关闭贡献、缺少插槽或内容校验失败时，宿主恢复对应的原生布局。
+
+## 四、接入范围与退补丁条件
+
+| 上游能力 | 现有接入 | 可以移除的范围 |
+| --- | --- | --- |
+| 标签订阅与窗口归属 | [会话投影](../desktop/src/qq/conversations.ts)、[抽屉数据](../desktop/src/qq/qq-workspace-drawer-data.ts)和[窗口归属适配](../desktop/src/qq/host/ownership.ts) | 与公开快照逐窗核对顺序、置顶、类型、主机和归属后，移除投影对私有标签和归属数据的依赖。[侧栏补丁](../desktop/patches/03-conversations.patch)中的外观与区域布局另行评估。 |
+| 原生标签聚焦 | [会话操作](../desktop/src/qq/conversation-actions.ts)和[工作区抽屉](../desktop/src/qq/QQWorkspaceDrawer.tsx)调用内部 `activateTabAndFocusPane` | 验证同名目标、分屏、草稿不变及失效引用后，改用公开聚焦并移除这些调用。[小窗补丁](../desktop/patches/04-compact-chat-window.patch)还负责跨窗归属转移与尺寸提示，需要分别验证对应公开能力。 |
+| 标题栏和聊天插槽 | [窗口补丁](../desktop/patches/01-window.patch)、[聊天补丁](../desktop/patches/02-chat.patch)和[输入区适配](../desktop/src/qq/host/composer.tsx) | 逐个替换宿主已接管的标题栏按钮、消息头像和输入区按钮。编辑器完整布局、分屏与窗口控件仍依赖未公开能力。 |
+
+每次只移除已经有对应公开契约的接入点。用同一固定宿主和隔离 Profile 比对原生与 QQ，记录公开 API 版本、移除的位置、剩余私有依赖及真实窗口结果。自带 Electron 或辅助资源可改变安装依赖。云服务接入、手机协议和补丁冲突仍各自验收。

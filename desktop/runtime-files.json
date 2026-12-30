@@ -1,0 +1,43 @@
+{
+  "resourceDirs": [
+    "node_modules",
+    "computer-use-windows",
+    "native-chat-visuals",
+    "onboarding",
+    "orcad-template",
+    "plugins",
+    "relay",
+    "ripgrep",
+    "runtime",
+    "skill-data",
+    "skills"
+  ],
+  "helpers": [
+    "bin/journal-file-lock.exe",
+    "bin/orca-agent-hook.exe",
+    "bin/orca-sidecar.exe",
+    "bin/orca-terminal-host.exe",
+    "agent-browser-win32-x64.exe"
+  ],
+  "nativePackages": [
+    "node_modules/@orca/process-host/package.json",
+    "node_modules/@orca/windows-notifications/package.json",
+    "node_modules/@orca/windows-power/package.json",
+    "node_modules/@orca/windows-registry/package.json",
+    "node_modules/@orca/windows-security/package.json"
+  ],
+  "otherPackages": [
+    "node_modules/node-pty/package.json",
+    "node_modules/@vscode/windows-process-tree/package.json"
+  ],
+  "runtimeFiles": [
+    "chrome_100_percent.pak",
+    "chrome_200_percent.pak",
+    "icudtl.dat",
+    "resources.pak",
+    "snapshot_blob.bin",
+    "v8_context_snapshot.bin",
+    "ffmpeg.dll",
+    "locales/en-US.pak"
+  ]
+}

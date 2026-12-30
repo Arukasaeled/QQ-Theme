@@ -6,7 +6,7 @@ import {
   subscribeToBotGroupChanges
 } from '@/lib/bot-group-catalog-snapshot'
 import { isBotHostDown } from '@/lib/bot-host-views'
-import { isWorkspaceOwnedByThisWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { isWorkspaceOwnedByThisWindow } from './host/ownership'
 import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useAppStore } from '@/store'
 import { useShallow } from '@/store/shallow'

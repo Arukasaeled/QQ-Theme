@@ -4,15 +4,13 @@ import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
 import { getActivityThreadTaskTitle } from '@/lib/workspace/activity/activity-thread-display'
 import {
   currentWindowKey,
+  filterOwnWorkspaceKeys,
+  getExecutionHostIdForWorktree,
+  hostlessChatsAreLocal,
   isWorkspaceOwnedByThisWindow,
-  ownerWindowKeyOfAgentSession
-} from '@/lib/workspace/ownership/window-ownership-client'
-import {
   ownWorkspaceKeys,
-  filterOwnWorkspaceKeys
-} from '@/lib/workspace/ownership/own-workspace-entries'
-import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-workspace-owner'
-import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
+  ownerWindowKeyOfAgentSession
+} from './host/ownership'
 import { projectedStructuredChatTabSavedName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 import { getStructuredAgentSessionTabsByPaneKey } from '@/runtime/native-chat/tab-inventory/structured-agent-session-tabs'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'

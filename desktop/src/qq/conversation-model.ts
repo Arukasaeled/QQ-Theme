@@ -4,16 +4,16 @@ import {
   readStructuredAgentLaunchCancellationTombstoneSessionIds
 } from '@/lib/agent-session/launch/structured-agent-session-launch-persistence'
 import { wasStructuredAgentLaunchClosedByLocalCancel } from '@/lib/agent-session/launch/structured-agent-session-local-launch-cancel'
-import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
 import {
   currentWindowKey,
+  getExecutionHostIdForWorktree,
+  isExecutionHostForWorktree,
   isTabOwnedByThisWindow,
-  ownerWindowKeyOfAgentSession
-} from '@/lib/workspace/ownership/window-ownership-client'
-import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
+  ownerWindowKeyOfAgentSession,
+  structuredAgentSessionOwnerForTab,
+  workspaceOwnerKeys
+} from './host/ownership'
 import type { StructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-tab-name'
-import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import type { AppState } from '@/store/types'
 import { agentTypeToIconAgent } from '../../../shared/agent-status/presentation/agent-type-icon-agent'
 import { formatAgentTypeLabel } from '../../../shared/agent-status/presentation/agent-type-label'

@@ -18,7 +18,15 @@
 
 宿主确认新 Session 后，按 Profile、主机、工作区和 Session ID 写入本地分隔标记。只在主时间线起点显示，标记不写入消息。原生 Ctrl+K 增加联系人、会话切换、新话题、新建无项目会话和全局历史入口。发送菜单按当前宿主能力说明追加、排队、中断和恢复。投递、暂停和重试仍使用原生队列与回执。
 
-Windows 实验基线为 Orca 1.4.323，提交 [d0ea8932](https://github.com/stablyai/orca/tree/d0ea8932dcc60124d16507afa9c7b3b31a541d27)。以下结果对应 2026 年 12 月 27 日的本地安装包。
+## Beta 5 的接入方式
+
+Windows x64 候选匹配 [Orca 1.4.326](https://github.com/stablyai/orca/tree/27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2)。[原生启动器](../desktop/launcher/src/install.rs)读取注册表、默认目录或手选路径，验证完整提交、原版程序摘要、主包和运行资源。诊断与返回原版复用此目录。运行缓存按桌面版本、宿主提交、原版和便携包的规范路径区分。[Electron 入口](../desktop/index.cjs)在访问 Profile 前复查选定目录、架构、版本和资源。详见[兼容矩阵](COMPATIBILITY.md)。
+
+[host 目录](../desktop/src/qq/host/)集中处理编辑器外层、工作区、分屏、会话归属和跨窗口转移。输入法、发送、草稿和窗口状态继续由原版管理。市场配色仍使用独立的数据插件。便携资源评估见[构建说明](BUILD.md)。
+
+## Beta 3 历史实验
+
+以下结果对应 2026 年 12 月 27 日的 Orca 1.4.323，提交 [d0ea8932](https://github.com/stablyai/orca/tree/d0ea8932dcc60124d16507afa9c7b3b31a541d27)。
 
 **选择两种交付形式。** 市场插件直接给原版换色。完整界面保留匹配版本的源码补丁与 React 组件，沿用 Orca 的会话、工作区、权限和数据写入路径。CDP 只用于隔离开发验证。普通启动不需要调试端口。
 

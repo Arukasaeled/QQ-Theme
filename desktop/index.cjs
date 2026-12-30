@@ -1,65 +1,114 @@
 const { app, dialog } = require('electron')
-const { existsSync, mkdirSync, readFileSync, realpathSync, statSync, symlinkSync } = require('node:fs')
-const { basename, isAbsolute, join } = require('node:path')
+const {
+  lstatSync, mkdirSync, readFileSync, realpathSync, statSync, symlinkSync, unlinkSync
+} = require('node:fs')
+const { basename, isAbsolute, join, parse, relative, sep } = require('node:path')
+const { assertMobileWebRelease, bundleRelativePath, installedBundleRelativePath } = require('./mobile-web.cjs')
 
 // The portable package and developer build use separate entry points and layouts.
 const entry = require('./package.json')
 const portable = entry.name === 'orca-qq-theme' || basename(__dirname) === 'qq-portable'
 const preview = !portable && (basename(__dirname) === 'qq-preview' || process.env.ORCA_BACKGROUND_LAUNCH === '1')
-if (preview) process.env.ORCA_BACKGROUND_LAUNCH = '1'
 const previewRoot = join(__dirname, '..', 'preview')
-const data = preview
-  ? join(previewRoot, 'profile')
-  : join(app.getPath('appData'), 'orca')
 
-function checkPortable() {
-  const config = require('./portable-config.cjs')
-  const metadata = JSON.parse(readFileSync(join(__dirname, config.releaseManifest), 'utf8'))
-  const windowsExecutable = basename(process.execPath).toLowerCase()
-  if (process.platform !== 'win32' || process.arch !== 'x64' || app.isPackaged || !process.defaultApp ||
-      windowsExecutable !== config.executable.toLowerCase() ||
-      entry.name !== config.packageName || entry.productName !== config.productName ||
-      entry.version !== config.version || metadata?.desktopVersion !== config.desktopVersion ||
-      metadata?.platform !== 'win32' || metadata.arch !== 'x64' ||
-      metadata.electronVersion !== config.electronVersion ||
-      process.versions.electron !== config.electronVersion || !config.matchesOrca(metadata) ||
-      !config.matchesOrca(require('./out/package.json'))) {
-    throw new Error('QQ 便携版的程序、架构或运行时版本不匹配。请重新解压完整的 ZIP。')
+// Keep these exit codes in sync with launcher/src/main.rs. The launcher owns diagnostics.
+function fail(exitCode, message) {
+  throw Object.assign(new Error(message), { exitCode })
+}
+
+function checkInstallation(config) {
+  // Never fall back to another install, even if the selected one was updated or removed.
+  const selected = process.env.QQ_ORCA_INSTALL_DIR
+  let original
+  try {
+    if (!selected || !isAbsolute(selected) || (sep === '\\' && parse(selected).root.length < 2)) throw new Error()
+    original = realpathSync.native(selected)
+    config.requireWindowsX64(join(original, 'Orca.exe'))
+  } catch {
+    fail(11, '找不到选定的 Windows x64 原版 Orca。请从启动器选择 Orca.exe。')
   }
-  const local = process.env.LOCALAPPDATA
-  if (!local || !isAbsolute(local)) throw new Error('无法找到当前 Windows 账户的本地应用目录。')
-  const original = config.installedRoot(local)
-  const installed = join(original, config.installedManifest)
-  if (!statSync(join(original, 'Orca.exe'), { throwIfNoEntry: false })?.isFile() ||
-      !statSync(installed, { throwIfNoEntry: false })?.isFile()) {
-    throw new Error('找不到原版 Orca。请先在当前 Windows 账户安装并打开一次原版。')
+  let release
+  try {
+    release = JSON.parse(readFileSync(join(original, config.installedManifest), 'utf8'))
+    if (typeof release?.version !== 'string' || typeof release.commit !== 'string') throw new Error()
+  } catch {
+    fail(12, '选定的原版 Orca 安装清单缺失或无法读取。')
   }
-  const release = JSON.parse(readFileSync(installed, 'utf8'))
   if (!config.matchesOrca(release)) {
-    throw new Error('此 QQ 便携版需要原版 Orca ' + config.version + ' 的匹配构建。请继续使用原版，直到 QQ 便携版支持当前安装。')
+    fail(13, '需要原版 Orca ' + config.version + ' 的匹配构建。请继续使用原版，勿降级 Profile。')
   }
-  if (!statSync(join(data, 'orca-profile-index.json'), { throwIfNoEntry: false })?.isFile()) {
-    throw new Error('当前 Windows 账户没有已初始化的 Orca Profile。请先打开原版 Orca。')
+  const resources = join(original, 'resources')
+  try {
+    for (const file of require('./runtime-files.json').runtimeFiles) {
+      if (!statSync(join(original, file)).isFile()) throw new Error()
+    }
+    for (const dir of config.resourceDirs) {
+      if (!statSync(join(resources, dir)).isDirectory()) throw new Error()
+    }
+    for (const file of config.resourceFiles) {
+      if (!statSync(join(resources, file)).isFile()) throw new Error()
+    }
+  } catch {
+    fail(14, '选定的原版 Orca 运行资源不完整。')
   }
+  return { resources, release }
+}
 
-  // Only the verified portable entry opts in. Do not leak this mode to child processes.
-  globalThis.qqDesktopUpdates = {
-    version: release.version, commit: release.commit, desktopVersion: metadata.desktopVersion,
-    orca: { phase: 'unchecked' }, qq: { phase: 'unchecked' }
+// A previously extracted ZIP may have been used with another matching installation.
+// Only unlink the junction itself. Never remove a real directory or its contents.
+function ensureJunction(source, dest) {
+  const target = realpathSync.native(source)
+  const link = lstatSync(dest, { throwIfNoEntry: false })
+  if (link) {
+    if (!link.isSymbolicLink()) throw new Error('Unexpected resource directory')
+    try {
+      if (!relative(realpathSync.native(dest), target)) return
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+    unlinkSync(dest)
   }
+  symlinkSync(target, dest, 'junction')
+}
 
-  // Keep the original app.asar and updater out of Electron's app search path.
-  const resources = realpathSync.native(join(original, 'resources'))
-  for (const name of config.resourceDirs) {
-    const dest = join(process.resourcesPath, name)
-    if (!existsSync(dest)) symlinkSync(join(resources, name), dest, 'junction')
+function checkMobileWeb(host, resources) {
+  const dest = join(__dirname, bundleRelativePath)
+  try {
+    const source = portable ? join(resources, installedBundleRelativePath) : dest
+    assertMobileWebRelease(source, host)
+    if (portable) ensureJunction(source, dest)
+  } catch (error) {
+    console.error('[mobile-web]', error.message)
+    fail(16, '手机页面资源缺失、损坏或无法连接。请修复同构建的原版 Orca 或重新构建 QQ。')
   }
-  // Workers and the CLI resolve modules relative to the unpacked application.
-  const modules = join(__dirname, 'node_modules')
-  if (!existsSync(modules)) symlinkSync(join(resources, 'node_modules'), modules, 'junction')
+}
+
+function checkPortable(config, { resources }) {
+  const metadata = JSON.parse(readFileSync(join(__dirname, config.releaseManifest), 'utf8'))
+  if (entry.name !== config.packageName || entry.productName !== config.productName ||
+      metadata?.desktopVersion !== config.desktopVersion ||
+      metadata?.platform !== 'win32' || metadata.arch !== 'x64' ||
+      metadata.electronVersion !== config.electronVersion || !config.matchesOrca(metadata)) {
+    fail(10, 'QQ 便携版清单不匹配。请重新解压完整的 ZIP。')
+  }
+  try {
+    for (const file of config.helpers) {
+      if (!statSync(join(process.resourcesPath, file)).isFile()) throw new Error()
+    }
+    for (const file of config.nativePackages) {
+      if (!statSync(join(__dirname, 'out', file)).isFile()) throw new Error()
+    }
+    // Keep the original app.asar and updater out of Electron's app search path.
+    for (const name of config.resourceDirs) {
+      ensureJunction(join(resources, name), join(process.resourcesPath, name))
+    }
+    // Workers and the CLI resolve modules relative to the unpacked application.
+    ensureJunction(join(resources, 'node_modules'), join(__dirname, 'node_modules'))
+  } catch {
+    fail(14, 'QQ 便携版运行资源不完整或无法连接到所选安装。')
+  }
 
   // Orca uses the executable path for Windows notifications in unpackaged runs.
-  // Keep its own startup, profile lock and identity rules in charge after this point.
   app.setAppUserModelId(process.execPath)
   process.env.ORCA_DEV_INSTANCE_LABEL = config.productName
   process.env.ORCA_DEV_DOCK_TITLE = config.productName
@@ -70,42 +119,64 @@ function checkPortable() {
 
 function checkProfile() {
   if (process.env.ORCA_E2E_USER_DATA_DIR || app.commandLine.hasSwitch('user-data-dir')) {
-    throw new Error('请从 Orca (QQ UI) 入口启动，勿传入额外的用户目录。')
+    fail(15, '请从 Orca (QQ UI) 入口启动，勿传入额外的用户目录。')
   }
   if (preview) {
+    checkMobileWeb(require('./portable-config.cjs'))
+    process.env.ORCA_BACKGROUND_LAUNCH = '1'
+    const data = join(previewRoot, 'profile')
     const home = join(previewRoot, 'home')
     mkdirSync(home, { recursive: true })
     mkdirSync(data, { recursive: true })
     process.env.HOME = process.env.USERPROFILE = home
     app.setPath('home', home)
-    return
+    return data
   }
-  if (portable) {
-    checkPortable()
-    process.env.ORCA_DEV_SHOW_FIRST_RUN_EDUCATION = '1'
-    return
+
+  const config = require('./portable-config.cjs')
+  if (process.platform !== 'win32' || process.arch !== 'x64' || app.isPackaged || !process.defaultApp ||
+      basename(process.execPath).toLowerCase() !== config.executable.toLowerCase() ||
+      process.versions.electron !== config.electronVersion || entry.version !== config.version ||
+      !config.matchesOrca(require('./out/package.json'))) {
+    fail(10, 'QQ 程序、架构或运行时版本不匹配。请检查构建或重新解压完整的 ZIP。')
   }
-  const installed = join(process.env.LOCALAPPDATA, 'Programs', 'orca', 'resources',
-    'app.asar.unpacked', 'out', 'package.json')
-  if (!existsSync(installed) || !existsSync(join(data, 'orca-profile-index.json'))) {
-    throw new Error('找不到原版 Orca 的安装或配置。请先在此 Windows 账户中打开一次原版 Orca。')
+  const installation = checkInstallation(config)
+  checkMobileWeb(installation.release, installation.resources)
+  if (portable) checkPortable(config, installation)
+
+  // Do not even resolve the real profile directory until all build and resource checks pass.
+  const appData = app.getPath('appData')
+  const data = join(appData, 'orca')
+  try {
+    // The launcher inspected the lock under APPDATA. A redirected Windows known folder
+    // must still resolve to that directory, never to a different user's profile.
+    if (portable && (!process.env.APPDATA || !isAbsolute(process.env.APPDATA) ||
+        relative(realpathSync.native(appData), realpathSync.native(process.env.APPDATA)))) throw new Error()
+    if (!statSync(join(data, 'orca-profile-index.json')).isFile()) throw new Error()
+  } catch {
+    fail(15, '当前 Windows 账户没有可读取的 Orca Profile。请先打开原版 Orca。')
   }
-  const release = JSON.parse(readFileSync(installed, 'utf8'))
-  const built = require('./out/package.json')
-  if (release.version !== built.version || release.commit !== built.commit) {
-    throw new Error('原版 Orca 已更新。请先使用原版，待 QQ 布局匹配新版后再启动。')
-  }
-  // Let the normal first-run flow respect the original profile’s education preferences.
   process.env.ORCA_DEV_SHOW_FIRST_RUN_EDUCATION = '1'
+  return data
 }
 
+let data
 try {
-  checkProfile()
+  data = checkProfile()
 } catch (error) {
   if (preview) throw error
-  if (!portable) dialog.showErrorBox('Orca · QQ 布局', error.message)
-  app.exit(portable ? 10 : 1)
+  if (!portable || !process.env.QQ_ORCA_INSTALL_DIR) dialog.showErrorBox('Orca · QQ 布局', error.message)
+  app.exit(portable ? error.exitCode ?? 10 : 1)
   return
+}
+
+// Every QQ launch identifies its embedded build. This stays in the main process.
+const qqBuild = require('./portable-config.cjs')
+globalThis.qqDesktopUpdates = {
+  entryMode: portable ? 'portable' : preview ? 'preview' : 'development',
+  version: qqBuild.version, commit: qqBuild.commit, desktopVersion: qqBuild.desktopVersion,
+  electronVersion: process.versions.electron, revision: 0,
+  orca: { phase: 'unchecked' }, qq: { phase: 'unchecked' }
 }
 
 // Use Orca's own profile selection, single-instance lock, daemon and persistence.

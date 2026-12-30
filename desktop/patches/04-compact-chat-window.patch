@@ -1,23 +1,21 @@
 diff --git a/src/main/runtime/rpc/methods/window-ownership/window-ownership.ts b/src/main/runtime/rpc/methods/window-ownership/window-ownership.ts
-index bc38fe1ed..38ebbaf7a 100644
+index ec8c9e3354bcc6ac23cf9c4ddf17cbeadfa3c9c9..7d3329fe596b1706b5609ff7cb171aa1d2dded91 100644
 --- a/src/main/runtime/rpc/methods/window-ownership/window-ownership.ts
 +++ b/src/main/runtime/rpc/methods/window-ownership/window-ownership.ts
-@@ -71,7 +71,9 @@ export const WINDOW_OWNERSHIP_METHODS = [
-           ? ctx.runtime.windowOwnership.groups.claimTab(
-               { ...params.item, hostId },
-               params.target,
--              opts
-+              params.compact && params.target === 'new-window' && ctx.windowKey
-+                ? { ...opts, compact: true }
-+                : opts
-             )
-           : { ok: false as const, code: 'item_not_found' as const }
-       }
+@@ -55,6 +55,8 @@ export const WINDOW_OWNERSHIP_METHODS = [
+       const cause = params.cause ?? causeOf(ctx)
+       const opts = {
+         cause,
++        ...('item' in params && params.item.kind === 'tab' && params.target === 'new-window' &&
++          ctx.windowKey && params.compact ? { compact: true } : {}),
+         ...(params.dropPoint ? { dropPoint: params.dropPoint } : {}),
+         ...(params.select !== undefined ? { select: params.select } : {}),
+         ...(params.sourceWindowKey ? { sourceWindowKey: params.sourceWindowKey } : {})
 diff --git a/src/main/runtime/window-ownership/window-group-transfer.ts b/src/main/runtime/window-ownership/window-group-transfer.ts
-index d64f7ef20..0a14cf07e 100644
+index ed9726f23d33c80cc8a21347bd6e39e21cf8db72..384ed944f15ef60c53fdfe0753648ef06d1d93de 100644
 --- a/src/main/runtime/window-ownership/window-group-transfer.ts
 +++ b/src/main/runtime/window-ownership/window-group-transfer.ts
-@@ -120,6 +120,7 @@ export async function executeTabsMove(
+@@ -121,6 +121,7 @@ export async function executeTabsMove(
            kind: 'tab',
            windowKey,
            primaryClaim: groupClaim(hostId, workspaceKey, anchor),
@@ -38,7 +36,7 @@ index b7dc453f4..fd30880a6 100644
    readonly claims?: readonly WindowClaim[]
    readonly dropPoint?: WindowDropPoint
 diff --git a/src/main/window/ownership/secondary-full-window-opener.ts b/src/main/window/ownership/secondary-full-window-opener.ts
-index d8b814d72..77895a12b 100644
+index d8b814d720161993c922dc98cab176fab9ae3761..481929ef5099d2517cc1287fd9a1f4dc60605e24 100644
 --- a/src/main/window/ownership/secondary-full-window-opener.ts
 +++ b/src/main/window/ownership/secondary-full-window-opener.ts
 @@ -50,6 +50,7 @@ export function seedAndResolveNewSecondaryWindowBounds(params: {
@@ -49,66 +47,54 @@ index d8b814d72..77895a12b 100644
    readonly nativeSettings: NativeSettingsProjection | null
    /** What was folded where the claimed items came from. */
    readonly folds?: WindowFolds
-@@ -68,6 +69,7 @@ export function seedAndResolveNewSecondaryWindowBounds(params: {
+@@ -66,21 +67,22 @@ export function seedAndResolveNewSecondaryWindowBounds(params: {
+       ? pickWindowChromeLayoutUIState(appWindowList.ui.get(sourceWindow.windowKey))
+       : undefined
    const sourceBounds = sourceWindow ? safeWindowBoundsOf(sourceWindow.window) : null
++  const workArea = resolveDisplayWorkAreaForBounds(
++    params.dropPoint
++      ? { x: Math.round(params.dropPoint.x), y: Math.round(params.dropPoint.y), width: 1, height: 1 }
++      : sourceBounds
++  )
++  // Override the inherited size only. Orca still owns restored bounds, placement,
++  // minimum size and clamping to the active display.
++  const anchor = sourceBounds ?? workArea
    const resolvedBounds = resolveInitialSecondaryWindowBounds({
      requestedBounds,
-+    compact: kind === 'tab' && params.compact,
-     sourceBounds,
+-    sourceBounds,
++    sourceBounds: kind === 'tab' && params.compact && anchor
++      ? { ...anchor, width: 560, height: 620 }
++      : sourceBounds,
      minimum: minimumSizeForAppWindowKind(kind),
      dropPoint: params.dropPoint,
-diff --git a/src/main/window/ownership/secondary-window-initial-bounds.ts b/src/main/window/ownership/secondary-window-initial-bounds.ts
-index 9a2efd528..bf2c9896e 100644
---- a/src/main/window/ownership/secondary-window-initial-bounds.ts
-+++ b/src/main/window/ownership/secondary-window-initial-bounds.ts
-@@ -49,6 +49,7 @@ export function resolveDisplayWorkAreaForBounds(
- export function resolveInitialSecondaryWindowBounds(params: {
-   readonly dropPoint?: WindowDropPoint
-   readonly requestedBounds?: WindowBoundsRect | null
-+  readonly compact?: boolean
-   readonly sourceBounds: WindowBoundsRect | null
-   readonly minimum: MinimumWindowSize
-   readonly workArea: WindowBoundsRect | null
-@@ -57,13 +58,14 @@ export function resolveInitialSecondaryWindowBounds(params: {
-   if (requestedBounds) {
-     return requestedBounds
-   }
--  if (!sourceBounds) {
-+  const anchor = sourceBounds ?? (params.compact ? workArea : null)
-+  if (!anchor) {
-     return null
-   }
--  let width = Math.max(minimum.minWidth, sourceBounds.width)
--  let height = Math.max(minimum.minHeight, sourceBounds.height)
--  let x = sourceBounds.x + SECONDARY_WINDOW_CASCADE_OFFSET_PX
--  let y = sourceBounds.y + SECONDARY_WINDOW_CASCADE_OFFSET_PX
-+  let width = Math.max(minimum.minWidth, params.compact ? 560 : anchor.width)
-+  let height = Math.max(minimum.minHeight, params.compact ? 620 : anchor.height)
-+  let x = anchor.x + SECONDARY_WINDOW_CASCADE_OFFSET_PX
-+  let y = anchor.y + SECONDARY_WINDOW_CASCADE_OFFSET_PX
- 
-   if (params.dropPoint) {
-     x = params.dropPoint.x - width / 2
+-    workArea: resolveDisplayWorkAreaForBounds(
+-      params.dropPoint
+-        ? {
+-            x: Math.round(params.dropPoint.x),
+-            y: Math.round(params.dropPoint.y),
+-            width: 1,
+-            height: 1
+-          }
+-        : sourceBounds
+-    )
++    workArea
+   })
+   const initialWidth = resolvedBounds?.width ?? DEFAULT_SECONDARY_WINDOW_SIZE[kind].width
+   const mainEditorZoom = clampEditorFontZoomLevel(nativeSettings?.getUI().editorFontZoomLevel ?? 0)
 diff --git a/src/renderer/src/lib/workspace/ownership/tab-window-moves.ts b/src/renderer/src/lib/workspace/ownership/tab-window-moves.ts
-index d25386505..9d3918e64 100644
+index d2538650..9d3918e6 100644
 --- a/src/renderer/src/lib/workspace/ownership/tab-window-moves.ts
 +++ b/src/renderer/src/lib/workspace/ownership/tab-window-moves.ts
-@@ -54,12 +54,14 @@ export function groupClaimOf(workspace: TabWindowWorkspace, groupId: string): Gr
- export async function moveTabToNewWindow(
-   workspace: TabWindowWorkspace,
+@@ -56,3 +56,4 @@ export async function moveTabToNewWindow(
    tabId: string,
 -  dropPoint?: WindowDropPoint
 +  dropPoint?: WindowDropPoint,
 +  compact = false
  ): Promise<ClaimResult> {
-   const item: TabWindowItem = { kind: 'tab', ...workspace, tabId }
-   return await callRuntimeRpc<ClaimResult>(LOCAL_TARGET, 'window.claim', {
-     item,
+@@ -62,2 +63,3 @@ export async function moveTabToNewWindow(
      ...(dropPoint ? { dropPoint } : {}),
 +    ...(compact ? { compact } : {}),
      target: 'new-window',
-     cause: 'user',
-     select: true
 diff --git a/src/shared/rpc-contract/window-ownership/window-ownership-params.ts b/src/shared/rpc-contract/window-ownership/window-ownership-params.ts
 index abde2910c..bea6c914a 100644
 --- a/src/shared/rpc-contract/window-ownership/window-ownership-params.ts
@@ -123,10 +109,10 @@ index abde2910c..bea6c914a 100644
    ])
  })
 diff --git a/src/shared/window-ownership/window-ownership-contracts.ts b/src/shared/window-ownership/window-ownership-contracts.ts
-index 12975424e..f5dd13d10 100644
+index d95ac40f055169eca0e4ab00b9529caab50e53f1..72d1daadbb0aa715e2f411a63a98a91d1732fd33 100644
 --- a/src/shared/window-ownership/window-ownership-contracts.ts
 +++ b/src/shared/window-ownership/window-ownership-contracts.ts
-@@ -117,6 +117,7 @@ export type WindowDropHighlightRequest = {
+@@ -114,6 +114,7 @@ export type WindowDropHighlightRequest = {
  }
  
  export type ClaimOptions = {

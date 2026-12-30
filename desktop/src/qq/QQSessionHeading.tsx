@@ -3,8 +3,7 @@ import { Pin } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
 import { useBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
-import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
-import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { structuredAgentSessionOwnerForTab, workspaceOwnerKeys } from './host/ownership'
 import { projectedStructuredChatTabSavedName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import { useStructuredChatTabPresentation } from '@/runtime/native-chat/naming/structured-conversation-name'
@@ -14,6 +13,7 @@ import { useAppStoreEntry, useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import type { Bot } from '../../../shared/bot-types'
 import { isBotHomeTab } from '../../../shared/bots/chats/bot-home-tab'
+import { QQComposerOwner } from './qq-chat-layout'
 import { useAppearance, useQQProfileId } from './appearance'
 import { type Display, useConversationDisplays } from './conversation-displays'
 import { agentIdentity } from './conversation-model'
@@ -125,5 +125,9 @@ export function QQPeer({
       agentSessionAgent: tab?.agentSessionAgent },
     bot
   )
-  return <Peer value={display}>{children}</Peer>
+  return (
+    <QQComposerOwner value={worktreeId || undefined}>
+      <Peer value={display}>{children}</Peer>
+    </QQComposerOwner>
+  )
 }

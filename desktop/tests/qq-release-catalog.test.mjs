@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readDesktopReleases, readOrcaRelease } from '../main/qq-release-catalog.ts'
 
-const local = { version: '1.4.323', commit: 'a'.repeat(40) }
-const next = { version: '1.4.326', commit: 'b'.repeat(40) }
+const local = { version: '1.4.323', commit: 'a'.repeat(40), electronVersion: '45.8.1' }
+const next = { version: '1.4.326', commit: 'b'.repeat(40), electronVersion: '45.8.2' }
 const wrongCommit = { ...next, commit: 'c'.repeat(40) }
 const hash = 'd'.repeat(64)
 const name = (version) => 'Orca-QQ-Theme-' + version + '-win-x64.zip'
@@ -27,8 +27,8 @@ const listings = (pages, manifests) => async (url) => {
   if (!manifests[version]) throw new Error('Unavailable attachment')
   return manifests[version]
 }
-const catalog = (read, version = '1.0.0-beta.3', upstream = { latest: next.version, commit: next.commit }) =>
-  readDesktopReleases(read, local, version, Promise.resolve(upstream), new AbortController().signal)
+const catalog = (read, version = '1.0.0-beta.3') =>
+  readDesktopReleases(read, local, version, new AbortController().signal)
 
 test('orders desktop versions across pages and finds separate local and official matches', async () => {
   const read = listings([
@@ -41,7 +41,11 @@ test('orders desktop versions across pages and finds separate local and official
   })
   assert.deepEqual(await catalog(read), {
     latest: '1.0.0-beta.10', required: wrongCommit, compatible: '1.0.0-beta.3',
-    upgrade: { ...next, desktopVersion: '1.0.0-beta.4' }
+    builds: [
+      { ...wrongCommit, desktopVersion: '1.0.0-beta.10' },
+      { ...next, desktopVersion: '1.0.0-beta.4' },
+      { ...local, desktopVersion: '1.0.0-beta.3' }
+    ]
   })
 })
 
@@ -51,23 +55,26 @@ test('stable excludes prereleases by both tag and release flag', async () => {
     { ...release('3.0.0'), prerelease: true }]
   const read = listings([[stable, ...prereleases]], { '1.0.0': manifest('1.0.0') })
   assert.deepEqual(await catalog(read, '1.0.0'), {
-    latest: '1.0.0', required: local, compatible: '1.0.0'
+    latest: '1.0.0', required: local, compatible: '1.0.0', builds: [{ ...local, desktopVersion: '1.0.0' }]
   })
 })
 
 test('unreadable, missing, wrong-architecture and checksum-mismatched manifests stay unconfirmed', async () => {
   const read = listings([[
-    release('5.0.0'), release('4.0.0', false), release('3.0.0'), release('2.0.0', true, 'sha256:wrong'),
+    release('5.0.0'), release('4.0.0', false), release('3.0.0'), release('2.0.0', true, 'sha256:wrong'), release('1.5.0', true, null),
     { ...release('7.0.0'), draft: true },
     { ...release('6.0.0'), assets: [{ name: name('6.0.0'), state: 'new' }] },
     release('1.0.0')
   ]], {
     '3.0.0': manifest('3.0.0', local, { arch: 'arm64' }),
     '2.0.0': manifest('2.0.0'),
+    '1.5.0': manifest('1.5.0'),
     '1.0.0': manifest('1.0.0')
   })
-  const result = await catalog(read, '1.0.0', { latest: next.version })
-  assert.deepEqual(result, { latest: '5.0.0', compatible: '1.0.0', compatibilityUnconfirmed: true })
+  assert.deepEqual(await catalog(read, '1.0.0'), {
+    latest: '5.0.0', compatible: '1.0.0', builds: [{ ...local, desktopVersion: '1.0.0' }],
+    compatibilityIssues: ['unavailable-manifest', 'missing-manifest', 'invalid-manifest', 'digest-mismatch', 'missing-digest']
+  })
 })
 
 test('official annotated tags resolve to the commit rather than the tag object', async () => {
@@ -75,9 +82,10 @@ test('official annotated tags resolve to the commit rather than the tag object',
   assert.deepEqual(await readOrcaRelease(async (url) => {
     if (url.endsWith('/latest')) return { tag_name: 'v' + next.version, draft: false, prerelease: false }
     if (url.endsWith('/tags/v' + next.version)) return { object: { type: 'tag', sha: tag } }
-    assert.ok(url.endsWith('/git/tags/' + tag))
-    return { object: { type: 'commit', sha: next.commit } }
-  }), { latest: next.version, commit: next.commit })
+    if (url.endsWith('/git/tags/' + tag)) return { object: { type: 'commit', sha: next.commit } }
+    assert.equal(url, 'https://raw.githubusercontent.com/stablyai/orca/' + next.commit + '/package.json')
+    return { version: next.version, devDependencies: { electron: next.electronVersion } }
+  }), { latest: next.version, commit: next.commit, electronVersion: next.electronVersion })
 })
 
 test('reports the official version without a confirmed commit when tag resolution fails', async () => {
@@ -89,6 +97,30 @@ test('reports the official version without a confirmed commit when tag resolutio
 
 test('an already cancelled read cannot report a complete catalog', async () => {
   await assert.rejects(readDesktopReleases(
-    () => assert.fail('Unexpected request'), local, '1.0.0', Promise.resolve(undefined), AbortSignal.abort()
+    () => assert.fail('Unexpected request'), local, '1.0.0', AbortSignal.abort()
   ), { name: 'AbortError' })
+})
+
+test('a valid release for the same commit and a different Electron cannot match the local installation', async () => {
+  const wrongElectron = { ...local, electronVersion: '45.8.0' }
+  const read = listings([[release('1.0.0-beta.5'), release('1.0.0-beta.4'), release('1.0.0-beta.3')]], {
+    '1.0.0-beta.5': manifest('1.0.0-beta.5', wrongElectron),
+    '1.0.0-beta.4': manifest('1.0.0-beta.4'),
+    '1.0.0-beta.3': manifest('1.0.0-beta.3')
+  })
+  assert.deepEqual(await catalog(read), {
+    latest: '1.0.0-beta.5', required: wrongElectron, compatible: '1.0.0-beta.4',
+    builds: [
+      { ...wrongElectron, desktopVersion: '1.0.0-beta.5' },
+      { ...local, desktopVersion: '1.0.0-beta.4' }
+    ]
+  })
+})
+
+test('does not confirm Electron metadata for another official version', async () => {
+  assert.deepEqual(await readOrcaRelease(async (url) => {
+    if (url.endsWith('/latest')) return { tag_name: 'v' + next.version, draft: false, prerelease: false }
+    if (url.endsWith('/tags/v' + next.version)) return { object: { type: 'commit', sha: next.commit } }
+    return { version: local.version, devDependencies: { electron: next.electronVersion } }
+  }), { latest: next.version, commit: next.commit })
 })

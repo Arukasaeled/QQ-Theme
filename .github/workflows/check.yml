@@ -53,20 +53,25 @@ jobs:
             JSON.parse(fs.readFileSync(path, 'utf8'))
           }
           JS
+          node --check desktop/build-inputs.mjs
           node --check desktop/build.mjs
           node --check desktop/index.cjs
+          node --check desktop/mobile-web.cjs
+          node --check desktop/mobile-web-build.mjs
           node --check desktop/package-portable.mjs
           node --check desktop/portable-config.cjs
           node desktop/maintenance/sync-theme-palette.mjs --check
       - name: Test release selection and upstream preflight
         shell: bash
         run: |
-          node --test desktop/maintenance/upstream-preflight.test.mjs
-          node --test desktop/tests/conversation-projection.test.mjs
+          node --test desktop/maintenance/upstream-preflight.test.mjs desktop/maintenance/verify-portable-release.test.mjs desktop/maintenance/workspace-panel.test.mjs
+          node --test desktop/tests/agent-im.test.mjs desktop/tests/conversation-projection.test.mjs
+          ORCA_CHECKOUT=orca-base node --test desktop/tests/qq-updater-bridge.test.mjs
+          node --test desktop/tests/host-layout.test.mjs desktop/tests/desktop-entry.test.mjs desktop/tests/mobile-web.test.mjs
           scratch="$(mktemp -d)"
           mkdir -p "$scratch/main" "$scratch/tests"
-          cp desktop/main/qq-release-catalog.ts "$scratch/main/"
-          cp desktop/tests/qq-release-catalog.test.mjs "$scratch/tests/"
+          cp desktop/main/qq-*.ts "$scratch/main/"
+          cp desktop/tests/qq-release-catalog.test.mjs desktop/tests/qq-updates.test.mjs "$scratch/tests/"
           semver="$(node -p "require('./orca-base/package.json').devDependencies.semver")"
           npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund --no-package-lock "semver@$semver"
-          node --test "$scratch/tests/qq-release-catalog.test.mjs"
+          node --test "$scratch/tests/"*.test.mjs

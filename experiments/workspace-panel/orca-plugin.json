@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "id": "qq-workspace-preview",
+  "name": "QQ 工作区试验面板",
+  "version": "0.1.0",
+  "description": "查看宿主公开的工作区、智能体状态和本机历史。",
+  "license": "MIT",
+  "engines": { "orca": ">=1.4.326" },
+  "main": "worker.mjs",
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "agent:read" },
+    { "kind": "history:read" },
+    { "kind": "workspace:write" }
+  ],
+  "contributes": {
+    "panels": [{ "id": "workspaces", "title": "QQ 工作区", "icon": "blocks", "entry": "panel.html" }]
+  }
+}

@@ -51,12 +51,12 @@ jobs:
           if ((Get-FileHash -LiteralPath $installer).Hash -ne $orca.installerSha256) {
             throw 'Orca installer checksum differs from the pinned release asset'
           }
-          $target = Join-Path $env:LOCALAPPDATA 'Programs\orca'
+          $target = Join-Path $env:RUNNER_TEMP 'orca-host'
           $process = Start-Process -FilePath $installer -ArgumentList "/S /D=$target" -WindowStyle Hidden -Wait -PassThru
           if ($process.ExitCode) { exit $process.ExitCode }
       - name: Compile the overlay and validate Node and Renderer types
         run: |
-          node desktop/build.mjs orca-base (Join-Path $env:RUNNER_TEMP 'qq-build') --preview
+          node desktop/build.mjs orca-base (Join-Path $env:RUNNER_TEMP 'orca-host') orca-base/node_modules/electron/dist (Join-Path $env:RUNNER_TEMP 'qq-build') --preview
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Push-Location orca-base
           node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=config/tsconfig.node.json
@@ -65,8 +65,15 @@ jobs:
           exit $LASTEXITCODE
       - name: Select Rust MSVC for the native launcher
         run: rustup default stable-x86_64-pc-windows-msvc
+      - name: Validate installation discovery and entry
+        run: |
+          cargo test --manifest-path desktop/launcher/Cargo.toml --locked --release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node --test desktop/tests/desktop-entry.test.mjs desktop/tests/mobile-web.test.mjs
       - name: Stage Windows x64 ZIP
-        run: node desktop/package-portable.mjs orca-base orca-base/node_modules/electron/dist (Join-Path $env:RUNNER_TEMP 'qq-portable')
+        run: node desktop/package-portable.mjs orca-base (Join-Path $env:RUNNER_TEMP 'orca-host') orca-base/node_modules/electron/dist (Join-Path $env:RUNNER_TEMP 'qq-portable')
+      - name: Verify ZIP and public release metadata
+        run: node desktop/maintenance/verify-portable-release.mjs (Join-Path $env:RUNNER_TEMP 'qq-portable')
       - uses: actions/upload-artifact@v7
         with:
           name: Orca-QQ-Theme-win-x64

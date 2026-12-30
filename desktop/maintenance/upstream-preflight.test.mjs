@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import test from 'node:test'
-import { discover, inspect, preflight } from './upstream-preflight.mjs'
+import { inspectTree, canReuseComparison, releaseDecision, discover, inspect, preflight } from './upstream-preflight.mjs'
 
 const sha = '1'.repeat(64)
 const tagObject = '2'.repeat(40)
@@ -62,6 +62,54 @@ function save(root, path, content) {
   writeFileSync(file, content)
 }
 
+test('reuse depends on verified release identity, overlay and known results', async () => {
+  const report = await preflight({ pinned, read: response(release('1.4.326'), baseHash), compare: assert.fail })
+  const { official } = report
+  report.comparisonFingerprint = 'overlay'
+  assert.ok(canReuseComparison(report, official, 'overlay'))
+  for (const change of [{ version: '1.4.327' }, { commit: tagObject }, { installerSha256: null }, { installerSha256: '7'.repeat(64) }]) {
+    assert.equal(canReuseComparison(report, { ...official, ...change }, 'overlay'), false)
+  }
+  assert.equal(canReuseComparison(report, official, 'changed'), false)
+  assert.equal(canReuseComparison({ ...report, status: 'unknown' }, official, 'overlay'), false)
+  assert.equal(releaseDecision(report).outcome, 'no-new-candidate')
+})
+
+test('weekly report flags security and protocol mentions and keeps the complete desktop on hold', async () => {
+  const published = { ...release(), published_at: '2026-12-24T08:00:00Z', body: 'Security fix. Protocol v2.' }
+  const official = await discover(response(published, tagObject))
+  assert.deepEqual(official.releaseNoteSignals, ['security', 'protocol'])
+  const decision = releaseDecision({ status: 'candidate', checkedAt: '2026-12-27T17:00:00Z', official })
+  assert.equal(decision.priority, 'review-release-notes')
+  assert.equal(decision.outcome, 'hold')
+  assert.equal(decision.metrics.daysSinceOfficialRelease, 3)
+  assert.equal(decision.metrics.manualMinutes, null)
+  assert.ok(decision.blockers.includes('mobile-web-delivery-unverified'))
+  assert.ok(decision.blockers.includes('profile-compatibility-unverified'))
+  assert.ok(decision.blockers.includes('remote-control-baseline-unverified'))
+})
+
+test('refuse truncated GitHub trees and source changes after resolving the tag', async (t) => {
+  const scratch = mkdtempSync(join(tmpdir(), 'qq-tree-test-'))
+  t.after(() => {
+    const ownedPath = realpathSync(scratch)
+    assert.match(relative(realpathSync(tmpdir()), ownedPath), /^qq-tree-test-[a-z\d]+$/i)
+    rmSync(ownedPath, { recursive: true, force: true })
+  })
+  const inputs = { root: scratch, base: pinned, candidate: { commit: tagObject, version: '1.4.327' } }
+  mkdirSync(join(scratch, 'desktop/patches'), { recursive: true })
+  const tree = { sha: 'f'.repeat(40), truncated: false, tree: [
+    { path: 'package.json', mode: '100644', sha: '9'.repeat(40), type: 'blob' }
+  ] }
+  const reader = (changes) => async (path) => path.startsWith('/git/commits/')
+    ? { sha: path.split('/').at(-1), tree: { sha: tree.sha } } : { ...tree, ...changes }
+  for (const [changes, expected] of [[{ truncated: true }, /complete tree/], [{ sha: '1'.repeat(40) }, /complete tree/], [{}, /digest mismatch/]]) {
+    await assert.rejects(inspectTree({
+      ...inputs, scratch: mkdtempSync(join(scratch, 'case-')), read: reader(changes), blob: async () => Buffer.from('{}')
+    }), expected)
+  }
+})
+
 test('clean replay preserves patch ordering and reports conflicts, imports and public contracts', async () => {
   const testRoot = mkdtempSync(join(tmpdir(), 'qq-preflight-test-'))
   try {
@@ -99,6 +147,14 @@ test('clean replay preserves patch ordering and reports conflicts, imports and p
     save(upstream, 'docs/reference/plugin-theme-tokens.md', 'token next\n')
     save(upstream, 'docs/reference/plugin-host-api.md', '1.11\n')
     save(upstream, 'src/preload/index.ts', 'export const api = "next"\n')
+    const sensitive = {
+      mobileWebProtocol: 'mobile/src/transport/connection/protocol-version.ts',
+      mobileRelay: 'src/main/runtime/mobile-cloud-relay/relay-host-install.ts',
+      cloudLogin: 'src/main/orca-profiles/cloud-auth/profile-cloud-auth-status.ts',
+      nativeDependencies: 'native/windows-power/package.json',
+      profileMigrations: 'src/main/persistence/loading-store/profile-loading/migration.ts'
+    }
+    for (const path of Object.values(sensitive)) save(upstream, path, 'new feature\n')
     git('mv', 'src/shared/old.ts', 'src/shared/new.ts')
     const after = commit()
     const patch = (path, from, to) => [
@@ -135,6 +191,33 @@ test('clean replay preserves patch ordering and reports conflicts, imports and p
     assert.equal(directImports.changes[0].status, 'missing')
     assert.equal(directImports.changes[0].change.path, 'src/shared/new.ts')
     assert.equal(typeReferences.changed[0].specifier, '../../../shared/old')
+    for (const [name, path] of Object.entries(sensitive)) {
+      assert.ok(report.comparison.changes[name].some((item) => item.path === path), path)
+    }
+    const decision = releaseDecision(report)
+    assert.equal(decision.metrics.failedPatches, 2)
+    assert.equal(decision.metrics.failedFilesFromPatchErrors, 1)
+    assert.ok(decision.blockers.includes('patch-conflict'))
+    const fallback = await inspectTree({
+      root, scratch: mkdtempSync(join(testRoot, 'tree-')), base, candidate: report.official,
+      read: async (path) => {
+        if (path.startsWith('/git/commits/')) {
+          const sha = path.split('/').at(-1)
+          return { sha, tree: { sha: git('rev-parse', sha + '^{tree}') } }
+        }
+        const sha = path.split('/').at(-1).split('?')[0]
+        return { sha, truncated: false, tree: git('ls-tree', '-r', '-z', sha).split('\0').filter(Boolean).map((line) => {
+          const [metadata, path] = line.split('\t')
+          const [mode, type, sha] = metadata.split(' ')
+          return { mode, type, sha, path }
+        }) }
+      },
+      blob: async (sha, path) => execFileSync('git', ['-C', upstream, 'show', sha + ':' + path], { windowsHide: true })
+    })
+    assert.equal(fallback.source.detectsRenames, false)
+    assert.deepEqual(fallback.replay, report.comparison.replay)
+    assert.equal(fallback.changes.directImports.changes[0].status, 'missing')
+    assert.deepEqual(fallback.changes.patched, report.comparison.changes.patched)
     assert.equal(git('status', '--porcelain'), '')
   } finally {
     const ownedPath = realpathSync(testRoot)

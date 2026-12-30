@@ -3,7 +3,7 @@ import { findLastTabWithId } from '@/lib/agent-session/identity/pane-tab-convers
 import { agentResumeOriginNamesAnotherExecutionHost } from '@/lib/agent-session/resume/sleeping-record-execution-host-scope'
 import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import { getActivityThreadTaskTitle } from '@/lib/workspace/activity/activity-thread-display'
-import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
+import { isExecutionHostForWorktree } from './host/ownership'
 import { legacyStatusTitleRowKey } from '@/store/slices/agent-status/projection/legacy-status-title-row-key'
 import { sleepingAgentRecordIndex } from '@/store/terminals/sleep/sleeping-agent-record-index'
 import { isPaneSleepRecord } from '../../../shared/agent-session/lifecycle/agent-session-resume'

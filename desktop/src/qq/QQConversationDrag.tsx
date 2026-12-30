@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import {
   captureTabGroupPanelGeometrySnapshot, findTabGroupPanelUnderPointer, resolvePanelEdgePaneColumnSplit
 } from '@/components/tab-group/drag/tab-group-panel-split-target'
-import { classifyWindowDropRelease } from '@/lib/workspace/ownership/window-drop'
+import { classifyWindowDropRelease } from './host/ownership'
 import { applyTabDropAsToday, dropTabThroughLayoutOwner } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import { useAppStore } from '@/store'
 import {

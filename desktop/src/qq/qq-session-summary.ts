@@ -1,7 +1,11 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
-import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
-import { currentWindowKey, ownerWindowKeyOfAgentSession, useWindowOwnershipSnapshot } from '@/lib/workspace/ownership/window-ownership-client'
+import {
+  currentWindowKey,
+  ownerWindowKeyOfAgentSession,
+  structuredAgentSessionTargetForHost,
+  useWindowOwnershipSnapshot
+} from './host/ownership'
 import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import type { ConversationItem } from './conversation-service'
 

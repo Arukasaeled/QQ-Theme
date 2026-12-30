@@ -1,5 +1,5 @@
 import { useAppStore } from '@/store'
-import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { structuredAgentSessionOwnerForTab } from './host/ownership'
 
 export function findAgentSessionPinScope(root: Element) {
   const pane = root.closest('[data-structured-agent-session-overlay-tab-id]')

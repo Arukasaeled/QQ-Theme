@@ -1,15 +1,21 @@
 name: Orca upstream preflight
 
 on:
+  schedule:
+    - cron: '17 2 * * 2'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: orca-upstream-preflight-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   report:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -19,10 +25,29 @@ jobs:
           node-version: '24'
       - name: Test the report generator
         run: node --test desktop/maintenance/upstream-preflight.test.mjs
-      - name: Discover and compare the current Orca stable release
+      - name: Discover the current Orca stable release
+        id: discovery
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node desktop/maintenance/upstream-preflight.mjs "$RUNNER_TEMP/orca-preflight"
+        run: node desktop/maintenance/upstream-preflight.mjs "$RUNNER_TEMP/orca-preflight" --discover-only
+      - name: Restore the report for this commit and overlay
+        id: compared
+        if: steps.discovery.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/orca-preflight/upstream-preflight.json
+          key: orca-comparison-${{ steps.discovery.outputs.key }}
+      - name: Compare Orca source against the overlay
+        id: report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node desktop/maintenance/upstream-preflight.mjs "$RUNNER_TEMP/orca-preflight" --compare-discovery
+      - name: Retain the verified source comparison
+        if: steps.discovery.outputs.key != '' && steps.report.outputs.reusable == 'true' && steps.compared.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/orca-preflight/upstream-preflight.json
+          key: orca-comparison-${{ steps.discovery.outputs.key }}
       - name: Save preflight report
         if: always()
         uses: actions/upload-artifact@v7

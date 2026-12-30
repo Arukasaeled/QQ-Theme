@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { History, MessageSquarePlus, MessagesSquare, Monitor, Moon, PanelsTopLeft, Settings2, Sun, UsersRound, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CmdJQuickAction } from '@/components/cmd-j/quick-actions'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { qqWorkspaceLayout } from './host/workspace'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   EXECUTION_HOST_LABEL_FIELDS,
@@ -38,7 +38,7 @@ function action(
 // Extend Orca's ranked results so workspace/tab search, filters, IME and shortcut remapping stay native.
 export function useQQPaletteActions(visible: boolean, worktreeId: string | null) {
   const view = useAppStoreKey('activeView')
-  const enabled = visible && view === 'terminal' && !isWebClientLocation()
+  const enabled = visible && qqWorkspaceLayout(view).qqChat
   const { groups } = useQQPrompts(enabled && worktreeId ? worktreeId : '')
   const { value, update } = useAppearance()
   const profile = useAppStoreKey('activeOrcaProfileId') || 'local-default'

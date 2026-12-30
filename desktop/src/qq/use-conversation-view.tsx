@@ -1,16 +1,11 @@
 import { MessageCircleMore } from 'lucide-react'
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { qqWorkspaceLayout } from './host/workspace'
 import { Button } from '@/components/ui/button'
 import { SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
 import { useEffect, useRef } from 'react'
 import { useQQNavigation } from './QQNavigation'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { SeveredTerminalDaemonBanner } from '@/components/maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
-import { StalledTerminalDaemonBanner } from '@/components/maintenance/terminal-daemon/StalledTerminalDaemonBanner'
-import { UnkeptTerminalsBanner } from '@/components/maintenance/terminal-daemon/UnkeptTerminalsBanner'
 
 const Conversations = lazyWithPreload(() =>
   import('@/qq/NativeConversationSidebar').then(({ NativeConversationSidebar }) => ({
@@ -18,21 +13,8 @@ const Conversations = lazyWithPreload(() =>
   }))
 )
 
-export function TerminalDaemonBanners() {
-  return isPairedWebClientWindow() ? null : (
-    <>
-      <SeveredTerminalDaemonBanner />
-      <StalledTerminalDaemonBanner />
-      <UnkeptTerminalsBanner />
-    </>
-  )
-}
-
 export function useConversationView(mainList: boolean) {
-  const desktopWorkspace =
-    useAppStoreKey('activeView', (view) => view === 'terminal') &&
-    isMainWindow() &&
-    !isWebClientLocation()
+  const { qqChrome: desktopWorkspace } = qqWorkspaceLayout(useAppStoreKey('activeView'))
   const { projects, select } = useQQNavigation()
   const conversations = desktopWorkspace && mainList && !projects
   const reveal = useRef<CustomEvent | null>(null)
@@ -58,17 +40,15 @@ export function useConversationView(mainList: boolean) {
       window.removeEventListener(SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT, onReveal)
   }, [conversations, select])
   return {
+    qqChrome: desktopWorkspace,
     conversations: conversations ? (
-      <>
-        <Conversations.WithFallback
-          fallback={
-            <span className="p-3 text-xs text-muted-foreground" role="status">
-              正在加载会话…
-            </span>
-          }
-        />
-        <TerminalDaemonBanners />
-      </>
+      <Conversations.WithFallback
+        fallback={
+          <span className="p-3 text-xs text-muted-foreground" role="status">
+            正在加载会话…
+          </span>
+        }
+      />
     ) : null,
     backToChats:
       desktopWorkspace && mainList ? (

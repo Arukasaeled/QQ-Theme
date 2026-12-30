@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QQ 工作区</title>
+</head>
+<body>
+  <button type="button" id="refresh">刷新</button>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <section aria-labelledby="current-heading">
+    <h2 id="current-heading">当前工作区</h2>
+    <div id="current"></div>
+  </section>
+  <section aria-labelledby="workspaces-heading">
+    <h2 id="workspaces-heading">宿主可达的工作区</h2>
+    <div id="workspaces"></div>
+  </section>
+  <section aria-labelledby="history-heading">
+    <h2 id="history-heading">本机智能体历史</h2>
+    <div id="history"></div>
+  </section>
+  <p>已打开的聊天、窗口归属和标签聚焦需要使用 Orca 原生界面。</p>
+  <script type="module" src="panel.mjs"></script>
+</body>
+</html>

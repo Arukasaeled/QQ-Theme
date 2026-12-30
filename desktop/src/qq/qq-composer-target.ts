@@ -1,5 +1,5 @@
 import { useAppStore } from '@/store'
-import { isWorkspaceOwnedByThisWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { isWorkspaceOwnedByThisWindow } from './host/ownership'
 import { conversationHost, ownsTab } from './conversation-model'
 import { qqPromptInsertDestination } from './qq-prompt-chat-target'
 

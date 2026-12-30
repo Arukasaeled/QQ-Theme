@@ -36,54 +36,40 @@ index 76a176ede52e14444659caf2ba773eba1946b85c..040a89c929aeb878c19dbae265b67c5a
      // A left drag from a titlebar-widened edge moves nothing on screen, so it must not raise the saved width.
      resolveFinalWidth: (draft, start) => (draft < start ? Math.min(draft, sidebarWidth) : draft)
 diff --git a/src/renderer/src/components/sidebar/index.tsx b/src/renderer/src/components/sidebar/index.tsx
-index ec21c8ea61a2c8b860403c65a98160d5e6dc405e..fea4de095f8ab2ded65703f75a31546d9c7e4344 100644
+index ec21c8ea61a2c8b860403c65a98160d5e6dc405e..a37014971ad86459630932c17857e37009a018d5 100644
 --- a/src/renderer/src/components/sidebar/index.tsx
 +++ b/src/renderer/src/components/sidebar/index.tsx
-@@ -1,4 +1,7 @@
- import React, { useEffect, useMemo } from 'react'
-+import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
-+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-+import { TerminalDaemonBanners, useConversationView } from '@/qq/use-conversation-view'
- import { useAppStore } from '@/store/index'
- import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
- import { TooltipProvider } from '@/components/ui/tooltip'
-@@ -26,16 +29,12 @@ import { SidebarProjectDropOverlay } from './project-admission/drop/SidebarProje
- import { useWorkspaceBoardPanel } from './workspace-board/surface/useWorkspaceBoardPanel'
- import { useWorkspaceRevealBodyRedirect } from './worktree-list/navigation/use-workspace-reveal-body-redirect'
- import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
--import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
- import { AgentDashboardSidebarHost, MainSidebarBotsSection } from './sidebar-lazy-sections'
- import { LoadingMarker, SidebarLoadingBoundary } from './SidebarLoadingStatus'
- import { SidebarActivityBody, ThreadsSection } from './sidebar-activity-body'
- import { ThreadRowsVisible } from './threads/unified/unified-threads-store'
- import { ThreadListSection, UnifiedThreads, showsThreadListOnly } from './threads/unified/sections'
- import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchainScanBanner'
--import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
--import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
--import { UnkeptTerminalsBanner } from '../maintenance/terminal-daemon/UnkeptTerminalsBanner'
- import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
- import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
- import { SidebarContentViewport } from './SidebarContentViewport'
-@@ -126,7 +125,9 @@ function Sidebar({
+@@ -13,6 +13,7 @@ import {
+   isTabWindow,
+   useCurrentWindowProjectClaim
+ } from '@/lib/workspace/ownership/window-ownership-client'
++import { useConversationView } from '@/qq/use-conversation-view'
+ import { useWorkspaceSidebarResize } from './chrome/use-workspace-sidebar-resize'
+ import { LazySetupScriptPromptCard } from './setup-script-prompts/LazySetupScriptPromptCard'
+ import { SidebarUpdatePillGate } from './updates/SidebarUpdatePillGate'
+@@ -126,7 +127,10 @@ function Sidebar({
      }
    }, [agentDashboardDrawerOpen, setAgentDashboardDrawerOpen, showAgentDashboard])
  
 -  const { containerRef, onResizeStart } = useWorkspaceSidebarResize(sidebarOpen)
-+  const terminalView = useAppStoreKey('activeView', (view) => view === 'terminal')
-+  const qqChrome = terminalView && isMainWindow() && !isWebClientLocation()
++  const { conversations, backToChats, qqChrome } = useConversationView(
++    !setScoped && !showingAgents && rowsMounted
++  )
 +  const { containerRef, onResizeStart } = useWorkspaceSidebarResize(sidebarOpen, qqChrome)
  
    const drawerCoversSeam =
      workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
-@@ -138,6 +139,7 @@ function Sidebar({
-     popoutWindow: setScoped,
-     showingAgents
-   })
-+  const { conversations, backToChats } = useConversationView(!setScoped && !showingAgents && rowsMounted)
-   const sidebarRef = React.useCallback(
-     (node: HTMLDivElement | null) => {
-       containerRef.current = node
-@@ -188,13 +190,7 @@ function Sidebar({
+@@ -185,16 +189,17 @@ function Sidebar({
+     />
+   )
+   const projectsVisible = sidebarOpen && !showingAgents && !sections.projects.collapsed
++  const daemonBanners = !isPairedWebClientWindow() && (
++    <>
++      <SeveredTerminalDaemonBanner />
++      <StalledTerminalDaemonBanner />
++      <UnkeptTerminalsBanner />
++    </>
++  )
    const projectsSection = (
      <ThreadRowsVisible.Provider key="projects" value={projectsVisible}>
        {!sections.projects.hidden && header}
@@ -94,22 +80,22 @@ index ec21c8ea61a2c8b860403c65a98160d5e6dc405e..fea4de095f8ab2ded65703f75a31546d
 -          <UnkeptTerminalsBanner />
 -        </>
 -      )}
-+      <TerminalDaemonBanners />
++      {daemonBanners}
        {projectScoped || (unified && !activityInbox) ? null : (
          <SidebarActivityBody
            inbox={activityInbox}
-@@ -289,7 +285,9 @@ function Sidebar({
+@@ -289,7 +294,9 @@ function Sidebar({
              <>
                <SidebarSectionDragArea sidebarStyle={leftSidebarStyle}>
                  <SidebarContentViewport>
 -                  {secondarySidebar ? (
 +                  {conversations ? (
-+                    conversations
++                    <>{conversations}{daemonBanners}</>
 +                  ) : secondarySidebar ? (
                      <SecondarySidebarContent
                        visible={sidebarOpen}
                        onOpenBot={closeWorkspaceBoard}
-@@ -326,14 +324,17 @@ function Sidebar({
+@@ -326,14 +333,17 @@ function Sidebar({
                        {!rowsMounted || (activityInbox && showingAgents) ? null : (
                          <SidebarNav
                            searchAccessory={

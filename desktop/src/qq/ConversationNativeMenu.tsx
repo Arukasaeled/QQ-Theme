@@ -23,19 +23,19 @@ import {
   isRevealOrEditorOpenBlocked
 } from '@/lib/files/os-open/local-path-open-guard'
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
-import { findIndexedRepoOwnerForHost } from '@/lib/workspace/ownership/repo-owner-index'
-import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
 import {
   currentWindowKey,
+  findIndexedRepoOwnerForHost,
+  getResolvedExecutionHostIdForWorktree,
+  getWorktreeRowLocalPathOpenOwner,
+  isPendingTab,
   isWorkspaceOwnedByThisWindow,
   ownerWindowKeyOfAgentSession,
+  structuredAgentSessionTargetForTab,
   useWindowOwnershipSnapshot
-} from '@/lib/workspace/ownership/window-ownership-client'
-import { getWorktreeRowLocalPathOpenOwner } from '@/lib/workspace/ownership/worktree-row-open-in-owner'
+} from './host/ownership'
 import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { findRegisteredTerminalTab } from '@/runtime/hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
-import { structuredAgentSessionTargetForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
-import { isPendingTab } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
 import { useAppStore } from '@/store'
 import { findKnownWorktreeById } from '@/store/slices/worktrees/listing/detected-worktree-meta'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
