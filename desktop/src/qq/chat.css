@@ -40,6 +40,17 @@
   }
 
   [data-native-chat-transcript-column] {
+    [data-qq-final] [data-qq-message='agent'] > [data-qq-message-sender] {
+      color: var(--chat-foreground-strong);
+      font-weight: 600;
+    }
+    [data-qq-final] [data-qq-message='agent'] > [data-qq-message-body] {
+      border-inline-start: 2px solid color-mix(in srgb, var(--qq-chat-accent) 60%, var(--qq-reply));
+    }
+    [data-native-chat-turn-status] {
+      font-size: var(--text-xs);
+      line-height: 1.5;
+    }
     [data-qq-message='agent']:has(> [data-qq-message-avatar]):has(> [data-qq-message-sender]),
     [data-qq-message='user']:has(> [data-qq-message-body]) {
       min-width: 0;

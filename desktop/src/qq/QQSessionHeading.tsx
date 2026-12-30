@@ -17,6 +17,7 @@ import { isBotHomeTab } from '../../../shared/bots/chats/bot-home-tab'
 import { useAppearance, useQQProfileId } from './appearance'
 import { type Display, useConversationDisplays } from './conversation-displays'
 import { agentIdentity } from './conversation-model'
+import { qqTaskStatus } from './qq-task-status'
 
 function useSessionDisplay(
   tab: Pick<Tab, 'worktreeId' | 'executionHostId' | 'contentType' | 'entityId'>,
@@ -39,12 +40,21 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
   const display = useSessionDisplay(tab, bot)
   const label = useLiveTabLabel(tab.id, tab.label)
   const names = useStructuredChatTabNames()
-  const liveAgent = useAppStoreFields(['agentStatusByPaneKey', 'agentStatusEpoch'], (state) => {
-    const entry = state.agentStatusByPaneKey.get(chatPaneKey(tab.entityId))
-    return entry?.worktreeId === tab.worktreeId ? entry.agentType : undefined
+  const pane = chatPaneKey(tab.entityId)
+  const live = useAppStoreFields(['agentStatusByPaneKey', 'agentStatusEpoch'], (state) => {
+    const entry = state.agentStatusByPaneKey.get(pane)
+    return entry?.worktreeId === tab.worktreeId && (!entry.tabId || entry.tabId === tab.id)
+      ? entry : undefined
   })
+  const rowState = useAppStoreFields(['agentStatusByPaneKey', 'agentStatusEpoch'], (state) =>
+    live && !live.restoredUnconfirmed
+      ? state.agentStatusByPaneKey.projection.row(pane)?.state ?? live.state
+      : undefined
+  )
+  const task = rowState === 'working' && live?.mainAgent?.stopping
+    ? '正在停止' : qqTaskStatus(rowState, live?.mainAgent?.outcome)
   const { preWork } = useStructuredChatTabPresentation(tab, label, Boolean(bot), undefined)
-  const agent = agentIdentity(preWork?.agent ?? liveAgent ?? tab.agentSessionAgent)
+  const agent = agentIdentity(preWork?.agent ?? live?.agentType ?? tab.agentSessionAgent)
   const title = projectedStructuredChatTabSavedName(tab, names) || preWork?.label || label || '新会话'
   const name = display?.name || bot?.name || agent.name
   if (!value.sessions) {
@@ -55,8 +65,8 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
       type="button"
       className="qq-session-heading titlebar-no-drag"
       onClick={() => update({ sessions: false })}
-      aria-label={`${name} · ${title}，显示工作区标签`}
-      title="显示工作区标签"
+      aria-label={`${name} · ${agent.name} · ${title} · ${task}，显示工作区标签`}
+      title={`${agent.name} · ${title} · ${task}，点击显示工作区标签`}
     >
       <span className="qq-heading-avatar" aria-hidden>
         {display?.avatar ? (
@@ -68,10 +78,9 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
         )}
       </span>
       <strong>{name}</strong>
-      <span className="qq-heading-divider" aria-hidden>
-        ·
-      </span>
-      <span className="truncate">{title}</span>
+      {name !== agent.name && <span className="qq-heading-agent truncate">{agent.name}</span>}
+      <span className="qq-heading-title truncate">{title}</span>
+      <span className="qq-heading-state" data-state={rowState}>{task}</span>
       {tab.isPinned && <Pin aria-label="已置顶" className="size-3.5 shrink-0" />}
     </button>
   )

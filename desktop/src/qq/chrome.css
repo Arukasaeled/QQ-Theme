@@ -176,7 +176,6 @@
 }
 
 @media (max-width: 600px) {
-  .qq-status .qq-status-usage,
   .qq-status .qq-status-separator {
     display: none;
   }
