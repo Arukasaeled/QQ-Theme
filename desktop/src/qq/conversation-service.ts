@@ -1,6 +1,7 @@
 import type { TerminalAgent } from '../../../shared/agent-status/identity/terminal-agent'
 import type { AgentRowState } from '../../../shared/agent-status/presentation/agent-row-decay-state'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
+import type { AgentTurnOutcome } from '../../../shared/agent-status/lifecycle/agent-turn-outcome'
 
 export type ConversationBot = Readonly<{
   id: string
@@ -8,6 +9,7 @@ export type ConversationBot = Readonly<{
   folderWorkspaceId: string
   chatSessionId: string | null
   shareViewer: boolean
+  firstRun?: true
   name: string
   avatar: string | null
   avatarColor?: string | null
@@ -26,8 +28,11 @@ export type ConversationItem = {
   chatCustomTitle?: string | null
   bot?: ConversationBot
   status?: AgentRowState
+  outcome?: AgentTurnOutcome
+  stopping?: boolean
   preview?: string
   question?: boolean
+  /** Runtime activity in ms. Zero means there is no confirmed observation. */
   updatedAt: number
   active: boolean
   pinned: boolean

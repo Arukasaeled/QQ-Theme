@@ -16,6 +16,7 @@ export function projectConversationBot(bot: Bot): ConversationBot {
       avatar,
       avatarColor,
       avatarOutfit,
+      ...(bot.firstRun ? { firstRun: true } : {}),
       shareViewer: Boolean(bot.shareViewer)
     }
     botRows.set(bot, projected)

@@ -18,9 +18,10 @@ import { useAppearance, useQQProfileId } from './appearance'
 import { type Display, useConversationDisplays } from './conversation-displays'
 import { agentIdentity } from './conversation-model'
 import { qqTaskStatus } from './qq-task-status'
+import { qqContactId } from './qq-contacts'
 
 function useSessionDisplay(
-  tab: Pick<Tab, 'worktreeId' | 'executionHostId' | 'contentType' | 'entityId'>,
+  tab: Pick<Tab, 'worktreeId' | 'executionHostId' | 'contentType' | 'entityId' | 'agentSessionAgent'>,
   bot: Bot | null
 ) {
   const host = useAppStoreFields(workspaceOwnerKeys, (state) =>
@@ -31,7 +32,9 @@ function useSessionDisplay(
     bot && isBotHomeTab(tab, bot)
       ? [host, tab.worktreeId, 'bot', bot.id, bot.chatSessionId]
       : [host, tab.worktreeId, 'chat', tab.entityId]
-  return host ? displays[JSON.stringify(key)] : undefined
+  if (!host) return undefined
+  const id = qqContactId(host, tab.worktreeId, tab.agentSessionAgent, bot?.id)
+  return (id && displays[id]) || displays[JSON.stringify(key)]
 }
 
 export function QQSessionHeading({ tab }: { tab: Tab }) {
@@ -110,14 +113,16 @@ export function QQPeer({
   sessionId: string
   children: React.ReactNode
 }) {
-  const executionHostId = useAppStoreEntry(
+  const tab = useAppStoreEntry(
     'unifiedTabsByWorktree',
     worktreeId,
-    (tabs) => tabs?.find((tab) => tab.id === tabId)?.executionHostId
+    (tabs) => tabs?.find((tab) => tab.id === tabId && tab.entityId === sessionId)
   )
+  const executionHostId = tab?.executionHostId
   const bot = useBotForChatTab(worktreeId, executionHostId)
   const display = useSessionDisplay(
-    { worktreeId, executionHostId, contentType: 'agent-session', entityId: sessionId },
+    { worktreeId, executionHostId, contentType: 'agent-session', entityId: sessionId,
+      agentSessionAgent: tab?.agentSessionAgent },
     bot
   )
   return <Peer value={display}>{children}</Peer>

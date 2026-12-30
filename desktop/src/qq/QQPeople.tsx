@@ -1,194 +1,215 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Bot as BotIcon, ChevronRight, Search, UsersRound } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { ArrowLeft, Bell, Bot as BotIcon, Check, ChevronRight, History, MessageSquarePlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { openBotFromSidebar } from '@/components/bots/sidebar/rows/BotRow'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList
+} from '@/components/ui/command'
+import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { useIntlLocale } from '@/i18n/use-translate'
 import { readBots, useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { botRefKey, isSameBot } from '@/lib/bot-hosts'
-import { readBotListsRead, subscribeToBotLists } from '@/lib/bot-lists-read'
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
+import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import {
   EXECUTION_HOST_LABEL_FIELDS,
   selectExecutionHostDisplayLabel
 } from '@/runtime/hosts/display/execution-host-display-label'
+import { appStoreActions } from '@/store/actions'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../shared/bot-types'
+import { ConversationAvatar } from './ConversationEditor'
+import { useConversationDisplays, type Display } from './conversation-displays'
+import type { Conversation, ConversationSnapshot } from './conversation-service'
+import { useNativeConversations } from './conversations'
+import { contactOf, qqContactId, qqContacts } from './qq-contacts'
+import type { QQDirectoryRequest } from './qq-directory'
+import { offersNewTopic, startQQTopic, topicHint } from './qq-new-topic'
+import { conversationStatus } from './qq-task-status'
+
+type Props = {
+  request: QQDirectoryRequest
+  profile: string
+  onClose: () => void
+  onShowProjects: () => void
+  onShowActivity: () => void
+}
+
+const readHostFields = <T,>(state: T): T => state
+
+export function QQPeople(props: Props) {
+  const bots = useBots(useBotsEnabled(), 'roster')
+  const snapshot = useNativeConversations()
+  const { displays } = useConversationDisplays(props.profile)
+  const hostState = useAppStoreFields(EXECUTION_HOST_LABEL_FIELDS, readHostFields)
+  return (
+    <QQDirectoryList {...props} {...snapshot} bots={bots} displays={displays}
+      hostLabel={(id) => selectExecutionHostDisplayLabel(hostState, id)} />
+  )
+}
+
+type DirectoryProps = Props & ConversationSnapshot & {
+  bots: readonly Bot[]
+  displays: Record<string, Display>
+  hostLabel: (hostId: Conversation['hostId']) => string
+}
+
+function Recent({ row }: { row: Conversation }) {
+  const locale = useIntlLocale()
+  const time = useNowSnapshot(60000, (now) =>
+    row.updatedAt > 0 ? formatUiShortTimeAgo(row.updatedAt, locale, now) : '', row.updatedAt > 0)
+  return (
+    <span className="shrink-0 text-right text-xs text-muted-foreground">
+      <span className={row.status === 'working' ? 'text-primary' : undefined}>{conversationStatus(row)}</span>
+      {time && <time className="block tabular-nums" title={new Date(row.updatedAt).toLocaleString(locale)}>{time}</time>}
+    </span>
+  )
+}
+
+function workspaceLabel(row: Conversation) {
+  return row.root.split(/[\\/]/u).filter(Boolean).at(-1) || row.workspaceId
+}
 
 function needsNativeSidebar(bot: Bot) {
   return bot.firstRun === true || isSharedBotPlaceholder(bot)
 }
 
-const readHostFields = <T,>(state: T): T => state
-
-/** Agent directory. First-run bots can hand off to the native workspace list. */
-export function QQPeople({ onShowProjects, onShowActivity }: { onShowProjects: () => void; onShowActivity: () => void }) {
-  const enabled = useBotsEnabled()
-  const [open, setOpen] = useState(false)
+export function QQDirectoryList({
+  request, profile, onClose, onShowProjects, onShowActivity, bots, rows, ready, displays, hostLabel
+}: DirectoryProps) {
+  const [selected, setSelected] = useState(request.contactId)
+  const [query, setQuery] = useState('')
+  const contacts = useMemo(() => qqContacts(rows, displays), [rows, displays])
+  const contact = contacts.find((entry) => entry.id === selected)
+  const sessions = contact?.sessions ?? (selected ? [] : rows)
+  const topics = request.mode === 'topics'
+  const directory = request.mode === 'contacts' && !selected
+  const heading = contact?.name ?? (directory ? '联系人' : topics ? '选择新话题的配置来源' : '切换会话')
+  const existing = new Set(contacts.map(({ id }) => id))
+  const others = bots.filter((bot) => !existing.has(qqContactId(bot.hostId, '', undefined, bot.id)!))
+  const input = useRef<HTMLInputElement>(null)
   const handingOff = useRef(false)
-
-  function closeForNavigation() {
-    handingOff.current = true
-    setOpen(false)
+  const needle = query.trim().normalize().toLocaleLowerCase()
+  const matches = (...values: (string | undefined)[]) =>
+    !needle || values.some((value) => value?.normalize().toLocaleLowerCase().includes(needle))
+  const matchesRow = (row: Conversation) => matches(
+    row.name, displays[row.key]?.name, displays[contactOf(row) ?? '']?.name,
+    displays[row.key]?.project, displays[contactOf(row) ?? '']?.project,
+    row.title, row.root, hostLabel(row.hostId), row.agent
+  )
+  function drill(id?: string) {
+    setQuery('')
+    setSelected(id)
+    input.current?.focus()
   }
-
+  function go(run: () => void) {
+    handingOff.current = true
+    onClose()
+    run()
+  }
   function openBot(bot: Bot) {
     const current = readBots().find((entry) => isSameBot(entry, bot))
-    if (!current) {
-      toast.error('该智能体已不在目录中')
-      return
-    }
-    closeForNavigation()
-    // Native Home can retry the first-run prompt. A share placeholder has no confirmed Bot record yet.
-    if (needsNativeSidebar(current)) {
-      onShowProjects()
-      return
-    }
-    openBotFromSidebar(current, () => {})
+    if (!current) return void toast.error('该智能体已不在目录中')
+    go(() => needsNativeSidebar(current) ? onShowProjects() : openBotFromSidebar(current, () => {}))
   }
-
-  if (!enabled) {
-    return (
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="智能体动态" title="智能体动态"
-        onClick={onShowActivity}>
-        <UsersRound aria-hidden />
-      </Button>
-    )
-  }
-
+  const source = contact?.sessions.find((row) => row.active && offersNewTopic(row)) ??
+    contact?.sessions.find(offersNewTopic)
+  const newTopic = (row: Conversation) => go(() => void startQQTopic(row, profile))
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          handingOff.current = false
-        }
-        setOpen(next)
-      }}
+    <CommandDialog
+      open onOpenChange={(open) => { if (!open) onClose() }}
+      title={heading} description="按名称、项目、主机或标题搜索，使用方向键和回车选择。"
+      shouldFilter={false}
+      commandProps={{ label: heading, loop: true }}
+      contentClassName="qq-directory max-w-[min(31rem,calc(100vw-1.5rem))]"
+      overlayClassName="qq-directory-overlay"
+      onCloseAutoFocus={(event) => { if (handingOff.current) event.preventDefault() }}
     >
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="智能体通讯录"
-          title="智能体通讯录"
-        >
-          <UsersRound aria-hidden="true" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        aria-label="智能体通讯录"
-        side="right"
-        align="start"
-        sideOffset={6}
-        collisionPadding={8}
-        tone="panel"
-        wheelScroll
-        className="w-80 max-w-(--radix-popover-content-available-width)"
-        onCloseAutoFocus={(event) => {
-          if (handingOff.current) {
-            event.preventDefault()
-          }
-        }}
-      >
-        {open && <QQPeopleDirectory onOpenBot={openBot} />}
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-function QQPeopleDirectory({ onOpenBot }: { onOpenBot: (bot: Bot) => void }) {
-  const bots = useBots(true, 'roster')
-  const ready = useSyncExternalStore(subscribeToBotLists, readBotListsRead)
-  const hostState = useAppStoreFields(EXECUTION_HOST_LABEL_FIELDS, readHostFields)
-  const [query, setQuery] = useState('')
-  const match = query.trim().toLocaleLowerCase()
-  const hostLabel = (entry: Bot) => selectExecutionHostDisplayLabel(hostState, entry.hostId)
-  const matches = (entry: Bot) =>
-    !match ||
-    [entry.name, hostLabel(entry)].some((part) => part.toLocaleLowerCase().includes(match))
-  const visibleBots = bots.filter(matches)
-  const emptyText = (count: number, label: string) =>
-    count && match ? '没有匹配的结果' : ready ? label : '目录尚未加载完成'
-  const listClass = 'min-h-0 overflow-y-auto overscroll-contain scrollbar-sleek px-2 pb-2'
-
-  return (
-    <div className="flex flex-col max-h-[min(27rem,var(--radix-popover-content-available-height))]">
-      <div className="grid shrink-0 gap-2 border-b border-border/60 p-2">
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            variant="sidebarSearch"
-            inset="leadingIcon"
-            aria-label="按名称或主机搜索智能体"
-            placeholder="按名称或主机搜索"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-      </div>
-      <div className={listClass}>
-        {visibleBots.length ? (
-          <ul className="space-y-0.5 pt-2">
-            {visibleBots.map((bot) => (
-              <li key={botRefKey(bot)} className="flex">
-                <DirectoryRow
-                  icon={BotIcon}
-                  name={bot.name}
-                  detail={
-                    hostLabel(bot) + (needsNativeSidebar(bot) ? ' · 在原生 Bots 视图继续' : '')
-                  }
-                  onOpen={() => onOpenBot(bot)}
-                >
-                  <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
-                </DirectoryRow>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p role="status" className="px-2 py-3 text-xs text-muted-foreground">
-            {emptyText(bots.length, '暂无智能体')}
-          </p>
+      <div className="flex min-w-0 items-center gap-2 px-3 pt-3">
+        {selected && (
+          <Button type="button" size="icon-xs" variant="ghost" aria-label="返回联系人"
+            onClick={() => drill()}><ArrowLeft /></Button>
         )}
+        <strong className="min-w-0 truncate text-sm">{heading}</strong>
+        {contact && <span className="shrink-0 text-xs text-muted-foreground">{sessions.length} 个会话</span>}
       </div>
-    </div>
-  )
-}
-
-function DirectoryRow({
-  icon: Icon,
-  name,
-  detail,
-  onOpen,
-  children
-}: {
-  icon: typeof BotIcon
-  name: string
-  detail: string
-  onOpen: () => void
-  children?: ReactNode
-}) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      className="h-auto min-w-0 flex-1 justify-start gap-3 px-2 py-1.5"
-      onClick={onOpen}
-    >
-      <Icon aria-hidden="true" className="text-muted-foreground" />
-      <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate" title={name}>
-          {name}
-        </span>
-        <span className="block truncate text-xs font-normal text-muted-foreground">{detail}</span>
-      </span>
-      {children}
-    </Button>
+      <CommandInput ref={input} value={query} onValueChange={setQuery} aria-label="搜索联系人或会话"
+        placeholder={directory ? '搜索联系人、项目或主机' : '搜索会话标题、项目或主机'}
+        onKeyDown={(event) => {
+          if (!event.nativeEvent.isComposing && event.key === 'Backspace' && !query && selected) drill()
+        }}
+      />
+      <CommandList key={selected ?? request.mode} className="max-h-[min(24rem,55vh)]">
+        <CommandEmpty>{!ready ? '目录正在加载' : needle ? '没有匹配的结果' :
+          topics ? '暂无可新建话题的会话' : '暂无会话'}</CommandEmpty>
+        {directory ? (
+          <>
+            <CommandGroup>
+              {contacts.filter((entry) => matches(entry.name) || entry.sessions.some(matchesRow) ||
+                matchesRow(entry.latest)).map(({ id, name, latest, sessions: chats, avatar, project }) => (
+                <CommandItem key={id} value={id} onSelect={() => chats.length ? drill(id) : go(latest.open)}>
+                  <ConversationAvatar row={latest} avatar={avatar} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{name}</span>
+                    <span className="block truncate text-xs text-muted-foreground" title={latest.root}>
+                      {project || workspaceLabel(latest)} · {hostLabel(latest.hostId)} · {chats.length} 个会话
+                    </span>
+                  </span>
+                  <Recent row={latest} />
+                  <ChevronRight aria-hidden />
+                </CommandItem>
+              ))}
+              {others.filter((bot) => matches(bot.name, hostLabel(bot.hostId))).map((bot) => (
+                <CommandItem key={botRefKey(bot)} value={botRefKey(bot)} onSelect={() => openBot(bot)}>
+                  <BotIcon aria-hidden />{bot.name}
+                  <span className="min-w-0 truncate text-xs text-muted-foreground">
+                    {hostLabel(bot.hostId)}{needsNativeSidebar(bot) && ' · 在原生视图继续'}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            {matches('智能体动态') && <CommandItem value="activity" onSelect={() => go(onShowActivity)}>
+              <Bell aria-hidden />智能体动态
+            </CommandItem>}
+          </>
+        ) : (
+          <>
+            {source && matches('新建话题') && (
+              <CommandItem value="topic" onSelect={() => newTopic(source)}>
+                <MessageSquarePlus aria-hidden />
+                <span className="min-w-0">
+                  <span className="block font-medium">新话题</span>
+                  <span className="block truncate text-xs text-muted-foreground">{topicHint(source, profile)} · 不带入历史</span>
+                </span>
+              </CommandItem>
+            )}
+            <CommandGroup heading={topics ? '新会话不带入历史消息或草稿' : '会话'}>
+              {sessions.filter((row) => (!topics || offersNewTopic(row)) && matchesRow(row)).map((row) => (
+                <CommandItem key={row.key} value={row.key} onSelect={() => topics ? newTopic(row) : go(row.open)}>
+                  {topics ? <MessageSquarePlus aria-hidden /> : <History aria-hidden />}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium" title={row.title}>{row.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground" title={row.root}>
+                      {topics ? topicHint(row, profile) : displays[contactOf(row) ?? '']?.name || row.name} · {displays[contactOf(row) ?? '']?.project || workspaceLabel(row)} · {hostLabel(row.hostId)}
+                    </span>
+                  </span>
+                  <Recent row={row} />
+                  {row.active && <Check aria-label="当前会话" />}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </>
+        )}
+        {matches('全局历史搜索') && (
+          <CommandItem value="history" onSelect={() => go(appStoreActions.showAiVaultSearch)}>
+            <History aria-hidden />全局历史搜索
+          </CommandItem>
+        )}
+      </CommandList>
+      <div className="flex justify-end gap-4 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+        <span>↑ ↓ 选择</span><span>Enter 确认</span><span>Esc 关闭</span>
+      </div>
+    </CommandDialog>
   )
 }

@@ -8,7 +8,10 @@ import {
   useSyncExternalStore,
   useCallback
 } from 'react'
-import { MailOpen, Moon, Pencil, Pin, PinOff, Star, UserPen, X } from 'lucide-react'
+import { MailOpen, MessageSquarePlus, Moon, Pencil, Pin, PinOff, Star, UserPen, X } from 'lucide-react'
+import { useQQProfileId } from './appearance'
+import { offersNewTopic, startQQTopic, topicHint } from './qq-new-topic'
+import { conversationStatus } from './qq-task-status'
 import { toast } from 'sonner'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { useConversationPresentation } from './conversation-presentation'
@@ -68,6 +71,8 @@ export const ConversationRow = memo(function ConversationRow({
   lock: (key: string) => () => void
 }) {
   const row = useConversationPresentation(item)
+  const profile = useQQProfileId()
+  const status = conversationStatus(row)
   const [editing, setEditing] = useState<'rename' | 'display' | null>(null)
   const [menu, setMenu] = useState(false)
   const holding = menu || editing !== null
@@ -75,7 +80,7 @@ export const ConversationRow = memo(function ConversationRow({
   const trigger = useRef<HTMLButtonElement>(null)
   const locale = useIntlLocale()
   const working = row.status === 'working'
-  const showTime = row.updatedAt > 0
+  const showTime = Number.isFinite(row.updatedAt) && row.updatedAt > 0
   const time = useNowSnapshot(
     working ? 1000 : 60000,
     (now) => {
@@ -111,7 +116,7 @@ export const ConversationRow = memo(function ConversationRow({
           >
             <span className="relative shrink-0">
               <ConversationAvatar row={row} avatar={display?.avatar} />
-              <span className="qq-conversation-status" data-status={row.status}>
+              <span className="qq-conversation-status" data-status={row.status} title={status}>
                 {row.sleeping ? (
                   <Moon aria-label="休眠" className="size-3 text-(--qq-muted)" />
                 ) : (
@@ -159,7 +164,7 @@ export const ConversationRow = memo(function ConversationRow({
                   {showTime && (
                     <time
                       className="shrink-0 text-2xs tabular-nums"
-                      title={new Date(row.updatedAt).toLocaleString(locale)}
+                      title={(working ? '任务开始于 ' : '最近活跃于 ') + new Date(row.updatedAt).toLocaleString(locale)}
                     >
                       {working ? <QQNumber value={time} /> : time}
                     </time>
@@ -167,12 +172,15 @@ export const ConversationRow = memo(function ConversationRow({
                 </span>
               </span>
               <span className="qq-summary truncate text-[13px] leading-5" title={title}>
+                {!waiting && !row.room && (
+                  <span className="mr-1 text-xs" data-qq-task={row.status || 'unknown'}>{status} ·</span>
+                )}
                 {waiting && (
                   <b className={`qq-${attention}`}>{attentionLabels[attention]}</b>
                 )}
                 {draftScope && <DraftLabel scope={draftScope} />}
                 {working ? (
-                  <span className="qq-activity">{row.preview || '[正在输入…]'}</span>
+                  <span className="qq-activity">{row.preview || title}</span>
                 ) : (
                   row.preview || title
                 )}
@@ -181,6 +189,12 @@ export const ConversationRow = memo(function ConversationRow({
           </button>
         </ContextMenuTrigger>
         <ContextMenuContent aria-label="会话操作">
+          {menu && offersNewTopic(item) && (
+            <ContextMenuItem title={topicHint(item, profile)} onSelect={() => void startQQTopic(item, profile)}>
+              <MessageSquarePlus />
+              新话题
+            </ContextMenuItem>
+          )}
           <ContextMenuItem onSelect={() => setFavorite(conversationFavoriteKey(row), !favorite)}>
             <Star className={favorite ? 'fill-current' : undefined} />
             {favorite ? '取消收藏' : '收藏会话'}

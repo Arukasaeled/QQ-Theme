@@ -4,21 +4,23 @@ import { useBotHomeWorkspaces, useBots, useBotsEnabled, useHasBot } from '@/lib/
 import { useBotGroups } from '@/lib/bot-group-list'
 import { useWindowOwnershipSnapshot } from '@/lib/workspace/ownership/window-ownership-client'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
-import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFieldsWhen, useAppStoreKey, useAppStoreKeyWhen } from '@/store/use-app-store-keys'
 import type { ChatRenames } from './conversation-actions'
 import { useLiveBotSideChats } from './conversation-bot-chats'
 import { conversationFields } from './conversation-model'
 import { createConversationSelector } from './conversation-index'
 import type { ConversationSnapshot } from './conversation-service'
 
-export function useNativeConversations(): ConversationSnapshot {
+const noRows: ConversationSnapshot['rows'] = []
+
+export function useNativeConversations(visible = true): ConversationSnapshot {
   const hydrated = useAppStoreKey('startupSessionHydrated')
-  const enabled = useBotsEnabled()
+  const enabled = useBotsEnabled() && visible
   const bots = useBots(enabled, 'roster')
-  const background = useLiveBotSideChats(bots, hydrated)
+  const background = useLiveBotSideChats(bots, visible && hydrated)
   const listed = useHasBot(enabled)
-  const hasRooms = useAppStoreKey('unifiedTabsByWorktree', (tabs) =>
-    Object.values(tabs).some((workspace) => workspace.some((tab) => tab.contentType === 'room'))
+  const hasRooms = useAppStoreKeyWhen(visible, 'unifiedTabsByWorktree', (tabs) =>
+    Object.values(tabs).some((workspace) => workspace.some((tab) => tab.contentType === 'room')), false
   )
   const groups = useBotGroups(hasRooms)
   const homes = useBotHomeWorkspaces(bots, groups)
@@ -31,7 +33,7 @@ export function useNativeConversations(): ConversationSnapshot {
     () => ({ bots, background, groups, homes, pins: new Set(keys), names, ownership }),
     [bots, background, groups, homes, keys, names, ownership]
   )
-  const rows = useAppStoreFields(conversationFields, (state) => select(state, sources))
+  const rows = useAppStoreFieldsWhen(visible, conversationFields, (state) => select(state, sources), noRows)
   useEffect(() => {
     if (renames.size) {
       const open = new Map(rows.map((row) => [row.key, row.tabId]))

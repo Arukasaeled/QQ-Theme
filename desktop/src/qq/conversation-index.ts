@@ -101,7 +101,9 @@ export function createConversationSelector(renames: ChatRenames) {
       for (let [key, item] of next) {
         const old = items.get(key)
         // Background side chats also publish timestamps on every streaming update.
-        if (old?.status === 'working' && item.status === 'working' && old.updatedAt !== item.updatedAt) {
+        if (old?.status === 'working' && item.status === 'working' &&
+          !item.tabId && item.kind === 'chat' && old.updatedAt > 0 && item.updatedAt > 0 &&
+          old.updatedAt !== item.updatedAt) {
           item = { ...item, updatedAt: old.updatedAt }
         }
         if (old && shallow(old, item)) {

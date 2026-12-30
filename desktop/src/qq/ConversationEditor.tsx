@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { AGENT_SESSION_CONVERSATION_NAME_MAX_LENGTH } from '../../../shared/agent-session/conversation-naming/agent-session-conversation-name'
 import type { Conversation } from './conversation-service'
 import { cropAvatar } from './qq-avatar'
+import { contactOf } from './qq-contacts'
 
 import type { Display } from './conversation-displays'
 
@@ -57,6 +58,7 @@ export function ConversationEditor({
   onDismiss: () => void
 }) {
   const rename = mode === 'rename'
+  const contactId = contactOf(row)
   const [title, setTitle] = useState(row.title)
   const [draft, setDraft] = useState(display ?? defaults)
   const [loading, setLoading] = useState(false)
@@ -104,7 +106,9 @@ export function ConversationEditor({
               ? row.kind === 'terminal'
                 ? '留空可恢复终端的默认标题。'
                 : '留空可撤销本次打开会话列表后对标题的修改。'
-              : '头像和显示名同步到会话列表、标题与聊天消息。实际项目路径保持不变。'}
+              : contactId
+                ? '头像、显示名和项目别名用于这位联系人的所有会话。会话标题和实际路径保持不变。'
+                : '头像和显示名同步到会话列表、标题与聊天消息。实际项目路径保持不变。'}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -117,7 +121,7 @@ export function ConversationEditor({
             if (rename) {
               row.rename?.(title.trim())
             } else if (
-              !save(row.key, { ...draft, name: draft.name.trim(), project: draft.project.trim() })
+              !save(contactId ?? row.key, { ...draft, name: draft.name.trim(), project: draft.project.trim() })
             ) {
               setError('无法保存，请检查本地存储空间。')
               return

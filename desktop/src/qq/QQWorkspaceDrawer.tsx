@@ -25,6 +25,7 @@ import { conversationHost, ownsTab } from './conversation-model'
 import { currentTab } from './conversation-actions'
 import { useConversationDisplays } from './conversation-displays'
 import type { Conversation } from './conversation-service'
+import { sessionDisplays } from './qq-contacts'
 import { useNativeConversations } from './conversations'
 import { profilePreference } from './profile-preferences'
 import { insertQQChatDraft, qqActiveChatTarget } from './qq-composer-target'
@@ -221,7 +222,8 @@ function Members({ workspace, profile }: { workspace: DrawerWorkspace; profile: 
   const query = search.trim().toLocaleLowerCase()
   const matches = (name: string) => name.toLocaleLowerCase().includes(query)
   const snapshot = useNativeConversations()
-  const { displays } = useConversationDisplays(profile)
+  const { displays: saved } = useConversationDisplays(profile)
+  const displays = useMemo(() => sessionDisplays(snapshot.rows, saved), [snapshot.rows, saved])
   const { statuses, terminalState } = useAppStoreFields(['agentStatusByPaneKey', 'agentStatusEpoch', 'tabsByWorktree', 'unifiedTabsByWorktree', 'ptyIdsByTabId'], useShallow((state) => ({
     terminalState: state.tabsByWorktree[workspace.id], tabs: state.unifiedTabsByWorktree[workspace.id],
     connections: state.ptyIdsByTabId,

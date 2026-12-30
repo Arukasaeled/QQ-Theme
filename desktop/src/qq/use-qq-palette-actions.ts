@@ -1,20 +1,32 @@
 import { useMemo } from 'react'
-import { History, MessageSquarePlus, Monitor, Moon, PanelsTopLeft, Settings2, Sun, type LucideIcon } from 'lucide-react'
+import { History, MessageSquarePlus, MessagesSquare, Monitor, Moon, PanelsTopLeft, Settings2, Sun, UsersRound, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CmdJQuickAction } from '@/components/cmd-j/quick-actions'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import {
+  EXECUTION_HOST_LABEL_FIELDS,
+  selectExecutionHostDisplayLabel
+} from '@/runtime/hosts/display/execution-host-display-label'
 import { appStoreActions } from '@/store/actions'
 import { useAppearance } from './appearance'
 import { useQQPrompts } from './QQPromptTools'
 import { insertQQChatDraft, qqActiveChatTarget, qqChatTargetUnchanged } from './qq-composer-target'
+import { useNativeConversations } from './conversations'
+import { useConversationDisplays } from './conversation-displays'
+import { qqContacts } from './qq-contacts'
+import { openQQDirectory } from './qq-directory'
+import { offersNewTopic, startQQBlankThread, startQQTopic, topicHint } from './qq-new-topic'
+
+const readHostFields = <T>(state: T): T => state
 
 function action(
   id: string, title: string, icon: LucideIcon, verbKeywords: string[],
   execute: () => unknown, description = 'QQ 布局'
 ): CmdJQuickAction {
   return {
-    id: 'qq:' + id, kind: 'action', title, description, icon, verbKeywords,
+    // Orca ranks exact action keywords ahead of fuzzy settings hits, even for a full title.
+    id: 'qq:' + id, kind: 'action', title, description, icon, verbKeywords: [title, ...verbKeywords],
     isAvailable: () => ({ available: true }),
     async run() {
       await execute()
@@ -29,6 +41,10 @@ export function useQQPaletteActions(visible: boolean, worktreeId: string | null)
   const enabled = visible && view === 'terminal' && !isWebClientLocation()
   const { groups } = useQQPrompts(enabled && worktreeId ? worktreeId : '')
   const { value, update } = useAppearance()
+  const profile = useAppStoreKey('activeOrcaProfileId') || 'local-default'
+  const { rows } = useNativeConversations(enabled)
+  const { displays } = useConversationDisplays(profile)
+  const hostState = useAppStoreFields(EXECUTION_HOST_LABEL_FIELDS, readHostFields)
   const activeGroup = useAppStoreKey('activeGroupIdByWorktree', (ids) => worktreeId && ids[worktreeId])
   const activeTab = useAppStoreKey('groupsByWorktree', (byWorkspace) =>
     worktreeId && byWorkspace[worktreeId]?.find((group) => group.id === activeGroup)?.activeTabId)
@@ -38,7 +54,14 @@ export function useQQPaletteActions(visible: boolean, worktreeId: string | null)
     ? qqActiveChatTarget() : null, [enabled, tab])
   return useMemo(() => {
     if (!enabled) return []
+    const current = rows.find((row) => row.active && offersNewTopic(row))
     const actions = [
+      action('contacts', '搜索联系人', UsersRound, ['通讯录', '联系人', 'contacts'], () => openQQDirectory('contacts')),
+      action('switch', '切换会话', MessagesSquare, ['切换', '会话', 'switch'], () => openQQDirectory('sessions')),
+      action('new', '新建无项目会话', MessageSquarePlus, ['新建会话', '创建会话', 'new chat'], startQQBlankThread),
+      action('topic', '新话题', MessageSquarePlus, ['新话题', '新建话题', 'new topic'],
+        () => current ? startQQTopic(current, profile) : openQQDirectory('topics'),
+        current ? topicHint(current, profile) + ' · 不带入历史' : '选择联系人和配置来源'),
       action('history', '全局历史搜索', History, ['历史记录', '消息搜索', 'history'], appStoreActions.showAiVaultSearch),
       action('prompts', '管理快捷提示词', Settings2, ['快捷指令', 'prompt'], () =>
         appStoreActions.openSettingsTarget({ pane: 'quick-commands', repoId: null })),
@@ -50,6 +73,15 @@ export function useQQPaletteActions(visible: boolean, worktreeId: string | null)
         .map(([theme, label, icon]) => action(theme, '切换到' + label, icon,
           ['模式切换', '主题', label, theme], () => appStoreActions.updateSettings({ theme })))
     ]
+    for (const contact of qqContacts(rows, displays)) {
+      const row = contact.latest
+      const project = contact.project || row.root.split(/[\\/]/u).filter(Boolean).at(-1) || row.workspaceId
+      const host = selectExecutionHostDisplayLabel(hostState, row.hostId)
+      actions.push(action('contact-' + encodeURIComponent(contact.id), '联系人 · ' + contact.name, UsersRound,
+        ['联系人', contact.name, row.name, project, host], () =>
+          contact.sessions.length ? openQQDirectory('contacts', contact.id) : row.open(),
+        project + ' · ' + host + ' · ' + contact.sessions.length + ' 个会话'))
+    }
     if (!target || target.worktreeId !== worktreeId) return actions
     for (const group of groups) {
       for (const command of group.prompts) {
@@ -61,5 +93,5 @@ export function useQQPaletteActions(visible: boolean, worktreeId: string | null)
       }
     }
     return actions
-  }, [enabled, worktreeId, target, groups, update, value.sessions, value.waitingFirst])
+  }, [enabled, worktreeId, target, groups, update, value.sessions, value.waitingFirst, rows, displays, profile, hostState])
 }

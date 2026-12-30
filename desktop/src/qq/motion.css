@@ -82,12 +82,19 @@
 [data-qq-motion='off'] :is(
   [data-qq-chat] .collapsible-height-content, [data-native-chat-jump-latest],
   [data-slot$='menu-content'], [data-slot$='menu-sub-content'], [data-slot='popover-content'],
-  .qq-reply-dialog
+  .qq-reply-dialog, .qq-directory, .qq-directory-overlay, .qq-directory [cmdk-item],
+  [data-command-dialog-surface='palette']
 ) {
   animation: none;
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  .qq-directory, .qq-directory-overlay, .qq-directory [cmdk-item],
+  [data-qq-motion] [data-command-dialog-surface='palette'] {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto;
+  }
   [data-qq-motion] :is(.qq-reply-dialog, [data-slot='dialog-overlay']) {
     animation: none;
   }

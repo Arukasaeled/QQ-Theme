@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react'
+import { QQDeliverySummary } from './QQSessionTools'
 import type { ReactNode } from 'react'
 import { useNativeChatPickerFocusReturn } from '@/components/native-chat/composer/focus/native-chat-picker-focus-return'
 import { useNativeChatShownChat } from '@/components/native-chat/pane/ownership/use-native-chat-shown-chat'
@@ -103,6 +104,7 @@ function ShortcutMenu({
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        <QQDeliverySummary alternateKey={getNativeChatSendShortcutLabel(shortcut, 'alternate')} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

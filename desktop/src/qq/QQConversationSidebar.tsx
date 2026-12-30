@@ -1,4 +1,5 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
+import { sessionDisplays } from './qq-contacts'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
 import { getRowKey, useConversationList } from './use-conversation-list'
 import { useAppearance } from './appearance'
@@ -43,7 +44,8 @@ export function QQConversationSidebar({
   setQuery,
   createButton
 }: SidebarProps) {
-  const { displays, save } = useConversationDisplays(profile)
+  const { displays: saved, save } = useConversationDisplays(profile)
+  const displays = useMemo(() => sessionDisplays(rows, saved), [rows, saved])
   const { favorites, setFavorite } = useConversationFavorites(profile)
   const unread = useConversationUnread(rows)
   const { filter, select } = useQQNavigation()

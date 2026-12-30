@@ -18,6 +18,7 @@ import { getEffectiveKeybindingsForAction } from '../../../shared/keybindings/ef
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { QQChatLayoutContext } from './qq-chat-layout'
 import { useQQProfileId } from './appearance'
+import { openQQDirectory, QQ_DIRECTORY_OPEN, type QQDirectoryRequest } from './qq-directory'
 import type { ConversationFilter } from './use-conversation-list'
 
 const QQPeople = lazy(() => import('./QQPeople').then(({ QQPeople }) => ({ default: QQPeople })))
@@ -51,6 +52,14 @@ export function QQNavigationProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', openPalette, true)
   }, [qqChat])
   const profile = useQQProfileId()
+  const [directory, setDirectory] = useState<QQDirectoryRequest | null>(null)
+  useEffect(() => {
+    setDirectory(null)
+    if (!qqChat) return undefined
+    const open = (event: Event) => setDirectory((event as CustomEvent<QQDirectoryRequest>).detail)
+    window.addEventListener(QQ_DIRECTORY_OPEN, open)
+    return () => window.removeEventListener(QQ_DIRECTORY_OPEN, open)
+  }, [profile, qqChat])
   const [views, setViews] = useState<Record<string, View>>({})
   const view = views[profile] ?? initial
   const select = useCallback((patch: Partial<View>) => {
@@ -62,7 +71,27 @@ export function QQNavigationProvider({ children }: { children: ReactNode }) {
     })
   }, [profile])
   const value = useMemo(() => ({ ...view, select }), [view, select])
-  return <NavigationContext value={value}>{children}</NavigationContext>
+  return (
+    <NavigationContext value={value}>
+      {children}
+      {qqChat && directory && (
+        <Suspense fallback={null}>
+          <QQPeople
+            key={profile}
+            request={directory}
+            profile={profile}
+            onClose={() => setDirectory(null)}
+            onShowProjects={() => {
+              select({ projects: true, filter: 'all' })
+              appStoreActions.setSidebarBody('workspaces')
+              appStoreActions.setSidebarOpen(true)
+            }}
+            onShowActivity={() => activateListRailItem(useAppStore, 'activity')}
+          />
+        </Suspense>
+      )}
+    </NavigationContext>
+  )
 }
 
 export const useQQNavigation = () => useContext(NavigationContext)
@@ -95,12 +124,10 @@ export function QQNavigationRail({ listVisible }: { listVisible: boolean }) {
         onClick={() => selectView(initial, 'chat')}>
         <MessageCircle />
       </Button>
-      <Suspense fallback={<Button variant="ghost" size="icon-sm" aria-label="智能体通讯录" disabled><UsersRound /></Button>}>
-        <QQPeople
-          onShowProjects={() => selectView({ projects: true, filter: 'all' }, 'projects', false)}
-          onShowActivity={() => activateListRailItem(useAppStore, 'activity')}
-        />
-      </Suspense>
+      <Button variant="ghost" size="icon-sm" aria-label="联系人" title="联系人"
+        aria-haspopup="dialog" onClick={() => openQQDirectory('contacts')}>
+        <UsersRound />
+      </Button>
       <Button variant="ghost" size="icon-sm" aria-label="收藏会话" title="收藏会话"
         aria-current={current === 'favorites' ? 'page' : undefined}
         aria-controls={listVisible ? WORKSPACE_LIST_REGION_ID : undefined}

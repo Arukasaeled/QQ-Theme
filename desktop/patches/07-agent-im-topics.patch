@@ -1,0 +1,104 @@
+diff --git a/src/renderer/src/components/native-chat/NativeChatMessageList.tsx b/src/renderer/src/components/native-chat/NativeChatMessageList.tsx
+index 21139b2b..8b7f1848 100644
+--- a/src/renderer/src/components/native-chat/NativeChatMessageList.tsx
++++ b/src/renderer/src/components/native-chat/NativeChatMessageList.tsx
+@@ -1,3 +1,4 @@
++import { QQTopicStart } from '@/qq/QQSessionTools'
+ import type { NativeChatMessageListProps } from './native-chat-message-list-props'
+ import { nativeChatTranscriptOuterClass } from './appearance/native-chat-appearance-style'
+ import { NativeChatNeedsYouIsland } from './bot-items/NativeChatNeedsYouIsland'
+@@ -420,6 +421,7 @@ export function NativeChatMessageList({
+                 botFindUnfolded={transcript.botChat ? transcript.unfoldedForFind : undefined}
+               >
+                 {scope.lead}
++                {subagentId === null && !hasMore && !session.returnToLive && <QQTopicStart />}
+                 <NativeChatTranscriptItems
+                   transcriptKey={transcriptKey}
+                   navigationRequest={navigationRequest}
+diff --git a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
+index cbd82c2e..1b021310 100644
+--- a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
++++ b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
+@@ -1,4 +1,5 @@
+ import { QQPeer } from '@/qq/QQSessionHeading'
++import { QQSessionTools } from '@/qq/QQSessionTools'
+ import { useContext } from 'react'
+ import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
+ import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
+@@ -260,6 +261,17 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+     <NativeChatAntigravityAuthProvider target={install.antigravityAuth}>
+       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
+         <QQPeer worktreeId={ownerWorktreeId ?? ''} tabId={props.tabId} sessionId={props.sessionId}>
++        <QQSessionTools
++          workspace={ownerWorktreeId ?? ''}
++          tabId={props.tabId}
++          agent={activeAgent}
++          transport={transport}
++          queue={submits.queuedMessages}
++          steering={controller.steering}
++          stop={Boolean(bot.stopControls.composer.onStop)}
++          stopping={bot.stopControls.stopping}
++          published={provisionalLaunch.transportEnabled && controller.fence !== null}
++        >
+         <NativeChatSurface
+           data-qq-visible={props.isVisible ? '' : undefined}
+           surface={surface}
+@@ -404,6 +416,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+           {handOff.dialog}
+           <NativeChatRewindDialogHost controller={controller.rewind.dialogController} />
+         </NativeChatSurface>
++        </QQSessionTools>
+         </QQPeer>
+       </NativeChatSlackMirrorContext.Provider>
+     </NativeChatAntigravityAuthProvider>
+diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
+index 1d16122d..cd18e81c 100644
+--- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
++++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
+@@ -404,7 +404,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+           </NativeChatComposerPrimaryButton>
+         ) : (
+           <QQSendOptions
+-            shortcut={!qqComposer || stops || sendPending ? undefined : sendShortcut}
++            shortcut={!qqComposer || editSession || sendPending ? undefined : sendShortcut}
+             focusComposer={focusComposer}
+           >
+             {sendHint ? (
+diff --git a/src/renderer/src/components/native-chat/session/options/structured/use-structured-agent-session-options.ts b/src/renderer/src/components/native-chat/session/options/structured/use-structured-agent-session-options.ts
+index 2aa08f2d..0442b8e4 100644
+--- a/src/renderer/src/components/native-chat/session/options/structured/use-structured-agent-session-options.ts
++++ b/src/renderer/src/components/native-chat/session/options/structured/use-structured-agent-session-options.ts
+@@ -207,6 +207,9 @@ export function useStructuredAgentSessionOptions(args: StructuredAgentSessionOpt
+   )
+   const fullSessionSupport = {
+     ...sessionSupport,
++    steering: transportEnabled
++      ? ((support?.fence === fence ? support.steering : undefined) ?? hostAgent?.capabilities.steering)
++      : undefined,
+     steerInterrupts: transportEnabled && agentSteerInterrupts
+   }
+   return {
+diff --git a/src/renderer/src/components/sidebar/threads/start-thread.ts b/src/renderer/src/components/sidebar/threads/start-thread.ts
+index aa992b89..3289e8a8 100644
+--- a/src/renderer/src/components/sidebar/threads/start-thread.ts
++++ b/src/renderer/src/components/sidebar/threads/start-thread.ts
+@@ -74,6 +74,8 @@ type ThreadLaunchOptions = {
+   onOpening?: () => void
+   /** Told after that whether the agent, chat or terminal has what it was sent; it never rejects. */
+   onStarted?: (arrived: boolean | Promise<boolean>) => void
++  /** An optional foreground caller needs the host-confirmed chat, never a provisional tab. */
++  onChatStarted?: (sessionId: string) => void
+   /** Starts it behind what the user looks at; a plain terminal has no task to start with. */
+   inBackground?: true
+ }
+@@ -310,6 +312,10 @@ export async function startThread(
+     }
+     if (opening) {
+       options.onStarted?.(agentLaunchPromptArrived(result))
++      if (options.onChatStarted && result && !('refused' in result)) {
++        const settled = await result.structuredSettlement
++        if (settled?.kind === 'structured' && !stale()) options.onChatStarted(settled.sessionId)
++      }
+     }
+   } finally {
+     if (allocated && !used && !stale()) {

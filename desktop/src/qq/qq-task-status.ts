@@ -1,5 +1,6 @@
 import type { AgentTurnOutcome } from '../../../shared/agent-status/lifecycle/agent-turn-outcome'
 import type { AgentRowState } from '../../../shared/agent-status/presentation/agent-row-decay-state'
+import type { ConversationItem } from './conversation-service'
 
 export function qqTurnOutcome(outcome?: AgentTurnOutcome) {
   switch (outcome) {
@@ -21,4 +22,10 @@ export function qqTaskStatus(state?: AgentRowState, outcome?: AgentTurnOutcome) 
     case 'idle': return '空闲'
     default: return '状态未知'
   }
+}
+
+export function conversationStatus(row: ConversationItem) {
+  if (row.sleeping) return '休眠'
+  if (row.stopping && row.status === 'working') return '正在停止'
+  return qqTaskStatus(row.status, row.outcome)
 }

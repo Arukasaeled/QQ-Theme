@@ -127,7 +127,8 @@ function liveSideChat(bot: Bot, sessionId: string): ConversationItem | undefined
     title: structuredChatShownName(feed, sessionId) || side.title || '侧聊',
     root: summary.launchDirectory ?? '',
     updatedAt: summary.updatedAt,
-    status: state,
+    status: summary.status ? state : undefined,
+    outcome: summary.turnOutcome,
     preview: state === 'working'
       ? runningActivity(summary.toolName ?? '', summary.toolInput)
       : (summary.lastAssistantMessage || summary.latestPrompt)?.slice(0, 120).replace(/\s+/g, ' ').trim(),

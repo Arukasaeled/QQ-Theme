@@ -282,11 +282,12 @@ export function terminalConversations(
         leafId,
         split,
         ...identity,
-        ...conversationPreview(entry),
+        ...conversationPreview(entry?.restoredUnconfirmed ? undefined : entry),
         title,
         root: workspace?.path || terminal.startupCwd || provider?.cwd || '',
-        updatedAt:
-          activityTime(entry) ?? sleeping?.updatedAt ?? tab.lastFocusedAt ?? terminal.createdAt,
+        updatedAt: activityTime(entry?.restoredUnconfirmed ? undefined : entry) ?? sleeping?.updatedAt ?? 0,
+        outcome: entry?.restoredUnconfirmed ? undefined : entry?.mainAgent?.outcome,
+        stopping: !entry?.restoredUnconfirmed && entry?.mainAgent?.stopping,
         active:
           front === tab &&
           (!state.activeWorkspaceExecutionHostId ||
@@ -296,7 +297,7 @@ export function terminalConversations(
         sleeping: Boolean(
           sleeping && !processAgent && (!row || row.state === 'idle' || row.state === 'done')
         ),
-        status: row?.state ?? (sleeping ? 'idle' : undefined)
+        status: entry && !entry.restoredUnconfirmed ? row?.state : sleeping ? 'idle' : undefined
       })
     }
   }

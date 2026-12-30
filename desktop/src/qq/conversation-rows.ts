@@ -113,7 +113,7 @@ export function conversationRows(
           name: room?.group.name || workspace?.displayName || tab.label,
           title: room?.title ?? tab.customLabel ?? tab.label,
           root: workspace?.path ?? '',
-          updatedAt: tab.lastFocusedAt ?? tab.createdAt,
+          updatedAt: 0,
           active: front === tab,
           pinned: Boolean(tab.isPinned)
         })
@@ -125,6 +125,7 @@ export function conversationRows(
       const projected = projectedTabs.get(paneKey)
       const entry =
         status &&
+        !status.restoredUnconfirmed &&
         projected?.worktreeId === workspaceId &&
         (!status.worktreeId || status.worktreeId === workspaceId) &&
         (!status.tabId || status.tabId === projected.id) &&
@@ -172,7 +173,9 @@ export function conversationRows(
         bot: bot && projectConversationBot(bot),
         title,
         root,
-        updatedAt: activityTime(entry) ?? tab.lastFocusedAt ?? tab.createdAt,
+        updatedAt: activityTime(entry) ?? 0,
+        outcome: entry?.mainAgent?.outcome,
+        stopping: entry?.mainAgent?.stopping,
         status: entry && (state.agentStatusByPaneKey.projection.row(paneKey)?.state ?? entry.state),
         active: front === tab,
         pinned: Boolean(tab.isPinned)
@@ -246,7 +249,9 @@ export function conversationRows(
       agent: chat?.agent ?? identity.agent,
       title: chat?.title || (bot.chatSessionId ? '主会话' : '智能体入口'),
       root: home?.folderPath || chat?.root || '',
-      updatedAt: Math.max(bot.updatedAt, home?.lastActivityAt ?? 0, chat?.updatedAt ?? 0),
+      updatedAt: chat?.updatedAt ?? 0,
+      outcome: chat?.outcome,
+      stopping: chat?.stopping,
       status: chat?.status,
       preview: chat?.preview,
       question: chat?.question,
