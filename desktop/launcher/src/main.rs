@@ -301,7 +301,9 @@ fn launch(
         Some(13) => Err("选定的原版版本或完整提交不匹配。".into()),
         Some(14) => Err("运行资源不完整或目录联接不可用。".into()),
         Some(15) => Err("无法使用当前 Orca Profile。".into()),
-        Some(16) => Err("手机页面资源缺失、损坏或无法连接。请修复同构建的原版 Orca 或重新构建 QQ。".into()),
+        Some(16) => {
+            Err("手机页面资源缺失、损坏或无法连接。请修复同构建的原版 Orca 或重新构建 QQ。".into())
+        }
         _ => Err(format!("QQ 版异常退出，退出码 {status}")),
     }
 }
@@ -331,10 +333,13 @@ fn diagnostics(reason: &str, dir: Option<&Path>, supported: &Value) -> String {
 }
 
 fn check_compatibility(selected: Option<&Path>, supported: &Value) -> Result<String, String> {
-    let installed = selected.map(|root| json(&root.join(install::MANIFEST))).unwrap_or_default();
+    let installed = selected
+        .map(|root| json(&root.join(install::MANIFEST)))
+        .unwrap_or_default();
     let executable_matches = selected
         .and_then(|root| install::digest(&root.join("Orca.exe")).ok())
-        .as_deref() == supported["executableSha256"].as_str();
+        .as_deref()
+        == supported["executableSha256"].as_str();
     compatibility::lookup(&installed, supported, executable_matches)
 }
 
@@ -443,7 +448,8 @@ fn main() {
                     let guidance = format!(
                         "{}\n\n可继续使用已安装的原版 Orca 与 QQ 配色。QQ 启动时仍会校验完整构建及资源。", result
                     );
-                    if dialog("公开 QQ 兼容版本", &guidance, &["打开 QQ 发布页"], None) == 100 {
+                    if dialog("公开 QQ 兼容版本", &guidance, &["打开 QQ 发布页"], None) == 100
+                    {
                         let _ = Command::new(system("explorer.exe"))
                             .arg("https://github.com/Arukasaeled/QQ-Theme/releases")
                             .spawn();
