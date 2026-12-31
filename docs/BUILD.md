@@ -12,6 +12,7 @@ $out = 'D:\Build\qq-beta'
 git clone --branch v1.4.326 --depth 1 https://github.com/stablyai/orca.git $source
 New-Item -ItemType Directory -Path $out
 Set-Location $source
+$env:ORCA_PNPM_GLOBAL_VIRTUAL_STORE = '0'
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm rebuild bun
 if ((& .\node_modules\bun\bin\bun.exe --version) -ne (Get-Content node_modules/bun/package.json -Raw | ConvertFrom-Json).version) {
@@ -25,7 +26,9 @@ pnpm run typecheck:web
 node "$qq/desktop/package-portable.mjs" $source $original $dist "$out/portable"
 ~~~
 
-本机离线安装时，`pnpm rebuild bun` 曾留下 450 字节的占位文件。重新执行锁定版本包内的安装脚本 `node node_modules/bun/install.js` 或从已验证的同平台缓存恢复 Bun 1.5.0，确认实际版本后再继续。
+上游默认在本机共用虚拟存储。首次安装前将 `ORCA_PNPM_GLOBAL_VIRTUAL_STORE` 设为 `0`，让新检出的依赖和安装脚本留在本工程。已有缓存可在安装时增加 `--offline`。若 `pnpm rebuild bun` 留下 450 字节的占位文件，先确认本工程有锁定的 `@oven/bun-windows-x64`，再执行 `node node_modules/bun/install.js` 并核对实际版本。已有同版本的独立 Electron 时可直接将 `$dist` 指向含 `electron.exe` 和 `version` 的目录，跳过下载。
+
+若 Cargo 报找不到 `link.exe`，用 `Get-Command link.exe` 确认命中 MSVC 的 `bin\Hostx64\x64`。检查当前进程的 `LIB` 同时包含该工具集的 `lib\x64` 和 Windows SDK 的 `Lib\<版本>\um\x64`、`Lib\<版本>\ucrt\x64`。Visual Studio 登记路径可能已失效，可用实际安装目录下的 x64 开发者环境。回到 QQ-Theme 仓库运行 `cargo test --manifest-path desktop/launcher/Cargo.toml --locked --jobs 2`，确认链接和启动器测试均通过。
 
 两个工作流均从 `desktop/versions.json` 读取上游提交。Windows 工作流还按其版本和安装包 SHA-256 校验官方安装程序。本地保留旧安装时，可将校验后的 Windows 安装包解出 `$PLUGINSDIR/app-64.7z`，再解至 $original。构建与打包都显式传入源码、原版资源、Electron dist 和输出路径，不读取个人安装。脚本核对 Orca.exe SHA-256、版本、提交、架构和 Electron。测试时还必须隔离 Electron 的 appData 和 home，单改环境变量不足以隔离 Profile。
 
