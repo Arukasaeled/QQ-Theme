@@ -46,14 +46,16 @@ Windows Beta 工作流由手动触发，在临时 Windows runner 安装固定版
 
 ## 定向验证
 
+独立好友服务的依赖与密钥不放入桌面 ZIP。另见[本地服务测试和部署](../social/README.md)。
+
 请在干净的 QQ-Theme 提交上运行完整构建和打包。只构建渲染器无法为其他提交的主进程补记来源。发布清单中的 `qqCommit` 对应完整构建提交，`commit` 对应上游 Orca。外部清单还记录原始 ZIP 的摘要。任何一次用于交付的构建都应使用新的隔离目录。
 
-在上面的构建环境中完成覆盖层复制后，从 QQ-Theme 根目录运行以下命令。浏览器测试使用匹配上游的 Vite、Playwright 和本机 Chrome，不访问真实工作区或模型。设置可选的 `QQ_SCREEN_DIR` 可输出合成界面截图。仅测单项可在 browser.mjs 后加 `checkSettings`、`checkConversation`、`checkTranscript` 或 `checkComposer`。
+在上面的构建环境中完成覆盖层复制后，从 QQ-Theme 根目录运行以下命令。浏览器测试使用匹配上游的 Vite、Playwright 和本机 Chrome，不访问真实工作区或模型。设置可选的 `QQ_SCREEN_DIR` 可输出合成界面截图。仅测单项可在 browser.mjs 后加 `checkSettings`、`checkConversation`、`checkTranscript`、`checkSpaces`、`checkFeedback` 或 `checkComposer`。
 
 ~~~powershell
 Set-Location $qq
 $env:ORCA_CHECKOUT = $source
-node --test desktop/tests/agent-im.test.mjs desktop/tests/qq-updater-bridge.test.mjs
+node --test desktop/tests/workspace.test.mjs desktop/tests/projection.test.mjs desktop/tests/agent-im.test.mjs desktop/tests/qq-updater-bridge.test.mjs
 node desktop/tests/ui/browser.mjs
 node desktop/maintenance/verify-portable-release.mjs "$out/portable"
 $zip = (Get-ChildItem "$out/portable/*.zip").FullName
@@ -68,7 +70,7 @@ node desktop/tests/portable-auth-states.mjs $zip $original
 
 Orca 和 Electron 使用 MIT 许可，需保留声明及 Chromium notices。agent-browser 采用 Apache-2.0，还需保留 axe-core 的 MPL-2.0 与第三方声明。ripgrep 自带 licenses。固定上游的 config/packaged-runtime-node-modules.cjs 包含 @anthropic-ai/claude-agent-sdk 0.3.346，其 LICENSE.md 保留所有权利并指向[使用条款](https://code.claude.com/docs/en/legal-and-compliance)，没有确认可任意转发该二进制包。Bun AOT、orcad-template 及各原生依赖的传递许可也需要复核。随包分发意味着需持续跟踪 Electron、Chromium、Bun、SDK 和原生组件的安全更新并重建。
 
-Beta 7 继续从用户指定或自动发现的同构建目录读取资源。只有许可核对完成，并通过无原版、断网、隔离 Profile 的实测后，才适合发布自带资源版本。独立运行也需要保留 Profile 兼容检查。
+Beta 8 继续从用户指定或自动发现的同构建目录读取资源。只有许可核对完成，并通过无原版、断网、隔离 Profile 的实测后，才适合发布自带资源版本。独立运行也需要保留 Profile 兼容检查。
 
 ## 更新预检
 

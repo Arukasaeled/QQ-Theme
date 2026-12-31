@@ -1,13 +1,18 @@
 /* The data theme owns the light frame, canvas and received bubble. QQ desktop
    owns the surrounding materials, including a distinct palette for dark windows. */
 :root {
+  --qq-frame: #eef3f9;
+  --qq-inset-lg: 16px;
+  --qq-hit: 32px;
+  --qq-panel-radius: 16px;
+  --qq-title: 16px;
   --qq-input: #fff;
-  --qq-transcript: #f2f2f2;
-  --qq-list: #fafafa;
+  --qq-transcript: #f3f6fa;
+  --qq-list: #fbfcfe;
   --qq-card: #fff;
   --qq-float: #fff;
   --qq-text: #1e2229;
-  --qq-muted: #58616f;
+  --qq-muted: #515f72;
   --qq-line: rgb(22 36 56 / 10%);
   --qq-outline: rgb(22 36 56 / 20%);
   --qq-blue: color-mix(in srgb, var(--qq-action, #0072d9) 86%, #101828);
@@ -34,28 +39,30 @@
   --qq-motion-press: 70ms;
   --qq-motion-fast: 120ms;
   --qq-motion-normal: 160ms;
-  --qq-motion-panel: 200ms;
+  --qq-motion-panel: 210ms;
+  --qq-settle: 330ms;
+  --qq-spring: linear(0, .103 7%, .32 15%, .61 25%, .856 36%, .986 47%, 1.036 57%, 1.038 63%, 1.014 80%, 1);
   --qq-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 :root.dark {
-  --qq-frame: #171b22;
-  --qq-transcript: #12161c;
+  --qq-frame: #161e2b;
+  --qq-transcript: #101823;
   --qq-canvas: #1a1f27;
-  --qq-list: #1b2028;
-  --qq-input: #202630;
-  --qq-card: #232a34;
-  --qq-incoming: #29313d;
-  --qq-float: #282f3a;
+  --qq-list: #192332;
+  --qq-input: #1c2838;
+  --qq-card: #202d3d;
+  --qq-incoming: #253347;
+  --qq-float: #263447;
   --qq-text: #e8edf5;
-  --qq-muted: #acb8c9;
+  --qq-muted: #b2c1d7;
   --qq-line: rgb(194 211 237 / 12%);
   --qq-outline: rgb(194 211 237 / 24%);
   --qq-blue: color-mix(in srgb, var(--qq-highlight, #4ca9ff) 75%, white);
   --qq-send-bg: color-mix(in srgb, var(--qq-action, #0072d9) 91%, #40506b);
   --qq-outgoing: color-mix(in srgb, var(--qq-send-bg) 75%, #344966);
   --qq-selected: color-mix(in srgb, var(--qq-highlight, #4ca9ff) 19%, var(--qq-list));
-  --qq-hover: #2c3440;
+  --qq-hover: #28374a;
   --qq-success: #79d9a7;
   --qq-warning: #ffc179;
   --qq-error: #ff98a8;

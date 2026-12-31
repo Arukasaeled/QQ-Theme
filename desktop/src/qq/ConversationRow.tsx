@@ -9,6 +9,9 @@ import {
   useCallback
 } from 'react'
 import { MailOpen, MessageSquarePlus, Moon, Pencil, Pin, PinOff, Star, UserPen, X } from 'lucide-react'
+import { FolderSymlink } from 'lucide-react'
+import { sessionKey } from './workspace-model'
+import { openSpaces, useSpaces } from './workspaces'
 import { useQQProfileId } from './appearance'
 import { offersNewTopic, startQQTopic, topicHint } from './qq-new-topic'
 import { conversationStatus } from './qq-task-status'
@@ -72,6 +75,9 @@ export const ConversationRow = memo(function ConversationRow({
 }) {
   const row = useConversationPresentation(item)
   const profile = useQQProfileId()
+  const { data } = useSpaces(profile)
+  const key = !item.bot && !item.room && item.kind === 'chat' && item.sessionId
+    ? sessionKey(item.hostId, item.workspaceId, item.sessionId) : undefined
   const status = conversationStatus(row)
   const [editing, setEditing] = useState<'rename' | 'display' | null>(null)
   const [menu, setMenu] = useState(false)
@@ -196,6 +202,9 @@ export const ConversationRow = memo(function ConversationRow({
               新话题
             </ContextMenuItem>
           )}
+          {key && <ContextMenuItem onSelect={() => openSpaces({ key, title: item.title, path: item.root })}>
+            <FolderSymlink />{data.links[key]?.current ? '更改或解除工作区' : '关联工作区'}
+          </ContextMenuItem>}
           <ContextMenuItem onSelect={() => setFavorite(conversationFavoriteKey(row), !favorite)}>
             <Star className={favorite ? 'fill-current' : undefined} />
             {favorite ? '取消收藏' : '收藏会话'}

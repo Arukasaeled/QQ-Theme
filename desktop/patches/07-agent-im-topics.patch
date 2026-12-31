@@ -29,8 +29,37 @@ index 2aa08f2d..0442b8e4 100644
      steerInterrupts: transportEnabled && agentSteerInterrupts
    }
    return {
+diff --git a/src/renderer/src/components/sidebar/threads/ThreadDestinationPicker.tsx b/src/renderer/src/components/sidebar/threads/ThreadDestinationPicker.tsx
+index c95cf9e0..3dfb0f71 100644
+--- a/src/renderer/src/components/sidebar/threads/ThreadDestinationPicker.tsx
++++ b/src/renderer/src/components/sidebar/threads/ThreadDestinationPicker.tsx
+@@ -43,6 +43,7 @@ import {
+ import type { ThreadDestination } from './start-thread'
+ 
+ type Props = {
++  accessory?: React.ReactNode
+   store: Pick<
+     ActivityThreadSnapshot['storeData'],
+     'repos' | 'repoMap' | 'projectGroups' | 'folderWorkspaces' | 'worktreesByRepo'
+@@ -117,7 +118,7 @@ function copyActivityStamps(): WorkspaceActivityStampSlots {
+   }
+ }
+ 
+-export function ThreadDestinationPicker({ store, busy, isBot, launch }: Props) {
++export function ThreadDestinationPicker({ store, busy, isBot, launch, accessory }: Props) {
+   const t = useTranslate()
+   // Set while open; taken once so background work can't move rows under the pointer.
+   const [stamps, setStamps] = useState<WorkspaceActivityStampSlots | null>(null)
+@@ -240,6 +241,7 @@ export function ThreadDestinationPicker({ store, busy, isBot, launch }: Props) {
+           }
+         }}
+       >
++        {accessory}
+         <Command label={label} density="menu" filter={matchDestination}>
+           <CommandInput
+             variant="menu"
 diff --git a/src/renderer/src/components/sidebar/threads/start-thread.ts b/src/renderer/src/components/sidebar/threads/start-thread.ts
-index aa992b89..3289e8a8 100644
+index aa992b89..59ed57d0 100644
 --- a/src/renderer/src/components/sidebar/threads/start-thread.ts
 +++ b/src/renderer/src/components/sidebar/threads/start-thread.ts
 @@ -74,6 +74,8 @@ type ThreadLaunchOptions = {
@@ -38,7 +67,7 @@ index aa992b89..3289e8a8 100644
    /** Told after that whether the agent, chat or terminal has what it was sent; it never rejects. */
    onStarted?: (arrived: boolean | Promise<boolean>) => void
 +  /** An optional foreground caller needs the host-confirmed chat, never a provisional tab. */
-+  onChatStarted?: (sessionId: string) => void
++  onChatStarted?: (sessionId: string, hostId: ExecutionHostId, workspaceId: string) => void
    /** Starts it behind what the user looks at; a plain terminal has no task to start with. */
    inBackground?: true
  }
@@ -48,7 +77,7 @@ index aa992b89..3289e8a8 100644
        options.onStarted?.(agentLaunchPromptArrived(result))
 +      if (options.onChatStarted && result && !('refused' in result)) {
 +        const settled = await result.structuredSettlement
-+        if (settled?.kind === 'structured' && !stale()) options.onChatStarted(settled.sessionId)
++        if (settled?.kind === 'structured' && !stale()) options.onChatStarted(settled.sessionId, host.id, worktreeId)
 +      }
      }
    } finally {

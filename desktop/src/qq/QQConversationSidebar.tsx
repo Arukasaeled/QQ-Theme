@@ -5,12 +5,15 @@ import { getRowKey, useConversationList } from './use-conversation-list'
 import { useAppearance } from './appearance'
 import { QQNumber } from './QQNumber'
 import { appStoreActions } from '@/store/actions'
-import { ListFilter, Search, X } from 'lucide-react'
+import { openSpaces, useSpaces } from './workspaces'
+import { sessionKey, orderedSpaces } from './workspace-model'
+import { useState } from 'react'
+import { FolderCog, ListFilter, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import {
-  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup,
+  DropdownMenu, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import type { ConversationSnapshot, Conversation } from './conversation-service'
@@ -49,10 +52,17 @@ export function QQConversationSidebar({
   const { favorites, setFavorite } = useConversationFavorites(profile)
   const unread = useConversationUnread(rows)
   const { filter, select } = useQQNavigation()
+  const { data } = useSpaces(profile)
+  const [requested, setSpace] = useState('')
+  const space = requested === 'none' || data.spaces.some(s => s.id === requested) ? requested : ''
+  const scoped = useMemo(() => !space ? rows : rows.filter(row => {
+    const link = row.sessionId && data.links[sessionKey(row.hostId, row.workspaceId, row.sessionId)]
+    return (link && link.current || 'none') === space
+  }), [rows, data, space])
   const searching = Boolean(query.trim())
   const { value: appearance, update } = useAppearance()
   const { search, scroller, setScroller, visible, lock, activeRowKey, move, setFocused } =
-    useConversationList(rows, query, displays, filter, favorites, unread, appearance.waitingFirst)
+    useConversationList(scoped, query, displays, filter, favorites, unread, appearance.waitingFirst)
   const renderRow = useCallback(
     (row: Conversation) => (
       <ConversationRow
@@ -125,7 +135,7 @@ export function QQConversationSidebar({
             className="pr-7"
             variant="sidebarSearch"
             inset="leadingIcon"
-            placeholder="搜索"
+            placeholder="搜索会话"
             title="搜索当前列表，Ctrl+K 全局搜索与命令"
             aria-label="搜索智能体、会话或项目"
             value={query}
@@ -148,7 +158,7 @@ export function QQConversationSidebar({
               variant="ghost"
               size="icon-sm"
               className="qq-filter-button relative"
-              data-filtered={filter !== 'all'}
+              data-filtered={filter !== 'all' || !!space}
               aria-label={`筛选会话 · ${filters.find(([value]) => value === filter)?.[1]}${unread.size ? `，${unread.size} 个未读会话` : ''}`}
             >
               <ListFilter />
@@ -178,10 +188,25 @@ export function QQConversationSidebar({
             >
               待处理排在置顶之后
             </DropdownMenuCheckboxItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => openSpaces()}><FolderCog />管理工作区</DropdownMenuItem>
+            <DropdownMenuRadioGroup value={space} onValueChange={setSpace}>
+              <DropdownMenuRadioItem value="">所有工作区</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="none">未关联工作区</DropdownMenuRadioItem>
+              {orderedSpaces(data).map(s => <DropdownMenuRadioItem key={s.id} value={s.id} title={s.path}>
+                <span className="max-w-48 truncate">{s.pinned && '固定 · '}{s.name}</span>
+              </DropdownMenuRadioItem>)}
+            </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
         {createButton(false)}
       </div>
+      {(filter !== 'all' || searching || !!space) && (
+        <div className="qq-filter-result">
+          <span role="status" className="truncate">{space ? data.spaces.find(s => s.id === space)?.name ?? '未关联' : filters.find(([key]) => key === filter)?.[1]} · {visible.length} 个会话</span>
+          <button onClick={() => { setSpace(''); select({ filter: 'all' }); clearSearch() }}>清除条件 <X size={13} /></button>
+        </div>
+      )}
       <div
         className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto"
         aria-busy={!ready}

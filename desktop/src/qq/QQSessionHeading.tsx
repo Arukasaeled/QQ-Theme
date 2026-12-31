@@ -1,5 +1,11 @@
 import { createContext, useContext } from 'react'
-import { Pin } from 'lucide-react'
+import { findKnownWorktreeById } from '@/store/slices/worktrees/listing/detected-worktree-meta'
+import { useAppStore } from '@/store'
+import { useSpaces, openSpaces } from './workspaces'
+import { sessionKey } from './workspace-model'
+import { shareSession } from './share-source'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
+import { Folder, Pin, Share2 } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
 import { useBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
@@ -38,6 +44,10 @@ function useSessionDisplay(
 }
 
 export function QQSessionHeading({ tab }: { tab: Tab }) {
+  const { data } = useSpaces(useQQProfileId())
+  const host = useAppStoreFields(workspaceOwnerKeys, state => structuredAgentSessionOwnerForTab(state, tab))
+  const key = host && sessionKey(host, tab.worktreeId, tab.entityId)
+  const space = key && data.spaces.find(s => s.id === data.links[key]?.current)
   const { value, update } = useAppearance()
   const bot = useBotForChatTab(tab.worktreeId, tab.executionHostId)
   const display = useSessionDisplay(tab, bot)
@@ -64,7 +74,7 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
     return null
   }
   return (
-    <button
+    <><button
       type="button"
       className="qq-session-heading titlebar-no-drag"
       onClick={() => update({ sessions: false })}
@@ -86,6 +96,15 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
       <span className="qq-heading-state" data-state={rowState} data-outcome={rowState === 'done' ? live?.mainAgent?.outcome : undefined}>{task}</span>
       {tab.isPinned && <Pin aria-label="已置顶" className="size-3.5 shrink-0" />}
     </button>
+    {key && host && !bot && <button type="button" className="qq-association titlebar-no-drag"
+      title={space ? space.name + ' · ' + space.path : '关联工作区'} aria-label="会话工作区"
+      onClick={() => openSpaces({ key, title, path: findKnownWorktreeById(useAppStore.getState(), tab.worktreeId, host)?.path })}>
+      <Folder size={15} /><span>{space ? space.name : '工作区'}</span>
+    </button>}
+    {host === LOCAL_EXECUTION_HOST_ID && !bot && tab.contentType === 'agent-session' &&
+      <button type="button" className="qq-share titlebar-no-drag" title="共享此会话" aria-label="共享此会话"
+        onClick={() => shareSession(tab, title, task)}><Share2 size={15} /></button>}
+    </>
   )
 }
 

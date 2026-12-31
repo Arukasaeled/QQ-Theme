@@ -45,22 +45,6 @@ index d8530dcf..f02d307c 100644
      void pendingUpdaterSetupRegistration()?.then(rebuildSystemTrayMenu)
    }
    return tray
-diff --git a/src/main/updater/lifecycle/updater-ipc-handlers.ts b/src/main/updater/lifecycle/updater-ipc-handlers.ts
-index 5c8b5185..4e3823dd 100644
---- a/src/main/updater/lifecycle/updater-ipc-handlers.ts
-+++ b/src/main/updater/lifecycle/updater-ipc-handlers.ts
-@@ -33,7 +33,10 @@ export function registerUpdaterHandlers(): void {
- 
-   ipcMain.handle('updater:getStatus', () => getLoadedUpdateStatus())
-   ipcMain.handle('updater:getVersion', () => app.getVersion())
--  ipcMain.handle('updater:check', async (_event, options?: UpdateCheckOptions) => {
-+  ipcMain.handle('updater:check', async (event, options?: UpdateCheckOptions) => {
-+    if (globalThis.qqDesktopUpdates && !isFullTrustUIRenderer(event.sender)) {
-+      throw new Error('Unauthorized QQ updater sender')
-+    }
-     await ensureAutoUpdaterConfigured()
-     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
-   })
 diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
 index ab48e969..136a23d1 100644
 --- a/src/main/updater/lifecycle/updater-setup.ts
@@ -319,3 +303,67 @@ index b5131213..e05513cd 100644
    | { state: 'checking'; userInitiated?: boolean }
    | {
        state: 'available'
+diff --git a/src/main/updater/lifecycle/updater-ipc-handlers.ts b/src/main/updater/lifecycle/updater-ipc-handlers.ts
+index 5c8b5185..df15d6fd 100644
+--- a/src/main/updater/lifecycle/updater-ipc-handlers.ts
++++ b/src/main/updater/lifecycle/updater-ipc-handlers.ts
+@@ -31,9 +31,22 @@ export function registerUpdaterHandlers(): void {
+     ipcMain.removeHandler(channel)
+   }
+ 
++  for (const channel of ['qq:pickFolder', 'qq:social']) {
++    ipcMain.removeHandler(channel)
++    ipcMain.handle(channel, async (event, action: unknown, data: unknown) => {
++      if (event.senderFrame !== event.sender.mainFrame || !isFullTrustUIRenderer(event.sender)) {
++        throw Error('Unauthorized QQ sender')
++      }
++      const bridge = await import('../qq-bridge')
++      return channel === 'qq:pickFolder' ? bridge.pickFolder() : bridge.social(action, data)
++    })
++  }
+   ipcMain.handle('updater:getStatus', () => getLoadedUpdateStatus())
+   ipcMain.handle('updater:getVersion', () => app.getVersion())
+-  ipcMain.handle('updater:check', async (_event, options?: UpdateCheckOptions) => {
++  ipcMain.handle('updater:check', async (event, options?: UpdateCheckOptions) => {
++    if (globalThis.qqDesktopUpdates && !isFullTrustUIRenderer(event.sender)) {
++      throw new Error('Unauthorized QQ updater sender')
++    }
+     await ensureAutoUpdaterConfigured()
+     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
+   })
+diff --git a/src/preload/api-types.ts b/src/preload/api-types.ts
+index 975dbdd6..faf7cd0d 100644
+--- a/src/preload/api-types.ts
++++ b/src/preload/api-types.ts
+@@ -170,6 +170,11 @@ export type PreloadApi = {
+   ephemeralVm: EphemeralVmApi
+   cache: WorkspaceSessionApi['cache']
+   session: WorkspaceSessionApi['session']
++  qq?: {
++    pickFolder: () => Promise<{ path: string; git?: { repo: string; branch: string } } | null>
++    social: (action: string, data?: unknown) => Promise<unknown>
++    listen: (listener: () => void) => () => void
++  }
+   updater: UpdaterApi
+   notebook: FilesystemApi['notebook']
+   docPreview: DocPreviewApi['docPreview']
+diff --git a/src/preload/index.ts b/src/preload/index.ts
+index 2f313e96..3a42b0ef 100644
+--- a/src/preload/index.ts
++++ b/src/preload/index.ts
+@@ -194,6 +194,15 @@ const api = {
+   ephemeralVm: ephemeralVmApi,
+   cache: cacheApi,
+   session: sessionApi,
++  qq: {
++    pickFolder: () => ipcRenderer.invoke('qq:pickFolder'),
++    social: (action, data) => ipcRenderer.invoke('qq:social', action, data),
++    listen: (listener) => {
++      const changed = () => listener()
++      ipcRenderer.on('qq:changed', changed)
++      return () => { ipcRenderer.removeListener('qq:changed', changed) }
++    }
++  },
+   updater: updaterApi,
+   docPreview: docPreviewApi,
+   notebook: notebookApi,

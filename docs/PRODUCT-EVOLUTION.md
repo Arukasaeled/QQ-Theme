@@ -1,6 +1,6 @@
 # Orca QQ 产品演进计划
 
-**状态**　待启动。以 Beta 7 为开发起点，Beta 6 为最终视觉对照。A–E 为执行顺序，既有候选的真机验收单独记录。好友关系与单会话只读共享已列入本轮开发范围。
+**状态**　Beta 8 已进入本地候选实现与验收。下列为需求基线，实际范围见[审计与设计](EVOLUTION-DESIGN.md)和[好友服务](../social/README.md)。以 Beta 7 为开发起点，Beta 6 为最终视觉对照。A–E 为执行顺序，既有候选的真机验收单独记录。好友关系与单会话只读共享已列入本轮开发范围。
 
 **产品方向**　Beauty is Productivity。Session 组织会话与任务，Workspace 提供可选工作环境，People 建立协作关系，Agent 负责执行。保留 QQ 主界面和操作习惯，不引入 Orca 的 Bots + Projects 导航或强制项目层级。
 

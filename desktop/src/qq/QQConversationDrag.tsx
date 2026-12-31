@@ -16,6 +16,8 @@ import {
 import type { Conversation } from './conversation-service'
 import type { PaneColumnSplitTarget } from '@/components/tab-group/drag/tab-drop-zone'
 
+import { settleDrag } from './physical'
+
 const DRAG_DISTANCE = 7
 
 type Point = { x: number; y: number }
@@ -90,6 +92,7 @@ export function QQConversationDrag({
   rows: readonly Conversation[]
   getName: (row: Conversation) => string
 }) {
+  const labelRef = useRef<HTMLDivElement>(null)
   const [preview, setPreview] = useState<{ point: Point; target: Target | null; label: string }>()
   const latest = useRef({ rows, getName })
   useLayoutEffect(() => { latest.current = { rows, getName } }, [rows, getName])
@@ -97,8 +100,9 @@ export function QQConversationDrag({
     if (!list) return
     let drag: Drag | null = null
     let suppressClick: HTMLButtonElement | null = null
-    function clear() {
+    function clear(accepted = false) {
       const current = drag
+      if (current?.moved) settleDrag(labelRef.current, current.source, accepted)
       drag = null
       if (current?.source.hasPointerCapture(current.id)) current.source.releasePointerCapture(current.id)
       setPreview(undefined)
@@ -136,7 +140,7 @@ export function QQConversationDrag({
     function up(event: PointerEvent) {
       if (!drag || drag.id !== event.pointerId) return
       const { moved, row } = drag
-      clear()
+      clear(moved && !!targetAt(row, { x: event.clientX, y: event.clientY }))
       if (moved && latest.current.rows.some((entry) => entry.key === row.key)) commit(row, { x: event.clientX, y: event.clientY }, { x: event.screenX, y: event.screenY })
     }
     function cancel(event: PointerEvent) {
@@ -157,6 +161,7 @@ export function QQConversationDrag({
         event.stopPropagation()
       }
     }
+    const blur = () => clear()
     list.addEventListener('pointerdown', down)
     window.addEventListener('pointermove', move, true)
     window.addEventListener('pointerup', up, true)
@@ -164,7 +169,7 @@ export function QQConversationDrag({
     window.addEventListener('lostpointercapture', cancel, true)
     window.addEventListener('keydown', key, true)
     window.addEventListener('click', click, true)
-    window.addEventListener('blur', clear)
+    window.addEventListener('blur', blur)
     return () => {
       clear()
       list.removeEventListener('pointerdown', down)
@@ -174,7 +179,7 @@ export function QQConversationDrag({
       window.removeEventListener('lostpointercapture', cancel, true)
       window.removeEventListener('keydown', key, true)
       window.removeEventListener('click', click, true)
-      window.removeEventListener('blur', clear)
+      window.removeEventListener('blur', blur)
     }
   }, [list])
 
@@ -188,7 +193,7 @@ export function QQConversationDrag({
       {bounds && edge && <div className="qq-drag-split" data-edge={edge} style={{
         left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height
       }} />}
-      <div className="qq-drag-label" style={{
+      <div ref={labelRef} className="qq-drag-label" style={{
         left: Math.max(8, Math.min(window.innerWidth - 214, preview.point.x + 14)),
         top: Math.max(8, Math.min(window.innerHeight - 38, preview.point.y + 12))
       }}>

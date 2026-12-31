@@ -6,7 +6,7 @@ import { setRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
 import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
-import { QQNavigationProvider } from '@/qq/QQNavigation'
+import { QQNavigationProvider, QQNavigationRail } from '@/qq/QQNavigation'
 import { QQConversationSidebar } from '@/qq/QQConversationSidebar'
 import { qqContactId } from '@/qq/qq-contacts'
 import { useConversationDisplays } from '@/qq/conversation-displays'
@@ -58,7 +58,7 @@ function Transcript() {
 const rows = Array.from({ length: 40 }, (_, i) => ({
   key: 'row-' + i, name: 'Codex', kind: 'chat', agent: 'codex', title: '会话 ' + (i + 1),
   hostId: i === 2 ? 'runtime:remote' : 'local', workspaceId: i < 3 ? 'project' : 'another',
-  sessionId: 'fixture-' + i, updatedAt: 0, root: '测试工作区', active: i === 0, open: () => {}
+  sessionId: 'fixture-' + i, updatedAt: 0, root: '测试工作区', active: i === 0, canPin: () => false, open: () => {}
 }))
 
 function Conversation() {
@@ -70,6 +70,7 @@ function Conversation() {
       { name: '小程', project: '桌面', avatar: null })}>本机改名</button>
     <button onClick={() => setProfile(profile === 'a' ? 'b' : 'a')}>切换资料</button>
     <div className="flex" style={{ height: 380 }}>
+      {window.scene === 'spaces' && <div className="flex"><QQNavigationRail listVisible /></div>}
       <div style={{ width: 260 }} className="shrink-0">
         <QQConversationSidebar rows={rows} ready profile={profile} query={query}
           setQuery={setQuery} createButton={() => null} />
@@ -86,7 +87,7 @@ function Conversation() {
 
 const at = 1800000000000
 const build = {
-  version: '1.4.326', desktopVersion: '1.0.0-beta.7', electronVersion: '45.8.2',
+  version: '1.4.326', desktopVersion: '1.0.0-beta.8', electronVersion: '45.8.2',
   entryMode: 'portable', qqCommit: 'a'.repeat(40), commit: 'b'.repeat(40),
   mobilePageVersion: 8, mobileProtocolVersion: 3, mobileMinProtocolVersion: 2,
   orca: { phase: 'checked', lastSuccess: {
@@ -115,6 +116,8 @@ function Settings() {
 }
 
 function setup() {
+  window.api.qq = undefined
+  window.api.orcaProfiles.onAuthStatusChanged = () => () => {}
   window.api.ui.isMaximized = async () => false
   window.api.ui.onMaximizeChanged = (fn) => {
     window.maximizeFixture = fn
@@ -135,7 +138,7 @@ export const workedTurnFolded = defineFixture({
     <QQNavigationProvider>
       <div id="sample" className="bg-background text-foreground" style={{ width: window.sampleWidth }}>
         {window.scene === 'settings' ? <Settings /> :
-          window.scene === 'contacts' ? <Conversation /> : <Transcript />}
+          ['contacts','spaces'].includes(window.scene) ? <Conversation /> : <Transcript />}
       </div>
     </QQNavigationProvider>
   </QQChatLayoutContext>,

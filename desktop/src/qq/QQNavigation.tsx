@@ -17,11 +17,15 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getEffectiveKeybindingsForAction } from '../../../shared/keybindings/effective'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { QQChatLayoutContext } from './qq-chat-layout'
+import { useRailPhysics } from './physical'
 import { useQQScrollbars } from './use-qq-scrollbars'
 import { useQQProfileId } from './appearance'
 import { openQQDirectory, QQ_DIRECTORY_OPEN, type QQDirectoryRequest } from './qq-directory'
 import type { ConversationFilter } from './use-conversation-list'
 
+import { SocialHub, FriendsButton } from './SocialHub'
+import { spaceEvent, type SpaceRequest } from './workspaces'
+const QQSpaces = lazy(() => import('./QQSpaces').then(({ QQSpaces }) => ({ default: QQSpaces })))
 const QQPeople = lazy(() => import('./QQPeople').then(({ QQPeople }) => ({ default: QQPeople })))
 
 type View = { projects: boolean; filter: ConversationFilter }
@@ -32,6 +36,7 @@ const NavigationContext = createContext<Navigation>({ ...initial, select: () => 
 export function QQNavigationProvider({ children }: { children: ReactNode }) {
   const qqChat = useContext(QQChatLayoutContext)
   useQQScrollbars(qqChat)
+  useRailPhysics(qqChat)
   // Main normally intercepts the shortcut. Handle keys forwarded to the chat renderer
   // without taking Ctrl+K from terminals, Markdown link editors or a remapped command.
   useEffect(() => {
@@ -54,6 +59,14 @@ export function QQNavigationProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', openPalette, true)
   }, [qqChat])
   const profile = useQQProfileId()
+  const [space, setSpace] = useState<SpaceRequest>()
+  useEffect(() => {
+    setSpace(undefined)
+    if (!qqChat) return
+    const open = (e: Event) => setSpace((e as CustomEvent<SpaceRequest>).detail)
+    window.addEventListener(spaceEvent, open)
+    return () => window.removeEventListener(spaceEvent, open)
+  }, [profile, qqChat])
   const [directory, setDirectory] = useState<QQDirectoryRequest | null>(null)
   useEffect(() => {
     setDirectory(null)
@@ -75,7 +88,10 @@ export function QQNavigationProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ ...view, select }), [view, select])
   return (
     <NavigationContext value={value}>
-      {children}
+      <SocialHub profile={profile} enabledHere={qqChat}>{children}</SocialHub>
+      {qqChat && space && <Suspense fallback={null}>
+        <QQSpaces key={profile} profile={profile} request={space} close={() => setSpace(undefined)} />
+      </Suspense>}
       {qqChat && directory && (
         <Suspense fallback={null}>
           <QQPeople
@@ -126,7 +142,8 @@ export function QQNavigationRail({ listVisible }: { listVisible: boolean }) {
         onClick={() => selectView(initial, 'chat')}>
         <MessageCircle />
       </Button>
-      <Button variant="ghost" size="icon-sm" aria-label="联系人" title="联系人"
+      <FriendsButton />
+      <Button variant="ghost" size="icon-sm" aria-label="联系人" title="智能体联系人"
         aria-haspopup="dialog" onClick={() => openQQDirectory('contacts')}>
         <UsersRound />
       </Button>

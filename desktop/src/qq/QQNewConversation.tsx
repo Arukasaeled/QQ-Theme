@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQQProfileId } from './appearance'
+import { rememberSpace, useSpaces } from './workspaces'
+import { orderedSpaces, sessionKey } from './workspace-model'
+import type { ConversationItem } from './conversation-service'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
@@ -66,7 +70,8 @@ export function useNewConversation(onLaunch: () => void) {
   const pending = useRef<ChatOpenIntent | null>(null)
   useEffect(() => () => pending.current?.stop(), [])
 
-  async function launch(destination: ThreadDestination) {
+  const profile = useQQProfileId()
+  async function launch(destination: ThreadDestination, space?: string) {
     if (pending.current) {
       return
     }
@@ -77,7 +82,7 @@ export function useNewConversation(onLaunch: () => void) {
     const delay = setTimeout(() => setStatus('loading'), 200)
     try {
       onLaunch()
-      await startThread(destination, intent.moved)
+      await startThread(destination, intent.moved, { onChatStarted: (id, host, workspace) => rememberSpace(profile, space || null, host, workspace, id) })
     } catch (error) {
       if (!intent.moved()) {
         toast.error(error instanceof Error ? error.message : '无法新建会话')
@@ -93,13 +98,28 @@ export function useNewConversation(onLaunch: () => void) {
 }
 
 export function QQNewConversation({
+  active,
   showLabel,
   showSpinner,
   ...picker
-}: ReturnType<typeof useNewConversation> & { showLabel?: boolean }) {
+}: ReturnType<typeof useNewConversation> & { showLabel?: boolean; active?: ConversationItem }) {
+  const { data } = useSpaces(useQQProfileId())
+  const [choice, setChoice] = useState<string>()
+  const current = active?.sessionId && data.links[sessionKey(active.hostId, active.workspaceId, active.sessionId)]?.current
+  const selected = choice ?? (current || '')
   return (
     <span className="qq-new-conversation" aria-busy={picker.busy}>
-      <ThreadDestinationPicker {...picker} />
+      <ThreadDestinationPicker {...picker} launch={target => {
+        setChoice(undefined)
+        void picker.launch(target, selected)
+      }} accessory={data.spaces.length ? <label className="qq-new-space">
+        关联工作区
+        <select value={selected} onChange={e => setChoice(e.target.value)}>
+          <option value="">不关联</option>
+          {orderedSpaces(data).map(s => <option key={s.id} value={s.id}>{s.pinned && '固定 · '}{s.name}</option>)}
+        </select>
+        <small>下方单独选择实际启动位置</small>
+      </label> : null} />
       <span className="qq-new-conversation-label" aria-hidden="true">
         {showSpinner ? <LoadingSpinner className="size-4" /> : <Plus className="size-4" />}
         {showLabel && '新建会话'}

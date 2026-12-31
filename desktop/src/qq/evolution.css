@@ -1,0 +1,99 @@
+@import './panels.css';
+
+/* Keep every control's physical target still. The ink moves independently. */
+.qq-navigation > button {
+  border-radius: var(--qq-radius);
+  &[aria-current='page'] {
+    background: var(--qq-blue);
+    color: var(--qq-canvas);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--qq-blue) 18%, transparent);
+    &:focus-visible { outline-color: var(--qq-canvas); }
+  }
+}
+.qq-filter-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 14px var(--qq-inset);
+  color: var(--qq-muted);
+  font-size: var(--qq-label);
+  border-bottom: 1px solid var(--qq-line);
+  button {
+    display: flex;
+    align-items: center;
+    gap: var(--qq-gap);
+    min-height: var(--qq-hit);
+    padding-inline: var(--qq-inset);
+    color: var(--qq-blue);
+    border-radius: var(--qq-radius-sm);
+    &:hover { background: var(--qq-hover); }
+  }
+}
+.qq-conversation-header {
+  > button, > .qq-new-conversation { width: var(--qq-hit); height: var(--qq-hit); }
+  > .qq-new-conversation {
+    color: var(--qq-blue);
+    background: var(--qq-selected);
+    border-radius: var(--qq-radius);
+  }
+  input { border-radius: var(--qq-radius); }
+  .qq-clear { width: 22px; height: 22px; top: calc(50% - 11px); right: 4px; }
+}
+.qq-conversation-row {
+  width: calc(100% - 12px);
+  margin-inline: 6px;
+  padding-inline: 10px;
+  border-radius: var(--qq-radius-lg);
+  background-clip: padding-box;
+  &[data-current='true']::before {
+    inset-inline-start: 0;
+    inset-block: 29%;
+    border-radius: var(--qq-radius-sm);
+  }
+  [data-qq-task] { font-variant-numeric: tabular-nums; }
+  time { font-size: var(--qq-caption); }
+  .qq-summary { font-size: var(--qq-label); }
+}
+.qq-conversation-header + .scrollbar-sleek, .qq-filter-result + .scrollbar-sleek {
+  padding-block: 6px;
+}
+:root[data-qq-motion] :is([data-slot$='menu-content'], [data-slot$='menu-sub-content']) {
+  padding: var(--qq-gap);
+  border-radius: var(--qq-radius-lg);
+  [role^='menuitem'] { min-height: var(--qq-hit); border-radius: calc(var(--qq-radius-lg) - var(--qq-gap)); }
+}
+[data-qq-chat] .qq-session-heading .qq-heading-state {
+  line-height: 20px;
+  padding-inline: 7px;
+  border-radius: var(--qq-radius);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+[data-qq-chat] [data-native-chat-dock]:has([data-qq-composer]):focus-within {
+  box-shadow: 0 -2px 10px color-mix(in srgb, var(--qq-focus) 7%, transparent);
+}
+[data-qq-chat] [data-qq-composer-toolbar] button:hover { color: var(--qq-blue); }
+[data-qq-chat] [data-qq-message] button:focus-visible { border-radius: var(--qq-radius-sm); }
+:root[data-qq-motion] [data-sonner-toast] {
+  border-color: var(--qq-line);
+  box-shadow: var(--qq-elevation);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-qq-motion='auto'] {
+    :is(.qq-navigation > button, .qq-new-conversation-label, .qq-titlebar button,
+        [data-qq-composer-toolbar] button, [data-qq-message] button) > svg {
+      transition: scale var(--qq-settle) var(--qq-spring);
+    }
+    :is(.qq-navigation > button:enabled:active, .qq-titlebar button:enabled:active,
+        .qq-new-conversation:active .qq-new-conversation-label, [data-qq-composer-toolbar] button:enabled:active,
+        [data-qq-message] button:enabled:active) > svg {
+      scale: .82;
+      transition: scale var(--qq-motion-press) var(--qq-ease-out);
+    }
+    .qq-conversation-row .qq-conversation-avatar { transition: scale var(--qq-settle) var(--qq-spring); }
+    .qq-conversation-row:active .qq-conversation-avatar { scale: .94; transition-duration: var(--qq-motion-press); }
+    .qq-drag-label, .qq-filter-result {
+      transition: opacity var(--qq-motion-fast), scale var(--qq-settle) var(--qq-spring);
+      @starting-style { opacity: .4; scale: .94; }
+    }
+  }
+}

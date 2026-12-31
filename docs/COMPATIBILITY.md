@@ -1,6 +1,6 @@
 # 版本兼容与验证范围
 
-| 项目 | 桌面 Beta 1.0.0-beta.7 |
+| 项目 | 桌面 Beta 1.0.0-beta.8 |
 | --- | --- |
 | 系统 | Windows x64 |
 | 原版 Orca | 1.4.326，提交 `27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2`，注册表、默认目录或手选原版程序 |
@@ -10,6 +10,10 @@
 | 安装与升级 | 解压安装。原版负责自身的自动更新。Beta 失配时从开始菜单启动原版。 |
 
 Orca 1.4.323（`d0ea8932dcc60124d16507afa9c7b3b31a541d27`）请使用 [Beta 3 和校验文件](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3)。新旧包不能互换。
+
+## Beta 8 本地候选
+
+沿用 Beta 7 的精确匹配门禁。好友服务使用独立 Node 24 进程，桌面 ZIP 不携带证书、私钥或数据库。账号验证、单机协议验证和官方跨账号联验各自独立。[配置与限制](../social/README.md)
 
 ## Beta 7 本地候选
 

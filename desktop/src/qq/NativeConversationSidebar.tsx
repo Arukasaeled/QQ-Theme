@@ -19,7 +19,7 @@ function ProfileSidebar({ profile }: { profile: string }) {
       profile={profile}
       query={query}
       setQuery={setQuery}
-      createButton={(showLabel) => <QQNewConversation {...picker} showLabel={showLabel} />}
+      createButton={(showLabel) => <QQNewConversation active={snapshot.rows.find(row => row.active)} {...picker} showLabel={showLabel} />}
     />
   )
 }

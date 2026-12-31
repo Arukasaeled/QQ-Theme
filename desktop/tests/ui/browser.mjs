@@ -5,6 +5,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import versions from '../../versions.json' with { type: 'json' }
+import { checkSpaces } from './spaces.mjs'
 import { checkConversation, checkSettings, checkFeedback, checkTranscript, checkComposer } from './scenes.mjs'
 
 const here = import.meta.dirname
@@ -79,7 +80,7 @@ try {
   const shot = async (name, selector = '#sample') => {
     if (shots) await page.locator(selector).screenshot({ path: path.join(shots, name + '.png'), animations: 'disabled' })
   }
-  const cases = [checkSettings, checkFeedback, checkConversation, checkTranscript, checkComposer]
+  const cases = [checkSettings, checkFeedback, checkConversation, checkTranscript, checkComposer, checkSpaces]
     .filter((test) => !process.argv[2] || process.argv[2] === test.name)
   assert.ok(cases.length, 'Unknown browser scene')
   for (const test of cases) {

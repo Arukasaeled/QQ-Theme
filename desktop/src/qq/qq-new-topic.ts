@@ -16,6 +16,8 @@ import type { ConversationItem } from './conversation-service'
 import { isWorkspaceOwnedByThisWindow } from './host/ownership'
 import { markTopicStart, readTopicConfig, topicKey } from './qq-topic-options'
 
+import { changeSpaces } from './workspaces'
+import { linkSpace, sessionKey } from './workspace-model'
 const pending = new Set<string>()
 const efforts = new Map(Object.entries({ minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '极高' }))
 
@@ -71,6 +73,10 @@ export async function startQQTopic(row: ConversationItem, profile: string) {
   existing.add(sessionId)
   const remember = (id: string) => {
     if (stale() || !id || existing.has(id)) return false
+    if (!row.bot) void changeSpaces(profile, data => {
+      const source = data.links[sessionKey(hostId, workspaceId, sessionId)]?.current
+      if (source) linkSpace(data, sessionKey(hostId, workspaceId, id), source, true)
+    })
     if (!markTopicStart(topicKey(profile, hostId, workspaceId, id))) {
       toast.error('新会话已创建，无法保存话题分隔标记')
     }
