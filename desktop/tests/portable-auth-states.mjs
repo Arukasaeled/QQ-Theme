@@ -34,13 +34,16 @@ async function disposeFixture() {
     const script = [
       "$ErrorActionPreference = 'Stop'",
       "$root = $env:QQ_FIXTURE_PATH + [IO.Path]::DirectorySeparatorChar",
-      'Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,ExecutablePath |',
+      'Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,ExecutablePath,Name |',
       'Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) } |',
-      'ForEach-Object { Write-Output ([string]$_.ProcessId + " " + [string]$_.ParentProcessId) }'
+      'ForEach-Object { Write-Output ([string]$_.ProcessId + " " + [string]$_.ParentProcessId + " " + $_.Name) }'
     ].join('\n')
     return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
       env: { ...process.env, QQ_FIXTURE_PATH: work }, encoding: 'utf8', windowsHide: true, timeout: 12000
-    }).trim().split(/\r?\n/).filter(Boolean).map((row) => row.split(' ').map(Number))
+    }).trim().split(/\r?\n/).filter(Boolean).map((row) => {
+      const [pid, parent, ...name] = row.split(' ')
+      return [Number(pid), Number(parent), name.join(' ')]
+    })
   }
   let remaining = owned()
   if (remaining.length) {
@@ -48,7 +51,7 @@ async function disposeFixture() {
     remaining = owned()
   }
   if (remaining.length) {
-    console.error('Fixture did not exit normally (pid, parent)', remaining)
+    console.error('Fixture did not exit normally (pid, parent, executable)', remaining)
     for (const [pid] of remaining) {
       if (pid > 0 && owned().some(([id]) => id === pid)) process.kill(pid)
     }
@@ -160,6 +163,12 @@ const setAppUserModelId = app.setAppUserModelId.bind(app)
 app.setAppUserModelId = (value) => { notificationId = value; return setAppUserModelId(value) }
 let tested = false
 let fixtureAuth
+// Plain quit keeps detached terminals available for a later launch. Only in this
+// disposable app, notify Orca's dev-parent handler to close the isolated daemon too.
+function finishFixture() {
+  assert.equal(app.getPath('userData'), fixture.data)
+  if (!process.emit('SIGTERM')) app.quit()
+}
 const handle = ipcMain.handle.bind(ipcMain)
 ipcMain.handle = (key, callback) => {
   if (key === 'orcaProfiles:authStatus') return handle(key, (event, ...args) => {
@@ -328,13 +337,19 @@ async function verify() {
   if (run === 'b') assert.notEqual(result.settingsBefore, 17)
   log('PASS renderer profile ' + run + ' ' + JSON.stringify({ active: result.active, auth: result.auth, entry: result.update.entryMode, visible: win.isVisible(), pane: result.pane, fontSize: result.settingsAfter, notificationId: 'electron.exe' }))
   if (run === 'a') {
-    const timer = setInterval(() => { if (fs.existsSync(fixture.releaseFile)) { clearInterval(timer); app.quit() } }, 100)
+    const timer = setInterval(() => { if (fs.existsSync(fixture.releaseFile)) { clearInterval(timer); finishFixture() } }, 100)
   } else if (run === 'b') await switchProfile('local-default')
-  else app.quit()
+  else finishFixture()
 }
-const poll = setInterval(() => { void verify().catch(error => { log('FAIL ' + error.stack); app.exit(0) }) }, 250)
+function abortFixture(reason) {
+  clearInterval(poll)
+  log('FAIL ' + reason)
+  setTimeout(() => app.exit(0), 3500).unref()
+  finishFixture()
+}
+const poll = setInterval(() => { void verify().catch(error => abortFixture(error.stack)) }, 250)
 app.once('will-quit', () => clearInterval(poll))
-setTimeout(() => { log('FAIL timeout'); app.exit(0) }, 30000).unref()
+setTimeout(() => abortFixture('timeout'), 30000).unref()
 require('./original.cjs')
 `)
 
