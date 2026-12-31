@@ -1,6 +1,6 @@
 # 构建 Windows x64 Beta
 
-需要 Windows x64、Git、Node 24、pnpm 12.18.0、Rust stable MSVC x64、Visual Studio C++ 构建工具和 Windows SDK，及一份经过校验的官方 Orca 1.4.326 Windows x64 安装或解压资源。使用独立源码目录。构建会在其中应用补丁、复制 Overlay 并写入 `out`。
+需要 Windows x64、Git、Node 24、pnpm 12.18.0、Rust stable MSVC x64（含 rust-docs）、Visual Studio C++ 构建工具和 Windows SDK，及一份经过校验的官方 Orca 1.4.326 Windows x64 安装或解压资源。使用独立源码目录。构建会在其中应用补丁、复制 Overlay 并写入 `out`。
 
 在 x64 开发者 PowerShell 中进入 QQ-Theme 仓库根目录。将下面的目录换成自己的绝对路径。`$out` 是创建的输出根目录，其父目录必须已存在。打包前，`$out\portable` 必须尚不存在。
 
@@ -36,7 +36,7 @@ node "$qq/desktop/package-portable.mjs" $source $original $dist "$out/portable"
 
 构建从固定原版安装取用手机页面，通过目录摘要和上游校验器后复制到 `out/mobile-web`，启用 `--preview` 时也复制到预览目录。打包前再次校验原版和构建输出。ZIP 带手机页面校验代码及摘要，启动时连接选定原版中的页面目录。页面版本、协议和联机验收见[手机远控](MOBILE.md)。
 
-打包脚本用 Cargo 锁定依赖并静态链接 C 运行库，生成 `Orca QQ.exe`。ZIP 包含编译后的 Orca 应用、QQ 入口、Electron 45.8.2 的 `default_app.asar`、许可证与少量需要校验真实路径的原生模块。启动时复用本机原版的 Electron 和其他资源。输出目录包含暂存文件、最终 ZIP 和同名 `.zip.sha256` 校验文件。Cargo 默认使用一个编译任务，可用 `CARGO_BUILD_JOBS` 调整。版本固定在 `desktop/versions.json`，升级桌面版时同步修改 `desktop/launcher/Cargo.toml` 和锁文件。
+打包脚本从 Cargo 的构建记录收集 Windows 启动器及构建依赖的许可文件，另附 Rust 标准库和 node-addon-api 声明。若使用最小 Rust 工具链，请先用 rustup component add rust-docs 补齐许可原文。打包脚本用 Cargo 锁定依赖并静态链接 C 运行库，生成 `Orca QQ.exe`。ZIP 包含编译后的 Orca 应用、QQ 入口、Electron 45.8.2 的 `default_app.asar`、许可证与少量需要校验真实路径的原生模块。启动时复用本机原版的 Electron 和其他资源。输出目录包含暂存文件、最终 ZIP 和同名 `.zip.sha256` 校验文件。Cargo 默认使用一个编译任务，可用 `CARGO_BUILD_JOBS` 调整。版本固定在 `desktop/versions.json`，升级桌面版时同步修改 `desktop/launcher/Cargo.toml` 和锁文件。
 
 构建会把 `desktop/main` 复制到上游 `src/main/updater`，把 `desktop/src` 复制到 `src/renderer/src`。发布时保留安装包外的清单，其中包含 ZIP 文件名及摘要。
 
@@ -44,13 +44,31 @@ node "$qq/desktop/package-portable.mjs" $source $original $dist "$out/portable"
 
 Windows Beta 工作流由手动触发，在临时 Windows runner 安装固定版本的原版 Orca，编译并依次检查 Node、Renderer 类型，再将 ZIP、SHA-256 校验文件和外部兼容清单 `qq-desktop.json` 上传为 CI artifact。工作流不会启动 QQ 版或发布 GitHub Release。检查工作流由 PR 或手动触发，验证补丁、市场插件清单和主题 JSON，并检查打包与入口脚本的语法。
 
+## 定向验证
+
+请在干净的 QQ-Theme 提交上运行完整构建和打包。只构建渲染器无法为其他提交的主进程补记来源。发布清单中的 `qqCommit` 对应完整构建提交，`commit` 对应上游 Orca。外部清单还记录原始 ZIP 的摘要。任何一次用于交付的构建都应使用新的隔离目录。
+
+在上面的构建环境中完成覆盖层复制后，从 QQ-Theme 根目录运行以下命令。浏览器测试使用匹配上游的 Vite、Playwright 和本机 Chrome，不访问真实工作区或模型。设置可选的 `QQ_SCREEN_DIR` 可输出合成界面截图。仅测单项可在 browser.mjs 后加 `checkSettings`、`checkConversation`、`checkTranscript` 或 `checkComposer`。
+
+~~~powershell
+Set-Location $qq
+$env:ORCA_CHECKOUT = $source
+node --test desktop/tests/agent-im.test.mjs desktop/tests/qq-updater-bridge.test.mjs
+node desktop/tests/ui/browser.mjs
+node desktop/maintenance/verify-portable-release.mjs "$out/portable"
+$zip = (Get-ChildItem "$out/portable/*.zip").FullName
+node desktop/tests/portable-auth-states.mjs $zip $original
+~~~
+
+便携测试在系统临时目录或指定的 `QQ_SMOKE_ROOT` 下创建独立目录，覆写仅限测试副本的 Electron 路径，检查两个本地 Profile、单实例、登录请求与移动端选项。浏览器交接在测试进程内被接收并取消，不会进行账号授权或手机配对。测试退出时检查本轮进程并移除临时副本，保留宿主和原 ZIP。
+
 ## 独立便携包评估
 
 按 1.4.326 的运行文件、辅助程序、原生模块、清单及许可证统计，自带资源约增加 687 MiB，按逐文件 DEFLATE 估算 ZIP 增加约 298 MiB，合计约 369 MiB。这个估算不含 ZIP 目录开销。原版的 app.asar、安装器和更新器不在范围内。
 
 Orca 和 Electron 使用 MIT 许可，需保留声明及 Chromium notices。agent-browser 采用 Apache-2.0，还需保留 axe-core 的 MPL-2.0 与第三方声明。ripgrep 自带 licenses。固定上游的 config/packaged-runtime-node-modules.cjs 包含 @anthropic-ai/claude-agent-sdk 0.3.346，其 LICENSE.md 保留所有权利并指向[使用条款](https://code.claude.com/docs/en/legal-and-compliance)，没有确认可任意转发该二进制包。Bun AOT、orcad-template 及各原生依赖的传递许可也需要复核。随包分发意味着需持续跟踪 Electron、Chromium、Bun、SDK 和原生组件的安全更新并重建。
 
-Beta 5 继续从用户指定或自动发现的同构建目录读取资源。只有许可核对完成，并通过无原版、断网、隔离 Profile 的实测后，才适合发布自带资源版本。独立运行也需要保留 Profile 兼容检查。
+Beta 6 继续从用户指定或自动发现的同构建目录读取资源。只有许可核对完成，并通过无原版、断网、隔离 Profile 的实测后，才适合发布自带资源版本。独立运行也需要保留 Profile 兼容检查。
 
 ## 更新预检
 

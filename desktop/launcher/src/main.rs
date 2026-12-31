@@ -203,12 +203,24 @@ fn launch(
         return Err("无法定位当前用户的 Orca 目录。".into());
     }
     let manifest = json(&app.join("qq-desktop.json"));
+    let mobile: Value =
+        serde_json::from_str(include_str!("../../mobile-web-release.json")).unwrap();
     if supported["desktopVersion"] != env!("CARGO_PKG_VERSION")
+        || manifest["entryMode"] != "portable"
+        || manifest["mobilePageVersion"] != mobile["pageVersion"]
+        || !manifest["qqCommit"].as_str().is_some_and(|value| {
+            value.len() == 40
+                && value
+                    .bytes()
+                    .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+        })
         || manifest["platform"] != "win32"
         || manifest["arch"] != "x64"
         || json(&app.join("versions.json")) != *supported
         || json(&app.join("runtime-files.json")) != install::files()
         || !app.join("portable-config.cjs").is_file()
+        || !app.join("mobile-web.cjs").is_file()
+        || json(&app.join("mobile-web-release.json")) != mobile
         || !matches(&manifest, supported)
         || manifest["desktopVersion"] != supported["desktopVersion"]
         || manifest["electronVersion"] != supported["electronVersion"]
@@ -221,6 +233,7 @@ fn launch(
     {
         return Err("QQ 版文件不完整或版本不匹配，请重新解压。".into());
     }
+    install::verify_mobile_files(original)?;
     let lock = profile.join("orcad.lock");
     if let Some(path) = owner(&lock) {
         // Windows may report the physical path behind a redirected LocalAppData.
@@ -394,7 +407,7 @@ fn main() {
             install::verify(&original, &supported)?;
             verified = true;
             if diagnose {
-                return Ok(());
+                return install::verify_mobile_files(&original);
             }
             launch(&bundle, &local, &profile, &original, &supported)
         });

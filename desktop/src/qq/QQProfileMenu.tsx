@@ -116,6 +116,7 @@ function ProfileMenu({ storageKey, stylesOnly }: { storageKey: string; stylesOnl
         }}
         align="start"
         sideOffset={6}
+        collisionPadding={12}
         className="qq-profile-popover w-80"
         aria-label="QQ 本地资料"
       >
@@ -165,13 +166,14 @@ function ProfileAccountStatus({ onNavigate }: { onNavigate: () => void }): React
 
   return (
     <section className="mb-3 space-y-2 border-b border-border pb-3 text-xs">
-      <p className="font-medium">QQ 本地资料</p>
+      <h2 className="text-sm font-semibold">QQ 本地资料</h2>
       <p className="text-muted-foreground">
         Orca Cloud · {state || error ? status : '正在读取状态'}
       </p>
       {state === 'unconfigured' && !error && (
-        <p className="text-muted-foreground">请使用官方 Orca 登录和设置外网 Relay。</p>
+        <p className="text-muted-foreground">请使用匹配的 QQ 便携版或官方 Orca 登录。</p>
       )}
+      <p className="text-muted-foreground">头像、昵称和签名仅保存在本机。模型账号请在提供商设置中管理。</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => openSettings('orca-account')}>
           Orca 账号
@@ -230,8 +232,7 @@ function ProfileEditor({
         }
       }}
     >
-      {initial.motto && <p className="qq-profile-motto break-words text-xs">{initial.motto}</p>}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="qq-avatar-preview qq-profile-avatar size-12 text-lg">
           <Avatar profile={draft} name={draft.nickname.trim() || fallbackName} />
         </span>

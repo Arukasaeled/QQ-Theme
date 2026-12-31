@@ -1,8 +1,8 @@
-import { checkHost, entryFiles } from './build-inputs.mjs'
+import { checkHost, desktopRevision, entryFiles } from './build-inputs.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
-import { version, commit, electronVersion } from './portable-config.cjs'
+import { version, commit, electronVersion, releaseManifest } from './portable-config.cjs'
 import { copyMobileWeb, verifyMobileWeb } from './mobile-web-build.mjs'
 import mobileWeb from './mobile-web.cjs'
 
@@ -15,6 +15,7 @@ if (paths.length !== 4 || paths.some(p => p.startsWith('--'))) {
   throw new Error('node desktop/build.mjs <checkout> <orca-dir> <electron-dist> <output> [--preview] [--renderer-only]')
 }
 const [source, original, dist, dest] = paths.map(p => resolve(p))
+const qqCommit = desktopRevision()
 const installed = await checkHost(original)
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: source, stdio: 'inherit', windowsHide: true })
@@ -26,6 +27,10 @@ if (head !== commit ||
 const officialMobileWeb = join(installed, mobileWeb.installedBundleRelativePath)
 await verifyMobileWeb(source, officialMobileWeb)
 
+const uiOnly = process.argv.includes('--renderer-only')
+const buildRecord = join(source, 'out', releaseManifest)
+const fullBuild = !uiOnly || (existsSync(buildRecord) && json(buildRecord).qqCommit === qqCommit)
+if (existsSync(buildRecord)) unlinkSync(buildRecord)
 const patches = join(here, 'patches')
 const runtime = join(dest, 'runtime')
 const electron = join(source, 'node_modules/electron')
@@ -67,7 +72,6 @@ process.env.ROLLDOWN_WORKER_THREADS ??= '1'
 process.env.GOMAXPROCS ??= '1'
 process.env.GOMEMLIMIT ??= '900MiB'
 node('workspace-package-build/build-workspace-packages')
-const uiOnly = process.argv.includes('--renderer-only')
 if (!uiOnly) {
   node('cli-build/build-cli')
   node('cli-build/verify-cli-bin', '--fix-executable', '--fix-package-json')
@@ -83,6 +87,8 @@ node('development/web-client/project-renderer-web-client', '--manifest-only')
 const builtMobileWeb = join(source, mobileWeb.bundleRelativePath)
 copyMobileWeb(officialMobileWeb, builtMobileWeb)
 await verifyMobileWeb(source, builtMobileWeb)
+const revision = fullBuild && qqCommit === desktopRevision() ? qqCommit : null
+writeFileSync(buildRecord, JSON.stringify({ qqCommit: revision }) + '\n')
 
 // Never replace files loaded by a running desktop while iterating in the isolated preview.
 const app = join(dest, preview ? 'qq-preview' : 'qq')
@@ -98,6 +104,7 @@ cpSync(join(installed, 'node_modules'), join(app, 'node_modules'), {
   recursive: true, force: !sameRelease
 })
 writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'orca', version, private: true, main: 'index.cjs' }))
+cpSync(buildRecord, join(app, releaseManifest))
 for (const file of entryFiles) cpSync(join(here, file), join(app, file))
 if (!preview) writeFileSync(join(dest, 'orca-dir.txt'), original + '\r\n')
 if (!preview) cpSync(join(here, launcher), join(dest, launcher))

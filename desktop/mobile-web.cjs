@@ -39,6 +39,12 @@ function assertMobileWebRelease(root, host) {
   if (actual.files !== release.files || actual.bytes !== release.bytes || actual.sha256 !== release.sha256) {
     throw new Error('Official mobile page files are missing or changed: ' + root)
   }
+  const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'))
+  if (manifest.desktopVersion !== release.version || manifest.pageVersion !== release.pageVersion ||
+      manifest.runtimeProtocolVersion !== release.runtimeProtocolVersion ||
+      manifest.minCompatibleRuntimeProtocolVersion !== release.minCompatibleRuntimeProtocolVersion) {
+    throw new Error('Mobile page or protocol does not match the release metadata')
+  }
 }
 
 module.exports = { assertMobileWebRelease, readBundleFingerprint, bundleRelativePath, installedBundleRelativePath }

@@ -30,7 +30,11 @@ function fixture(t) {
   const resourcesPath = join(root, 'cache', 'resources')
   const profile = join(root, 'orca')
   const manifest = join(original, config.installedManifest)
-  const metadata = { ...release, desktopVersion, electronVersion, platform: 'win32', arch: 'x64' }
+  const metadata = {
+    ...release, desktopVersion, electronVersion, platform: 'win32', arch: 'x64',
+    entryMode: 'portable', mobilePageVersion: require('../mobile-web-release.json').pageVersion,
+    qqCommit: 'b'.repeat(40)
+  }
   const pe = Buffer.alloc(70)
   pe.write('MZ')
   pe.writeUInt32LE(64, 60)
@@ -78,6 +82,7 @@ function fixture(t) {
       if (name === './out/package.json') return release
       if (name === './portable-config.cjs') return config
       if (name === './runtime-files.json') return runtime
+      if (name === './mobile-web-release.json') return require('../mobile-web-release.json')
       if (name === './mobile-web.cjs') {
         return { ...mobileWeb, assertMobileWebRelease(path, host) {
           assert.equal(host.version, release.version)
@@ -144,6 +149,16 @@ test('original, cache and bundled resources are all required before reading the 
   assert.equal(existsSync(profile), false)
 })
 
+test('mixed portable build metadata is rejected before profile access', (t) => {
+  const { start, portable } = fixture(t)
+  const file = join(portable, config.releaseManifest)
+  const original = JSON.parse(readFileSync(file))
+  for (const changed of [{ entryMode: 'preview' }, { mobilePageVersion: 0 }, { qqCommit: 'unknown' }]) {
+    put(file, JSON.stringify({ ...original, ...changed }))
+    rejected(start(), 10)
+  }
+})
+
 test('the runtime and workers follow the selected installation without modifying old junction targets', (t) => {
   const { start, original, portable, resourcesPath, root, profile, mobileBundle } = fixture(t)
   const old = join(root, 'old')
@@ -190,4 +205,25 @@ test('the launcher and Electron must agree on the directory containing the profi
   put(join(profile, 'orca-profile-index.json'), '{}')
   const env = { APPDATA: original, QQ_ORCA_INSTALL_DIR: original }
   assert.deepEqual(start(original, { env }), { exit: 15, profileRead: true, profileSet: false, started: false })
+})
+
+test('only a verified portable launch supplies Orca Cloud defaults and ignores development overrides', (t) => {
+  const { profile, root, original, start } = fixture(t)
+  const env = {
+    APPDATA: root, QQ_ORCA_INSTALL_DIR: original, LANG: 'zh_CN',
+    ORCA_CLOUD_API_URL: 'http://127.0.0.1:8787', ORCA_CLOUD_CLIENT_ID: 'test',
+    ORCA_CLOUD_SESSION_URL: 'https://example.invalid', ORCA_CLOUD_DEV_AUTH: '1',
+    ORCA_CLOUD_ALLOW_PLAINTEXT_SESSION: '1', ORCA_RELAY_URL: 'http://127.0.0.1',
+    ORCA_MANAGED_POLICY_JSON: '{}', ORCA_MANAGED_POLICY_FILE: 'fixture',
+    ORCA_PUSH_GATEWAY_URL: 'http://127.0.0.1'
+  }
+  assert.equal(start(original, { env }).exit, 15)
+  assert.equal(env.ORCA_CLOUD_CLIENT_ID, 'test')
+  put(join(profile, 'orca-profile-index.json'), '{}')
+  assert.equal(start(original, { env }).started, true)
+  assert.equal(env.LANG, 'zh_CN')
+  assert.deepEqual(Object.fromEntries(Object.entries(env).filter(([name]) =>
+    /^ORCA_(CLOUD|RELAY|MANAGED_POLICY|PUSH)/.test(name))), {
+    ORCA_CLOUD_API_URL: 'https://login.onorca.dev', ORCA_CLOUD_CLIENT_ID: 'orca-desktop'
+  })
 })

@@ -4,6 +4,7 @@ use sha2::{Digest, Sha256};
 use std::{
     fs,
     io::{self, Read},
+    os::windows::fs::MetadataExt,
     path::{Path, PathBuf},
     ptr,
 };
@@ -119,6 +120,54 @@ pub fn files() -> Value {
     serde_json::from_str(include_str!("../../runtime-files.json")).unwrap()
 }
 
+// Match mobile-web.cjs before even inspecting the user's profile lock.
+pub fn verify_mobile_files(dir: &Path) -> Result<(), String> {
+    fn visit(
+        root: &Path,
+        current: &Path,
+        entries: &mut Vec<(String, String)>,
+        remaining: &mut u64,
+        limit: usize,
+    ) -> io::Result<()> {
+        let metadata = fs::symlink_metadata(current)?;
+        if metadata.file_attributes() & 0x400 != 0 {
+            return Err(io::Error::other("unexpected mobile reparse point"));
+        }
+        if metadata.is_dir() {
+            for entry in fs::read_dir(current)? {
+                visit(root, &entry?.path(), entries, remaining, limit)?;
+            }
+        } else if metadata.is_file() && entries.len() < limit && metadata.len() <= *remaining {
+            *remaining -= metadata.len();
+            let name = current
+                .strip_prefix(root)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            entries.push((name, digest(current)?));
+        } else {
+            return Err(io::Error::other("unexpected mobile resource"));
+        }
+        Ok(())
+    }
+    let pinned: Value =
+        serde_json::from_str(include_str!("../../mobile-web-release.json")).unwrap();
+    let root = dir.join(MOBILE_MANIFEST);
+    let root = root.parent().unwrap();
+    let mut entries = Vec::new();
+    let mut remaining = pinned["bytes"].as_u64().unwrap();
+    let limit = pinned["files"].as_u64().unwrap() as usize;
+    let error = "手机页面资源缺失或损坏。请修复同构建的原版 Orca。";
+    visit(root, root, &mut entries, &mut remaining, limit).map_err(|_| error)?;
+    entries.sort_unstable();
+    let hash = Sha256::digest(serde_json::to_vec(&entries).unwrap());
+    let hex: String = hash.iter().map(|b| format!("{b:02x}")).collect();
+    if entries.len() != limit || remaining != 0 || hex != pinned["sha256"] {
+        return Err(error.into());
+    }
+    Ok(())
+}
+
 pub fn path_key(dir: &Path) -> String {
     fs::canonicalize(dir)
         .unwrap_or_else(|_| dir.to_owned())
@@ -150,8 +199,19 @@ pub fn verify(dir: &Path, supported: &Value) -> Result<(), String> {
     if !resources.join("app.asar").is_file() {
         return Err("原版运行资源缺失或无法访问：app.asar".into());
     }
-    if !dir.join(MOBILE_MANIFEST).is_file() {
-        return Err("原版手机页面清单缺失或无法访问。请修复同构建的原版 Orca。".into());
+    let mobile = fs::read(dir.join(MOBILE_MANIFEST))
+        .map_err(|_| "原版手机页面清单缺失或无法访问。请修复同构建的原版 Orca。")?;
+    let page: Value = serde_json::from_slice(&mobile)
+        .map_err(|_| "手机页面清单损坏。请修复同构建的原版 Orca。")?;
+    let pinned: Value =
+        serde_json::from_str(include_str!("../../mobile-web-release.json")).unwrap();
+    if page["desktopVersion"] != supported["version"]
+        || page["pageVersion"] != pinned["pageVersion"]
+        || page["runtimeProtocolVersion"] != pinned["runtimeProtocolVersion"]
+        || page["minCompatibleRuntimeProtocolVersion"]
+            != pinned["minCompatibleRuntimeProtocolVersion"]
+    {
+        return Err("手机页面或协议版本不匹配。请核对原版构建并修复安装，勿降级 Profile。".into());
     }
     let files = files();
     for key in [
@@ -294,7 +354,21 @@ mod tests {
                 .contains("手机页面清单"));
             let manifest = dir.join(MOBILE_MANIFEST);
             fs::create_dir_all(manifest.parent().unwrap()).unwrap();
-            fs::write(manifest, b"fixture").unwrap();
+            fs::write(&manifest, b"fixture").unwrap();
+            assert!(verify(dir, &supported).unwrap_err().contains("清单损坏"));
+            let mut page: Value =
+                serde_json::from_str(include_str!("../../mobile-web-release.json")).unwrap();
+            page["desktopVersion"] = supported["version"].clone();
+            let mut incompatible = page.clone();
+            incompatible["runtimeProtocolVersion"] = 0.into();
+            fs::write(&manifest, incompatible.to_string()).unwrap();
+            assert!(verify(dir, &supported)
+                .unwrap_err()
+                .contains("协议版本不匹配"));
+            fs::write(manifest, page.to_string()).unwrap();
+            assert!(verify_mobile_files(dir)
+                .unwrap_err()
+                .contains("手机页面资源缺失"));
             assert!(verify(dir, &supported).unwrap_err().contains("资源缺失"));
             for (key, list) in files().as_object().unwrap() {
                 for name in list.as_array().unwrap() {

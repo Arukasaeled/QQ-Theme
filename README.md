@@ -22,10 +22,10 @@
 
 | 版本 | 功能 | 安装方式 |
 | --- | --- | --- |
-| 桌面 Beta 1.0.0-beta.5 | 跨工作区会话、群公告和成员、引用回复、对照托盘、分屏和小窗 | 解压 Windows x64 ZIP，运行 `Orca QQ.exe`。需要匹配的 Orca 1.4.326 原版。 |
+| 桌面 Beta 1.0.0-beta.6 | 跨工作区会话、群公告和成员、引用回复、对照托盘、分屏和小窗 | 解压 Windows x64 ZIP，运行 `Orca QQ.exe`。需要匹配的 Orca 1.4.326 原版。 |
 | 市场配色 1.0.3 | QQ Dark 和 QQ Light 两套配色，沿用原版布局 | 在 Orca 插件市场安装 QQ-Theme，再在「设置 → 外观」选择主题。 |
 
-Beta 5 支持注册表识别和手动选择原版，属于本地构建，尚未发布。原版仍在 1.4.323 时请使用 [Beta 3 及其校验文件](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3)。升级前先准备匹配包，完全退出并备份 Profile，再通过官方流程更新 Orca。
+Beta 6 是尚未发布的本地候选，支持注册表识别和手动选择原版。账号和跨网手机连接的验证范围见[手机远控](docs/MOBILE.md)。原版仍在 1.4.323 时请使用 [Beta 3 及其校验文件](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3)。升级前先准备匹配包，完全退出并备份 Profile，再通过官方流程更新 Orca。
 
 桌面 ZIP 可通过[构建说明](docs/BUILD.md)在本地生成，也可在配置了对应工作流的仓库中从 Windows Beta 构建运行的 Artifacts 获取。当前项目不自动发布 GitHub Release。
 
@@ -41,5 +41,13 @@ Beta 5 支持注册表识别和手动选择原版，属于本地构建，尚未�
 - 原版更新后若出现版本不匹配提示，完全退出 QQ 版，从开始菜单打开原版。卸载与缓存清理，详见[安装与恢复](docs/INSTALL.md)。
 
 ## 项目资料
+
+| 目录 | 入口 |
+| --- | --- |
+| `desktop/` | [启动入口](desktop/index.cjs)、[原生启动器](desktop/launcher/)、[QQ 界面](desktop/src/qq/)和[宿主补丁](desktop/patches/) |
+| `desktop/tests/` | [构建及验收命令](docs/BUILD.md#定向验证)，包含浏览器组件和解压候选测试 |
+| `themes/` | [市场插件清单](orca-plugin.json)引用的配色文件 |
+| `experiments/` | [工作区面板实验](experiments/workspace-panel/)，与桌面版独立 |
+| `docs/`、`images/` | 维护文档、示例截图 |
 
 [更新路线](docs/UPDATE-TODO.md) · [集成方式与原版扩展实测](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)

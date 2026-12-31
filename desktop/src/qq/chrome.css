@@ -198,9 +198,22 @@
 
 .qq-profile-popover {
   -webkit-app-region: no-drag;
+  box-sizing: border-box;
+  padding: 16px;
   max-width: calc(100vw - 24px);
   max-height: var(--radix-popover-content-available-height);
   overflow-y: auto;
+  overflow-wrap: anywhere;
+
+  button {
+    height: 30px;
+    min-width: 60px;
+  }
+
+  label, input {
+    min-width: 0;
+    width: 100%;
+  }
 }
 
 

@@ -1,9 +1,21 @@
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import config from './portable-config.cjs'
 import versions from './versions.json' with { type: 'json' }
 import files from './runtime-files.json' with { type: 'json' }
+
+// A dirty preview is useful for development, but cannot attest to a source commit.
+export function desktopRevision() {
+  const git = (...args) => execFileSync('git', args, {
+    cwd: join(import.meta.dirname, '..'), encoding: 'utf8', windowsHide: true
+  }).trim()
+  if (git('status', '--porcelain', '--untracked-files=all', '--', 'desktop', 'LICENSE', 'docs/INSTALL.md')) {
+    return null
+  }
+  return git('rev-parse', 'HEAD')
+}
 
 export async function checkHost(original) {
   const release = JSON.parse(readFileSync(join(original, config.installedManifest), 'utf8'))

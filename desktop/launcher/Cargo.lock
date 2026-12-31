@@ -491,7 +491,7 @@ dependencies = [
 
 [[package]]
 name = "orca-qq"
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 dependencies = [
  "semver",
  "serde_json",

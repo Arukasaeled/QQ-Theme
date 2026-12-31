@@ -17,6 +17,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getEffectiveKeybindingsForAction } from '../../../shared/keybindings/effective'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { QQChatLayoutContext } from './qq-chat-layout'
+import { useQQScrollbars } from './use-qq-scrollbars'
 import { useQQProfileId } from './appearance'
 import { openQQDirectory, QQ_DIRECTORY_OPEN, type QQDirectoryRequest } from './qq-directory'
 import type { ConversationFilter } from './use-conversation-list'
@@ -30,6 +31,7 @@ const NavigationContext = createContext<Navigation>({ ...initial, select: () => 
 
 export function QQNavigationProvider({ children }: { children: ReactNode }) {
   const qqChat = useContext(QQChatLayoutContext)
+  useQQScrollbars(qqChat)
   // Main normally intercepts the shortcut. Handle keys forwarded to the chat renderer
   // without taking Ctrl+K from terminals, Markdown link editors or a remapped command.
   useEffect(() => {

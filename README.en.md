@@ -10,10 +10,10 @@ The screenshots show a running Windows preview with sample conversations and mes
 
 | Edition | Features | Installation |
 | --- | --- | --- |
-| Desktop Beta 1.0.0-beta.5 | Workspace announcements and members, quoted replies, pinned comparisons, split panes and detached chats | Extract the Windows x64 ZIP and run `Orca QQ.exe`. The matching installation of Orca 1.4.326 is required. |
+| Desktop Beta 1.0.0-beta.6 | Workspace announcements and members, quoted replies, pinned comparisons, split panes and detached chats | Extract the Windows x64 ZIP and run `Orca QQ.exe`. The matching installation of Orca 1.4.326 is required. |
 | Marketplace theme 1.0.3 | QQ Dark and QQ Light in the standard Orca layout | Install QQ-Theme from Orca's plugin marketplace and select a theme under Settings → Appearance. |
 
-Beta 5 supports automatic and manual installation selection. It is an unpublished local build. Use [Beta 3 and its checksum](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3) with Orca 1.4.323. Prepare a matching ZIP, quit completely and back up the profile before updating Orca through the official channel.
+Beta 6 supports automatic and manual installation selection. It is an unpublished local build. Use [Beta 3 and its checksum](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3) with Orca 1.4.323. Prepare a matching ZIP, quit completely and back up the profile before updating Orca through the official channel.
 
 Build the [desktop ZIP](docs/BUILD.md#english) locally or get it from a Windows Beta workflow run where the workflow has been enabled. This project does not automatically publish Releases.
 

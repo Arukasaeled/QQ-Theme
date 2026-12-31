@@ -1,16 +1,75 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { createHash } from 'node:crypto'
+import { tmpdir } from 'node:os'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
+import { verifyPortableRelease } from '../maintenance/verify-portable-release.mjs'
+import config from '../portable-config.cjs'
+import mobile from '../mobile-web-release.json' with { type: 'json' }
 
-const localRoot = path.resolve(import.meta.dirname, '../../../Local')
-const here = path.join(localRoot, 'QA/Agent-IM-Round1')
-const name = 'Orca-QQ-Theme-1.0.0-beta.5-win-x64'
-const work = fs.mkdtempSync(path.join(path.resolve(process.env.QQ_SMOKE_ROOT ?? here), 'smoke-'))
-const host = path.join(localRoot, 'Build/host')
+if (!process.argv[2]) throw Error('Usage: node desktop/tests/portable-auth-states.mjs <candidate.zip> [orca-folder]')
+const zip = path.resolve(process.argv[2])
+const directory = path.dirname(zip)
+const release = await verifyPortableRelease(directory)
+assert.equal(path.basename(zip), release.zip)
+const metadata = JSON.parse(fs.readFileSync(path.join(directory, config.releaseManifest), 'utf8'))
+const name = path.basename(zip, '.zip')
+const host = path.resolve(process.argv[3] ?? path.join(import.meta.dirname, '../../../Local/Build/host'))
 const originalExe = path.join(host, 'Orca.exe')
+const scratch = fs.realpathSync.native(path.resolve(process.env.QQ_SMOKE_ROOT ?? tmpdir()))
+const work = fs.mkdtempSync(path.join(scratch, 'smoke-'))
+const childPids = new Set()
+try {
+  await exercisePortable()
+} finally {
+  await disposeFixture()
+}
+
+// The host and its resource junction targets are outside this directory. Never follow them.
+async function disposeFixture() {
+  assert.equal(path.dirname(fs.realpathSync.native(work)), scratch)
+  assert.match(path.basename(work), /^smoke-[a-zA-Z0-9]{6}$/)
+  const owned = () => {
+    const script = [
+      "$ErrorActionPreference = 'Stop'",
+      "$root = $env:QQ_FIXTURE_PATH + [IO.Path]::DirectorySeparatorChar",
+      'Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,ExecutablePath |',
+      'Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) } |',
+      'ForEach-Object { Write-Output ([string]$_.ProcessId + " " + [string]$_.ParentProcessId) }'
+    ].join('\n')
+    return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+      env: { ...process.env, QQ_FIXTURE_PATH: work }, encoding: 'utf8', windowsHide: true, timeout: 12000
+    }).trim().split(/\r?\n/).filter(Boolean).map((row) => row.split(' ').map(Number))
+  }
+  let remaining = owned()
+  if (remaining.length) {
+    await delay(1500)
+    remaining = owned()
+  }
+  if (remaining.length) {
+    console.error('Fixture did not exit normally (pid, parent)', remaining)
+    for (const [pid] of remaining) {
+      if (pid > 0 && owned().some(([id]) => id === pid)) process.kill(pid)
+    }
+    await delay(500)
+    assert.deepEqual(owned(), [], 'Fixture processes still running, retaining directory')
+    process.exitCode = 1
+  }
+  console.log('PASS no running test executables, direct children', [...childPids].join(', '))
+  // Windows junctions are links, including a potential self-link. Only unlink the link itself.
+  function removeEntry(file) {
+    const info = fs.lstatSync(file)
+    if (!info.isDirectory() || info.isSymbolicLink()) return fs.unlinkSync(file)
+    for (const child of fs.readdirSync(file)) removeEntry(path.join(file, child))
+    fs.rmdirSync(file)
+  }
+  removeEntry(work)
+  assert.equal(fs.existsSync(work), false)
+  console.log('PASS removed isolated test directory', path.basename(work))
+}
+
+async function exercisePortable() {
 const roaming = path.join(work, 'roaming'), home = path.join(work, 'home'), local = path.join(work, 'local')
 const root = path.join(work, name), appRoot = path.join(root, 'qq-portable')
 const data = path.join(roaming, 'orca'), indexFile = path.join(data, 'orca-profile-index.json')
@@ -20,17 +79,15 @@ const readLog = () => fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') 
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   !/^(ORCA_|QQ_|ELECTRON_|NODE_OPTIONS$|NODE_PATH$|CODEX_HOME$|CLAUDE_CONFIG_DIR$|.*(?:TOKEN|API_KEY|SECRET|PASSWORD)$)/i.test(key)
 ))
-Object.assign(env, { APPDATA: roaming, LOCALAPPDATA: local, USERPROFILE: home, HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), ORCA_BACKGROUND_LAUNCH: '1' })
+Object.assign(env, { APPDATA: roaming, LOCALAPPDATA: local, USERPROFILE: home, HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), ORCA_BACKGROUND_LAUNCH: '1', ORCA_TELEMETRY_DISABLED: '1' })
 for (const p of [data, home, local]) fs.mkdirSync(p, { recursive: true })
 console.log('Fixture', work)
-const zip = process.argv[2] ? path.resolve(process.argv[2]) : path.join(here, '../Candidate-2026-12-30/portable-final', name + '.zip')
 console.log('ZIP', zip)
-const digest = createHash('sha256').update(fs.readFileSync(zip)).digest('hex')
-console.log('SHA256', digest)
-assert.equal(digest, 'ed24ed94d4b9e698143e8c4b856850ed4287cfa210d94a1652d101242fcd258a', 'wrong candidate')
+console.log('Verified SHA256', release.sha256, 'QQ commit', metadata.qqCommit)
 execFileSync('tar.exe', ['-xf', zip, '-C', work], { windowsHide: true })
 function run(exe, args, options = {}) {
   const result = spawnSync(exe, args, { cwd: root, windowsHide: true, timeout: 40000, encoding: 'utf8', env, ...options })
+  if (result.pid) childPids.add(result.pid)
   if (result.error) throw result.error
   return result
 }
@@ -45,8 +102,18 @@ assert.equal(run(launcher, ['--diagnose', '--orca', originalExe]).status, 0)
 assert.equal(run(launcher, ['--diagnose', '--orca', path.join(work, 'missing.exe')]).status, 1)
 assert.equal(run(launcher, ['--diagnose', '--orca', path.join(wrong, 'Orca.exe')]).status, 1)
 assert.match(diagnostic(), /版本|提交|构建/)
+fs.writeFileSync(path.join(wrong, manifestRel), JSON.stringify(installedMeta))
+fs.writeFileSync(path.join(wrong, 'resources/app.asar'), 'fixture')
+const missingPage = path.join(wrong, 'resources/app.asar.unpacked/out/mobile-web/manifest.json')
+assert.equal(run(launcher, ['--diagnose', '--orca', path.join(wrong, 'Orca.exe')]).status, 1)
+assert.match(diagnostic(), /手机页面清单缺失/)
+fs.mkdirSync(path.dirname(missingPage))
+fs.writeFileSync(missingPage, JSON.stringify({ ...mobile, desktopVersion: config.version, pageVersion: -1 }))
+assert.equal(run(launcher, ['--diagnose', '--orca', path.join(wrong, 'Orca.exe')]).status, 1)
+assert.match(diagnostic(), /手机页面或协议版本不匹配/)
+fs.writeFileSync(path.join(wrong, manifestRel), JSON.stringify({ ...installedMeta, commit: '0'.repeat(40) }))
 assert.equal(fs.existsSync(indexFile), false)
-console.log('PASS launcher diagnostics, missing executable, same-version wrong commit before Profile')
+console.log('PASS launcher diagnostics, missing executable, wrong commit, missing page, wrong page before Profile')
 
 const index = { schemaVersion: 1, activeProfileId: 'local-default', profiles: ['local-default', 'local-qa-b'].map((id, i) => ({
   id, name: 'Fixture ' + (i + 1), avatar: { kind: 'initials', initials: 'F', color: 'neutral' }, kind: 'local',
@@ -57,9 +124,9 @@ writeIndex()
 const entry = path.join(appRoot, 'index.cjs')
 fs.renameSync(entry, path.join(appRoot, 'original.cjs'))
 fs.writeFileSync(entry, `
-const { app, BrowserWindow, ipcMain } = require('electron')
+const { app, BrowserWindow, ipcMain, shell } = require('electron')
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict')
-const fixture = ${JSON.stringify({ work, host, data, roaming, home, local, logFile, releaseFile, wrong })}
+const fixture = ${JSON.stringify({ work, host, data, roaming, home, local, logFile, releaseFile, wrong, metadata, mobile })}
 const log = (line) => fs.appendFileSync(fixture.logFile, line + '\\n')
 assert.equal(path.resolve(__dirname, '../..'), fixture.work)
 assert.equal(process.env.APPDATA, fixture.roaming)
@@ -68,6 +135,21 @@ assert.equal(process.env.USERPROFILE, fixture.home)
 assert.ok([fixture.host, fixture.wrong].includes(process.env.QQ_ORCA_INSTALL_DIR))
 app.setPath('appData', fixture.roaming)
 app.setPath('home', fixture.home)
+log('START ' + process.env.QQ_SMOKE_RUN + ' pid=' + process.pid + ' parent=' + process.ppid)
+let requestedLogin = false
+// Observe the native browser hand-off without opening a real browser or recording the URL.
+shell.openExternal = async (url) => {
+  const target = new URL(url)
+  const params = target.searchParams
+  if (target.origin !== 'https://login.onorca.dev' || target.pathname !== '/v1/desktop/auth/authorize' ||
+      params.get('client_id') !== 'orca-desktop' || params.get('response_type') !== 'code' ||
+      params.get('code_challenge_method') !== 'S256' || !params.has('code_challenge') ||
+      !params.has('nonce') || !params.has('state')) throw Error('unexpected browser request')
+  const callback = new URL(params.get('redirect_uri'))
+  if (callback.protocol !== 'http:' || callback.hostname !== '127.0.0.1' || !callback.port ||
+      callback.pathname !== '/auth/callback') throw Error('unexpected callback origin')
+  requestedLogin = true
+}
 process.env.ORCA_BACKGROUND_LAUNCH = '1'
 app.setAsDefaultProtocolClient = () => { log('FAIL attempted protocol registration'); throw Error('protocol registration prohibited in smoke') }
 let relaunchRequested = false
@@ -105,7 +187,7 @@ async function verify() {
   assert.equal(app.getPath('appData'), fixture.roaming)
   assert.equal(app.getPath('userData'), fixture.data)
   assert.equal(app.getPath('sessionData'), fixture.data)
-  assert.equal(process.versions.electron, '45.8.2')
+  assert.equal(process.versions.electron, fixture.metadata.electronVersion)
   assert.equal(notificationId, process.execPath)
   const run = process.env.QQ_SMOKE_RUN
   async function switchProfile(profileId) {
@@ -139,15 +221,15 @@ async function verify() {
       wc.send('orcaProfiles:authStatusChanged')
     }
     await openCard()
-    await expectCard('当前构建未配置')
+    await expectCard('未登录')
     const base = { activeProfileId: 'local-default', configured: true, persistence: 'none' }
     const managedGate = { managed: true, blocked: true, reason: 'org-mismatch', offlineGraceHours: 0, source: 'default' }
     for (const [value, expected] of [
-      [{ ...base, state: 'local' }, '未登录'],
+      [{ ...base, configured: false, state: 'unconfigured' }, '当前构建未配置'],
       [{ ...base, state: 'connected', managedGate: { ...managedGate, blocked: false, reason: undefined } }, '已连接'],
       [{ ...base, state: 'reconnect-required' }, '需重新登录'],
       ['error', '状态暂不可用'],
-      [null, '当前构建未配置']
+      [null, '未登录']
     ]) {
       setAuth(value)
       await expectCard(expected)
@@ -164,18 +246,19 @@ async function verify() {
     setAuth(null)
     await waitFor('Organization policy gate did not clear', '!' + gate + ' && ' + trigger)
     await openCard()
-    await expectCard('当前构建未配置')
+    await expectCard('未登录')
     log('PASS synthetic auth organization policy recovery restored QQ controls')
     await wc.executeJavaScript(trigger + '.click()')
     await waitFor('Profile card did not close', '!' + card)
   }
   const result = await wc.executeJavaScript(\`(async () => {
     const waitFor = async (predicate) => {
-      for (let i = 0; i < 100; i++) { const result = predicate(); if (result) return result; await new Promise(r => setTimeout(r, 75)); }
+      for (let i = 0; i < 100; i++) { const result = await predicate(); if (result) return result; await new Promise(r => setTimeout(r, 75)); }
       throw Error('renderer assertion timed out: ' + predicate.toString());
     };
     const list = await window.api.orcaProfiles.list();
     const auth = await window.api.orcaProfiles.authStatus();
+    if (!auth.configured || auth.signInOrigin !== 'https://login.onorca.dev') throw Error('Unexpected sign-in configuration');
     const update = await window.api.updater.getStatus();
     const mode = \${JSON.stringify(run)};
     const key = 'orca-qq-profile-v1-' + list.activeProfileId;
@@ -192,19 +275,50 @@ async function verify() {
       await window.api.settings.set({ terminalFontSize: mode === 'a' ? 17 : 21 });
     }
     trigger().click();
-    const card = await waitFor(() => [...document.querySelectorAll('section')].find(node => node.textContent.includes('QQ 本地资料') && node.textContent.includes('当前构建未配置')));
+    const card = await waitFor(() => [...document.querySelectorAll('section')].find(node => node.textContent.includes('QQ 本地资料') && node.textContent.includes('未登录')));
     const paths = [...card.querySelectorAll('button')].map(b => b.textContent.trim());
     const pane = mode === 'b' ? 'mobile' : 'orca-account';
     [...card.querySelectorAll('button')].find(b => b.textContent.trim() === (mode === 'b' ? '移动端设置' : 'Orca 账号')).click();
     await waitFor(() => document.getElementById(pane)?.getBoundingClientRect().height > 0 && !document.querySelector('.qq-profile-popover'));
+    const target = document.getElementById(pane);
+    if (mode === 'a') {
+      const button = await waitFor(() => [...target.querySelectorAll('button:enabled')].find(
+        el => /Sign in to Orca|登录.*Orca|Orca.*登录/i.test(el.textContent)));
+      button.click();
+      await waitFor(async () => Boolean((await window.api.orcaProfiles.signInProgress())?.link));
+      await window.api.orcaProfiles.cancelSignIn();
+      await waitFor(async () => !(await window.api.orcaProfiles.signInProgress()));
+    } else {
+      const radios = () => target.querySelector('[data-qq-mobile-help]')?.parentElement.querySelector('[role=radiogroup]');
+      const relay = await waitFor(() => radios()?.querySelector('[role=radio][aria-posinset="1"][aria-disabled=false]'));
+      const lan = await waitFor(() => radios()?.querySelector('[role=radio][aria-posinset="2"][aria-disabled=false]'));
+      lan.click();
+      await waitFor(() => lan.getAttribute('aria-checked') === 'true');
+      relay.click();
+      await waitFor(() => relay.getAttribute('aria-checked') === 'true' && radios().querySelector('[data-testid="anywhere-sign-in-panel"] button:enabled'));
+      const runtime = await window.api.runtime.getStatus();
+      if (!runtime.capabilities.includes('mobileWeb.bundle.v1') ||
+          runtime.protocolVersion !== update.qq.mobileProtocolVersion ||
+          runtime.minCompatibleMobileVersion !== update.qq.mobileMinProtocolVersion) throw Error('mobile service not ready');
+      const reply = await window.api.runtime.call({method:'mobileWeb.bundle.manifest'});
+      if (!reply.ok || reply.result.manifest.pageVersion !== update.qq.mobilePageVersion ||
+          !reply.result.manifest.assets.length) throw Error('mobile page unavailable');
+    }
     return { active: list.activeProfileId, count: list.profiles.length, auth: auth.state, update: update.qq, before, after: localStorage.getItem(key), paths, pane, settingsBefore, settingsAfter: (await window.api.settings.get()).terminalFontSize };
   })()\`)
   assert.equal(result.active, run === 'b' ? 'local-qa-b' : 'local-default')
   assert.equal(result.count, 2)
-  assert.equal(result.auth, 'unconfigured')
-  assert.equal(result.update.entryMode, 'portable')
-  assert.equal(result.update.desktopVersion, '1.0.0-beta.5')
-  assert.equal(result.update.version, '1.4.326')
+  assert.equal(result.auth, 'local')
+  for (const key of ['entryMode', 'desktopVersion', 'qqCommit', 'commit', 'version', 'electronVersion', 'mobilePageVersion']) {
+    assert.equal(result.update[key], fixture.metadata[key], key)
+  }
+  assert.equal(result.update.mobileProtocolVersion, fixture.mobile.runtimeProtocolVersion)
+  assert.equal(result.update.mobileMinProtocolVersion, fixture.mobile.minCompatibleRuntimeProtocolVersion)
+  if (run === 'a') {
+    assert.ok(requestedLogin)
+    log('PASS enabled Sign in to Orca, PKCE browser hand-off, loopback callback URL and cancel')
+  }
+  if (run === 'b') log('PASS LAN, Relay selection and sign-in control, desktop mobile page RPC')
   if (run !== 'again') {
     assert.deepEqual(result.paths, ['Orca 账号', '移动端设置'])
     assert.match(result.before, /本地用户/)
@@ -226,11 +340,12 @@ require('./original.cjs')
 
 execFileSync(process.execPath, ['--check', entry], { windowsHide: true })
 const first = spawn(launcher, ['--orca', originalExe], { cwd: root, windowsHide: true, env: { ...env, QQ_SMOKE_RUN: 'a' }, stdio: 'ignore' })
+if (first.pid) childPids.add(first.pid)
 const firstExit = new Promise((resolve, reject) => { first.once('error', reject); first.once('exit', resolve) })
 let cached
 try {
   for (let i = 0; i < 330 && !/PASS renderer profile a |FAIL/.test(readLog()) && first.exitCode === null; i++) await delay(100)
-  assert.match(readLog(), /PASS renderer profile a /)
+  assert.match(readLog(), /PASS renderer profile a /, readLog())
   const runtime = path.join(local, 'OrcaQQ')
   cached = fs.readdirSync(runtime, { withFileTypes: true }).filter(f => f.isDirectory()).map(f => path.join(runtime, f.name, 'electron.exe')).find(f => fs.existsSync(f))
   assert.ok(cached)
@@ -262,3 +377,4 @@ assert.match(readLog(), /PASS synthetic auth organization policy recovery/)
 assert.doesNotMatch(readLog(), /FAIL/)
 console.log('PASS portable entry refused mismatched commit without changing the isolated index')
 console.log(readLog().trim())
+}

@@ -5,8 +5,10 @@ import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import config from '../portable-config.cjs'
+import mobile from '../mobile-web-release.json' with { type: 'json' }
 
 const metadata = {
+  entryMode: 'portable', mobilePageVersion: mobile.pageVersion,
   desktopVersion: config.desktopVersion, version: config.version, commit: config.commit,
   electronVersion: config.electronVersion, platform: 'win32', arch: 'x64'
 }
@@ -20,6 +22,9 @@ export async function verifyPortableRelease(directory, readEmbedded = (zip, entr
   const zip = root + '.zip'
   const file = join(resolve(directory), zip)
   const external = JSON.parse(await readFile(join(directory, config.releaseManifest), 'utf8'))
+  if (typeof external?.qqCommit !== 'string' || !/^[a-f0-9]{40}$/.test(external.qqCommit)) {
+    throw new Error('Public manifest has no full QQ commit')
+  }
   for (const [key, value] of Object.entries(metadata)) {
     if (external?.[key] !== value) throw new Error('Public manifest does not match the pinned ' + key)
   }
@@ -35,7 +40,7 @@ export async function verifyPortableRelease(directory, readEmbedded = (zip, entr
   const sha256 = hash.digest('hex')
   if (sha256 !== external.sha256) throw new Error('ZIP SHA-256 differs from the public manifest')
   const embedded = JSON.parse(await readEmbedded(file, [root, config.appDirectory, config.releaseManifest].join('/')))
-  for (const [key, value] of Object.entries(metadata)) {
+  for (const [key, value] of Object.entries({ ...metadata, qqCommit: external.qqCommit })) {
     if (embedded?.[key] !== value) throw new Error('Embedded manifest does not match the pinned ' + key)
   }
   return { zip, sha256 }

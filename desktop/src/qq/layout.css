@@ -6,6 +6,17 @@
 @import './motion.css';
 @import './interactions.css';
 
+/* Preserve the host's thin scrollbar and stable chat gutters in both window states. */
+:root[data-qq-windowed] :is([data-qq-chat] [data-native-chat-scroll], .qq-conversations > .scrollbar-sleek):not([data-scrolling='true']) {
+  scrollbar-color: transparent transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-qq-windowed]:not([data-qq-motion='off']) :is([data-qq-chat] [data-native-chat-scroll], .qq-conversations > .scrollbar-sleek):not([data-scrolling='true']) {
+    transition: scrollbar-color 180ms ease-out;
+  }
+}
+
 :root {
   --qq-input: #fff;
   --qq-transcript: #f2f2f2;

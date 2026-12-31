@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { appStoreActions } from '@/store/actions'
@@ -38,8 +39,8 @@ function summary(row: QQResult) {
     case 'failed': return '检查未完成 · ' + failures[row.failure]
     case 'checked': {
       const { comparison, latest } = row.lastSuccess
-      return comparison > 0 ? latest + ' 可用'
-        : comparison === 0 ? '已是最新 · ' + latest : '本地版本领先 · 已发布 ' + latest
+      return comparison > 0 ? latest + ' · 有新版本'
+        : comparison === 0 ? latest + ' · 与本机一致' : latest + ' · 低于本机版本'
     }
   }
 }
@@ -56,35 +57,47 @@ function upgradeMatch({ orca, qq }: QQUpdates) {
 }
 
 function guidance(state: QQUpdates) {
-  if (state.orca.lastSuccess && state.orca.lastSuccess.comparison > 0) {
-    const upgrade = upgradeMatch(state)
-    if (upgrade && state.orca.phase === 'checked' && state.qq.phase === 'checked') {
-      return '通过官方流程升级 Orca。需要 QQ 完整布局时，可另行准备 QQ ' +
-        upgrade.desktopVersion + '。启动时仍会校验原版构建和运行资源。'
-    }
-    return '升级后可使用原版和 QQ 配色插件。完整 QQ 布局取决于可用的兼容包。'
+  const { orca, qq } = state
+  if (orca.phase === 'checking' || qq.phase === 'checking') return '正在核对两个来源的版本和兼容性…'
+  if (orca.phase === 'failed' || qq.phase === 'failed') {
+    return '检查未完成，建议保留当前组合。' +
+      ([orca, qq].some((row) => row.phase === 'failed' && row.failure === 'team-disabled')
+        ? '组织已限制更新检查。' : '请重试失败的来源。')
   }
-  return '此处只查版本。通过官方流程更新原版，启动 QQ 时仍会校验完整构建和资源。'
+  if (orca.phase !== 'checked' || qq.phase !== 'checked') {
+    return '升级 Orca 前，请先检查是否有匹配的 QQ 桌面版。'
+  }
+  if (orca.lastSuccess.comparison > 0) {
+    const match = upgradeMatch(state)
+    if (match) {
+      return 'Orca ' + orca.lastSuccess.latest + ' 可搭配 QQ ' + match.desktopVersion +
+        '。请先准备匹配包，再通过官方流程升级 Orca。'
+    }
+    return '建议保留当前组合。Orca ' + orca.lastSuccess.latest +
+      ' 尚无确认匹配的 QQ 包，单独升级可能无法使用完整布局。'
+  }
+  if (qq.lastSuccess.comparison > 0 && qq.lastSuccess.compatible === qq.lastSuccess.latest) {
+    return '可单独升级至 QQ ' + qq.lastSuccess.latest + '，无需更新 Orca。'
+  }
+  return '建议继续使用当前组合。升级时请核对 QQ 包要求的 Orca 构建。'
 }
 
-function compatibleSummary(row: QQResult) {
-  if (!row.lastSuccess) return '待查询'
-  const version = row.lastSuccess.compatible
-  const match = version ? 'QQ ' + version : '暂无确认匹配的发布包'
-  return row.lastSuccess.compatibilityIssues?.length ? match + ' · 部分包待确认' : match
-}
+const toastId = 'qq-desktop-check'
 
 export function notifyQQUpdates(state: QQUpdates) {
+  if (document.querySelector('[data-qq-updates]')?.checkVisibility()) {
+    toast.dismiss(toastId)
+    return
+  }
   const { orca, qq } = state
-  const id = 'qq-desktop-check'
   if (orca.phase === 'checking' || qq.phase === 'checking') {
     const target = orca.phase === 'checking' && qq.phase === 'checking' ? 'Orca 和 QQ'
       : orca.phase === 'checking' ? 'Orca' : 'QQ'
-    toast.loading('正在查询 ' + target + ' 发布页…', { id })
+    toast.loading('正在查询 ' + target + ' 发布页…', { id: toastId })
     return
   }
   toast('Orca ' + summary(orca) + ' · QQ ' + summary(qq), {
-    id, description: guidance(state), duration: 8000,
+    id: toastId, description: guidance(state), duration: 8000,
     action: { label: '查看详情', onClick: () => {
       appStoreActions.openSettingsTarget({ pane: 'general', repoId: null })
       appStoreActions.openSettingsPage()
@@ -104,64 +117,66 @@ export function QQUpdateRows({ state }: { state: QQUpdates }) {
   const { orca, qq } = state
   const checking = orca.phase === 'checking' || qq.phase === 'checking'
   const upgrade = upgradeMatch(state)
-  const qqSuccess = qq.lastSuccess
-  const orcaSuccess = orca.lastSuccess
-  const upgradeStatus = upgrade ? 'QQ ' + upgrade.desktopVersion
-    : !orcaSuccess || !qqSuccess ? '需先查询两个来源'
-    : orcaSuccess.comparison <= 0 ? '官方暂无高于本机的稳定版'
-    : !orcaSuccess.commit || !orcaSuccess.electronVersion ? '官方构建或 Electron 版本待确认'
-    : '暂无确认适配的发布包'
-  return <div className="divide-y divide-border" aria-live="polite">
-    <p className="py-3 text-xs text-muted-foreground">
-      {modes[state.entryMode]} · QQ {state.desktopVersion} · Orca {state.version} · Electron {state.electronVersion}
-    </p>
+  const sharedTime = checkedAt(orca) === checkedAt(qq) ? checkedAt(orca) : undefined
+  useEffect(() => { toast.dismiss(toastId) }, [])
+
+  return <div data-qq-updates="" className="divide-y divide-border text-sm [overflow-wrap:anywhere]">
+    <div className="grid gap-2 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">当前组合</h3>
+        <Button size="sm" disabled={checking} onClick={() => check()}>{checking ? '检查中…' : '检查更新'}</Button>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 font-medium">
+        <span>Orca {state.version}</span>
+        <span>QQ {state.desktopVersion}</span>
+      </div>
+      <p role="status" className="leading-relaxed">{guidance(state)}</p>
+      {upgrade && orca.phase === 'checked' && qq.phase === 'checked' &&
+        <ReleaseButton version={upgrade.desktopVersion} />}
+      <details className="text-xs leading-relaxed text-muted-foreground">
+        <summary className="cursor-pointer">{modes[state.entryMode]} · 手机页面 {state.mobilePageVersion} · 构建详情</summary>
+        <div className="mt-2 grid select-text gap-1">
+          <span>QQ 提交 <code>{state.qqCommit ?? '未记录（本地开发）'}</code></span>
+          <span>Orca 提交 <code>{state.commit}</code></span>
+          <span>Electron {state.electronVersion} · 手机协议 {state.mobileProtocolVersion}，最低 {state.mobileMinProtocolVersion}</span>
+        </div>
+      </details>
+    </div>
     {(['orca', 'qq'] as const).map((key) => {
       const original = key === 'orca'
       const row = state[key]
       const success = row.lastSuccess
       const url = original ? official : success ? releases + '/tag/desktop-v' + success.latest : releases
-      return <div key={key} className="flex flex-wrap items-center justify-between gap-3 py-3">
-        <div className="grid min-w-0 flex-1 gap-1 text-sm">
-          <strong>{original ? 'Orca 官方最新稳定版' : 'QQ 桌面版公开发布'}</strong>
+      return <div key={key} className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div className="grid min-w-0 flex-[1_1_14rem] gap-1">
+          <h3 className="font-medium">{original ? 'Orca 官方稳定版' : 'QQ 桌面版公开发布'}</h3>
           <span>{summary(row)}</span>
           {success && <>
             {row.phase !== 'checked' && <span>上次查到 {success.latest}</span>}
-            {!original && success.required && <span className="text-xs">
+            {!original && success.required && <span className="text-xs text-muted-foreground">
               最新包需要 Orca {success.required.version}（{success.required.commit.slice(0, 9)}）和 Electron {success.required.electronVersion}
             </span>}
             {!original && success.compatibilityIssues?.length ? <span className="text-xs text-muted-foreground">
-              {success.compatibilityIssues.map((issue) => issues[issue]).join('、')}
+              {success.required ? '部分公开包' : '公开包'}兼容性待确认 · {success.compatibilityIssues.map((issue) => issues[issue]).join('、')}
             </span> : null}
-            <span className="text-xs text-muted-foreground">上次查询成功 {checkedAt(row)}</span>
+            {!original && success.compatible && <span className="text-xs text-muted-foreground">
+              匹配本机 Orca 的最高公开版为 QQ {success.compatible}
+            </span>}
+            {!sharedTime && <span className="text-xs text-muted-foreground">上次查询成功 {checkedAt(row)}</span>}
           </>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="ms-auto flex flex-wrap justify-end gap-2">
           {row.phase === 'failed' && row.failure !== 'team-disabled' && <Button size="sm" variant="outline"
             disabled={checking} onClick={() => check(key)}>重试</Button>}
+          {!original && success?.compatible && success.compatible !== success.latest &&
+            <ReleaseButton version={success.compatible} />}
           <Button size="sm" variant="outline" onClick={() => void window.api.shell.openUrl(url)}>
             {original ? '官方发布页' : 'QQ 发布页'}
           </Button>
         </div>
       </div>
     })}
-    <div className="grid gap-1 py-3 text-sm">
-      <strong>匹配本机的最高 QQ 版本</strong>
-      <span>{compatibleSummary(qq)}</span>
-      {qqSuccess && <span className="text-xs text-muted-foreground">使用 QQ 目录 {checkedAt(qq)}</span>}
-      {qqSuccess?.compatible && <ReleaseButton version={qqSuccess.compatible} />}
-    </div>
-    <div className="grid gap-1 py-3 text-sm">
-      <strong>升级 Orca 后的 QQ 版本</strong>
-      <span>{upgradeStatus}</span>
-      {orcaSuccess && qqSuccess && <span className="text-xs text-muted-foreground">
-        使用 Orca 结果 {checkedAt(orca)} · QQ 目录 {checkedAt(qq)}
-      </span>}
-      {upgrade && <ReleaseButton version={upgrade.desktopVersion} />}
-    </div>
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-      <p className="min-w-48 flex-1 text-xs leading-relaxed text-muted-foreground">{guidance(state)}</p>
-      <Button size="sm" disabled={checking} onClick={() => check()}>{checking ? '检查中…' : '检查更新'}</Button>
-    </div>
+    {sharedTime && <p className="py-3 text-xs text-muted-foreground">上次查询成功 {sharedTime}</p>}
   </div>
 }
 

@@ -6,10 +6,12 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { verifyPortableRelease } from './verify-portable-release.mjs'
 import config from '../portable-config.cjs'
+import mobile from '../mobile-web-release.json' with { type: 'json' }
 
 const name = 'Orca-QQ-Theme-' + config.desktopVersion + '-win-x64'
 const zip = name + '.zip'
 const metadata = {
+  qqCommit: 'c'.repeat(40), entryMode: 'portable', mobilePageVersion: mobile.pageVersion,
   desktopVersion: config.desktopVersion, version: config.version, commit: config.commit,
   electronVersion: config.electronVersion, platform: 'win32', arch: 'x64'
 }
@@ -32,6 +34,8 @@ test('checks the archive, public manifest, sidecar, and embedded manifest', asyn
   await writeFile(sidecar, sha256 + '  ' + zip + '\n')
   await writeFile(external, manifest)
   assert.deepEqual(await verifyPortableRelease(dir, embedded), { zip, sha256 })
+  await assert.rejects(verifyPortableRelease(dir, () => JSON.stringify({ ...metadata, qqCommit: 'a'.repeat(40) })), /Embedded manifest.*qqCommit/)
+  await assert.rejects(verifyPortableRelease(dir, () => JSON.stringify({ ...metadata, mobilePageVersion: 0 })), /Embedded manifest.*mobilePageVersion/)
   await assert.rejects(verifyPortableRelease(dir, () => JSON.stringify({ ...metadata, electronVersion: '1.0.0' })), /Embedded manifest/)
   await writeFile(zipFile, 'corrupt')
   await assert.rejects(verifyPortableRelease(dir, embedded), /ZIP SHA-256/)

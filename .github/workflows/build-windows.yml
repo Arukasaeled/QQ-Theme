@@ -64,7 +64,10 @@ jobs:
           node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=config/tsconfig.tc.web.json
           exit $LASTEXITCODE
       - name: Select Rust MSVC for the native launcher
-        run: rustup default stable-x86_64-pc-windows-msvc
+        run: |
+          rustup default stable-x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup component add rust-docs
       - name: Validate installation discovery and entry
         run: |
           cargo test --manifest-path desktop/launcher/Cargo.toml --locked --release
