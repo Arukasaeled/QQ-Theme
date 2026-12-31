@@ -16,7 +16,7 @@
 
 </details>
 
-主窗口、窄窗、独立小窗和分屏使用 Beta 4 的隔离示例会话。
+以上截图使用 Beta 4 的隔离示例会话。查看 Beta 6 与 Beta 7 的[深色对照](images/beta6-beta7-dark.png)、[浅色对照](images/beta6-beta7-light.png)和[验收记录](docs/DESKTOP-HANDOFF.md)。
 
 ## 选择版本
 
@@ -47,7 +47,7 @@ Beta 7 是尚未发布的本地候选，支持注册表识别和手动选择原�
 | `desktop/` | [启动入口](desktop/index.cjs)、[原生启动器](desktop/launcher/)、[QQ 界面](desktop/src/qq/)和[宿主补丁](desktop/patches/) |
 | `desktop/tests/` | [构建及验收命令](docs/BUILD.md#定向验证)，包含浏览器组件和解压候选测试 |
 | `themes/` | [市场插件清单](orca-plugin.json)引用的配色文件 |
-| `experiments/` | [工作区面板实验](experiments/workspace-panel/)，与桌面版独立 |
+| `experiments/` | [工作区面板实验](experiments/workspace-panel/)和 [1.4.328 源码预移植](experiments/orca-1.4.328/)，均与当前桌面构建独立 |
 | `docs/`、`images/` | 维护文档、示例截图 |
 
-[更新路线](docs/UPDATE-TODO.md) · [集成方式与原版扩展实测](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)
+[产品演进计划](docs/PRODUCT-EVOLUTION.md) · [更新路线](docs/UPDATE-TODO.md) · [集成方式与原版扩展实测](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)
