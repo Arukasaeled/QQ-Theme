@@ -1,0 +1,1204 @@
+diff --git a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
+index 8ceaa30d..92eb23bc 100644
+--- a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
++++ b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
+@@ -1,3 +1,5 @@
++import { QQPeer } from '@/qq/QQSessionHeading'
++import { QQSessionTools } from '@/qq/QQSessionTools'
+ import { QueuedMessagesBlockedReason } from './queue/NativeChatQueuedMessageRowTools'
+ import { useContext } from 'react'
+ import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
+@@ -272,6 +274,18 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+   return (
+     <NativeChatAntigravityAuthProvider target={install.antigravityAuth}>
+       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
++        <QQPeer worktreeId={ownerWorktreeId ?? ''} tabId={props.tabId} sessionId={props.sessionId}>
++        <QQSessionTools
++          workspace={ownerWorktreeId ?? ''}
++          tabId={props.tabId}
++          agent={activeAgent}
++          transport={transport}
++          queue={submits.queuedMessages}
++          steering={controller.steering}
++          stop={Boolean(bot.stopControls.composer.onStop)}
++          stopping={bot.stopControls.stopping}
++          published={provisionalLaunch.transportEnabled && controller.fence !== null}
++        >
+         <QueuedMessagesBlockedReason.Provider value={controller.rewind.memberReason}>
+           <NativeChatSurface
+             surface={surface}
+@@ -430,6 +444,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+             <NativeChatRewindDialogHost controller={controller.rewind.dialogController} />
+           </NativeChatSurface>
+         </QueuedMessagesBlockedReason.Provider>
++        </QQSessionTools>
++        </QQPeer>
+       </NativeChatSlackMirrorContext.Provider>
+     </NativeChatAntigravityAuthProvider>
+   )
+diff --git a/src/renderer/src/components/native-chat/appearance/NativeChatSettingsButton.tsx b/src/renderer/src/components/native-chat/appearance/NativeChatSettingsButton.tsx
+index ebc480d2..b904b1d0 100644
+--- a/src/renderer/src/components/native-chat/appearance/NativeChatSettingsButton.tsx
++++ b/src/renderer/src/components/native-chat/appearance/NativeChatSettingsButton.tsx
+@@ -32,7 +32,7 @@ import { writeNativeChatAppearance } from './native-chat-appearance-write'
+ import { writeNativeChatFontSize } from './native-chat-font-size-write'
+ 
+ // Mounted only while the menu is open so closed pane headers hold no settings subscriptions.
+-function NativeChatSettingsMenuItems(): React.JSX.Element {
++export function NativeChatSettingsMenuItems(): React.JSX.Element {
+   const t = useTranslate()
+   const { nativeChatAppearance, windowNativeChatFontSize, terminalFontSize, keybindings } =
+     useAppStoreFields(
+diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
+index 9c13af2a..5a4d9775 100644
+--- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
++++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
+@@ -1,4 +1,5 @@
+ import type { NativeChatLaunchToolbar } from '../native-chat-composer-types'
++import { useQQComposer, qqComposerControls, QQSendOptions } from '@/qq/host/composer'
+ import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
+ import { NativeChatRoomContext } from '../../native-chat-room-context'
+ import { memo, useContext } from 'react'
+@@ -125,6 +126,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+   launchPrompt = false
+ }: NativeChatComposerActionsProps): React.JSX.Element {
+   const t = useTranslate()
++  const qqComposer = useQQComposer()
+   useUiLanguageRevision()
+   const sendShortcut = useAppStoreKey('settings', nativeChatSendShortcut)
+   const saveReason =
+@@ -362,13 +364,13 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+   ]
+   const toolbar = (
+     <NativeChatComposerToolbar
+-      left={left}
++      {...qqComposerControls(qqComposer, left, right)}
+       focusComposer={focusComposer}
+-      right={right}
+       primary={
+         steerPreview && !editSession && (steerPreview === 'steer-queued' || !sendDisabled) ? (
+           <NativeChatComposerPrimaryButton
+             data-native-chat-steer-preview={steerPreview}
++            data-qq-primary-button={qqComposer ? '' : undefined}
+             aria-label={steerPreviewLabel}
+             onClick={(event) => {
+               // As Send: the action can change between a double-click's presses (Steer, then Steer queued).
+@@ -384,32 +386,40 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+             ) : (
+               <CornerDownRight className="size-4" />
+             )}
++            {qqComposer && <span aria-hidden>{steerPreviewLabel}</span>}
+           </NativeChatComposerPrimaryButton>
+-        ) : sendHint ? (
+-          <Tooltip>
+-            <TooltipTrigger asChild>
+-              {/* A disabled button gets no pointer events, so the wrapper carries the hover. */}
+-              <span className="inline-flex">{sendButton}</span>
+-            </TooltipTrigger>
+-            <TooltipContent side="top" sideOffset={4}>
+-              {sendHint}
+-            </TooltipContent>
+-          </Tooltip>
+         ) : (
+-          sendButton
++          <QQSendOptions
++            shortcut={!qqComposer || editSession || sendPending ? undefined : sendShortcut}
++            focusComposer={focusComposer}
++          >
++            {sendHint ? (
++              <Tooltip>
++                <TooltipTrigger asChild>
++                  {/* A disabled button gets no pointer events, so the wrapper carries the hover. */}
++                  <span className="inline-flex">{sendButton}</span>
++                </TooltipTrigger>
++                <TooltipContent side="top" sideOffset={4}>
++                  {sendHint}
++                </TooltipContent>
++              </Tooltip>
++            ) : (
++              sendButton
++            )}
++          </QQSendOptions>
+         )
+       }
+     />
+   )
+-  if (!saveReason) {
+-    return toolbar
+-  }
++  // Keep the toolbar and the slotted editor mounted as the save notice comes and goes.
+   // Its own line above the toolbar, ending at Save, so narrow columns never push Cancel aside.
+   return (
+     <>
+-      <p id={saveReasonId} className="w-full text-right text-xs text-muted-foreground">
+-        {saveReason}
+-      </p>
++      {saveReason ? (
++        <p id={saveReasonId} className="w-full text-right text-xs text-muted-foreground">
++          {saveReason}
++        </p>
++      ) : null}
+       {toolbar}
+     </>
+   )
+diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerSendStopButton.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerSendStopButton.tsx
+index cf2e7fe5..7ff36cb2 100644
+--- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerSendStopButton.tsx
++++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerSendStopButton.tsx
+@@ -1,3 +1,4 @@
++import { useQQComposer } from '@/qq/host/composer'
+ import type { MouseEventHandler } from 'react'
+ import { ArrowUp, Loader2 } from 'lucide-react'
+ import { useTranslate } from '@/i18n/use-translate'
+@@ -25,6 +26,7 @@ export function NativeChatComposerSendStopButton({
+   onClick: MouseEventHandler<HTMLButtonElement>
+ }): React.JSX.Element {
+   const t = useTranslate()
++  const qq = useQQComposer()
+   const escapeAgain = t(
+     'components.native-chat.composer.escapeAgainToStop',
+     'Press Esc again to stop'
+@@ -41,6 +43,7 @@ export function NativeChatComposerSendStopButton({
+       </span>
+       <NativeChatComposerPrimaryButton
+         data-native-chat-critical-action={stops ? 'stop' : undefined}
++        data-qq-primary-button={qq ? '' : undefined}
+         focusComposer={focusComposer}
+         aria-label={
+           stops ? stopLabel : (sendReason ?? t('components.native-chat.composer.send', 'Send'))
+@@ -50,7 +53,7 @@ export function NativeChatComposerSendStopButton({
+         variant={stops ? 'composer-secondary' : 'composer-primary'}
+       >
+         {stops ? (
+-          <span className="relative size-full">
++          <span className={qq ? 'relative size-4' : 'relative size-full'}>
+             <NativeChatEscapeStopIcon armed={escapeStopArmed} />
+           </span>
+         ) : sendPending ? (
+@@ -58,6 +61,13 @@ export function NativeChatComposerSendStopButton({
+         ) : (
+           <ArrowUp className="size-4" />
+         )}
++        {qq && (stops ? (
++          <span aria-hidden>{isStopping ? stopLabel : t('components.native-chat.workerDock.stop', 'Stop')}</span>
++        ) : (
++          <span aria-hidden data-chat-send-label={sendPending ? undefined : ''}>
++            {t('components.native-chat.composer.send', 'Send')}
++          </span>
++        ))}
+       </NativeChatComposerPrimaryButton>
+     </>
+   )
+diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
+index af61af52..a975f187 100644
+--- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
++++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
+@@ -20,13 +20,16 @@ export function NativeChatComposerToolbar({
+   left,
+   right,
+   primary,
++  composerBody,
+   focusComposer
+ }: {
+   left: NativeChatComposerControl[]
+   right: NativeChatComposerControl[]
+   primary: ReactNode
++  composerBody?: ReactNode
+   focusComposer?: () => void
+ }): React.JSX.Element {
++  const separated = composerBody !== undefined
+   const t = useTranslate()
+   const root = useRef<HTMLDivElement>(null)
+   const primaryRef = useRef<HTMLDivElement>(null)
+@@ -54,7 +57,7 @@ export function NativeChatComposerToolbar({
+     const leftGap = gap(bar.firstElementChild)
+     const rightGap = gap(bar.lastElementChild)
+     const groupGap = gap(bar)
+-    const primaryWidth = primaryRef.current?.getBoundingClientRect().width ?? 0
++    const primaryWidth = separated ? 0 : (primaryRef.current?.getBoundingClientRect().width ?? 0)
+     const moreWidth = moreRef.current?.getBoundingClientRect().width ?? 0
+     const required = (hidden: string[]): number => {
+       const shown = (items: NativeChatComposerControl[]) =>
+@@ -67,8 +70,8 @@ export function NativeChatComposerToolbar({
+         primaryWidth +
+         (more ? moreWidth : 0) +
+         Math.max(0, leading.length + Number(more) - 1) * leftGap +
+-        trailing.length * rightGap +
+-        (leading.length > 0 || more ? groupGap : 0)
++        Math.max(0, trailing.length - Number(separated)) * rightGap +
++        ((leading.length > 0 || more) && (!separated || trailing.length > 0) ? groupGap : 0)
+       )
+     }
+     let next: Layout = { compact: false, hidden: [], terminal: false }
+@@ -126,7 +129,7 @@ export function NativeChatComposerToolbar({
+         : next
+     )
+   })
+-  useLayoutEffect(() => measure(), [open])
++  useLayoutEffect(() => measure(), [open, separated])
+   useLayoutEffect(() => {
+     const bar = root.current
+     if (!bar) {
+@@ -183,9 +186,19 @@ export function NativeChatComposerToolbar({
+     )
+   }
+   const more = layout.hidden.length > 0 || open
+-  return (
++  const primaryAction = (
++    <div
++      ref={primaryRef}
++      data-chat-primary-action=""
++      className={separated ? 'inline-flex shrink-0' : 'inline-flex shrink-0 group-data-[terminal=false]/toolbar:pl-1.5'}
++    >
++      {primary}
++    </div>
++  )
++  const toolbar = (
+     <div
+       ref={root}
++      data-qq-composer-toolbar={separated ? '' : undefined}
+       data-compact={layout.compact}
+       data-terminal={layout.terminal}
+       className="group/toolbar flex w-full items-center justify-between gap-2 text-chat-foreground-faint data-[terminal=true]:flex-wrap data-[terminal=true]:justify-end data-[terminal=true]:[&_[data-composer-primary-label]]:hidden data-[terminal=true]:[&_[data-composer-primary-icon]]:block data-[terminal=false]:[&_[data-composer-primary-icon]]:hidden data-[compact=true]:[&_[data-composer-label]]:invisible data-[compact=true]:[&_[data-composer-label]]:absolute data-[compact=true]:[&_[data-composer-label]]:w-max data-[compact=true]:[&_[data-composer-compact-icon]]:block data-[compact=false]:[&_[data-composer-compact-icon]]:hidden"
+@@ -245,14 +258,15 @@ export function NativeChatComposerToolbar({
+       </div>
+       <div className="ml-auto flex shrink-0 items-center gap-1.5 group-data-[terminal=true]/toolbar:contents">
+         {right.map(renderControl)}
+-        {/* Why: the filled circle is its visible edge, so pad it to match the glyph gaps beside the mic. */}
+-        <div
+-          ref={primaryRef}
+-          className="inline-flex shrink-0 group-data-[terminal=false]/toolbar:pl-1.5"
+-        >
+-          {primary}
+-        </div>
++        {!separated && primaryAction}
+       </div>
+     </div>
+   )
++  return separated ? (
++    <>
++      {toolbar}
++      {composerBody}
++      <div data-qq-composer-send="">{primaryAction}</div>
++    </>
++  ) : toolbar
+ }
+diff --git a/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx b/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx
+index 035cacd8..5bfa5d9d 100644
+--- a/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx
++++ b/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx
+@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/index'
+ import { keybindingMatchesAction } from '#shared/keybindings/matching'
+ import type { StepEffort } from '#shared/native-chat/input/session-options/native-chat-effort-levels'
+ import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
++import { QQComposerSlot, useQQComposerLayout } from '@/qq/host/composer'
+ import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
+ import { NativeChatComposerNotices } from '../controls/NativeChatComposerNotices'
+ import { NativeChatReplyStrip } from '../reply/NativeChatReplyStrip'
+@@ -259,13 +260,37 @@ export function NativeChatComposerField({
+   })
+   const joined = useNativeChatDockJoinedCard('composer')
+   const joinedCard = docked ? joined : null
++  const qqLayout = useQQComposerLayout(docked)
++  const attachments = (
++    <ComposerAttachmentRow
++      hasImages={imageAttachments.length > 0}
++      hint={docked && acceptsImages ? dropHint : null}
++    >
++      {imageAttachments.map((attachment, index) => (
++        <NativeChatImageAttachmentPreview
++          key={attachment.id}
++          attachment={attachment}
++          hostEnvironmentId={attachmentEnvironmentId}
++          terminalHost={terminalHost}
++          notesScopeKey={draftScopeKey}
++          number={numberImages ? index + 1 : undefined}
++          canReorder={!disabled && (acceptsImages || !attachment.pending)}
++          reorderHint={reorderHint}
++          onRemove={removeAttachment}
++        />
++      ))}
++    </ComposerAttachmentRow>
++  )
+ 
+   return (
+     <div
+       data-composer-field={launch ? undefined : ''}
+       className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
+     >
+-      <div className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}>
++      <div
++        data-qq-composer={qqLayout ? '' : undefined}
++        className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}
++      >
+         <div
+           className={cn('relative w-full', docked && 'mx-auto max-w-(--chat-content-max-width)')}
+         >
+@@ -321,25 +346,11 @@ export function NativeChatComposerField({
+               <p className="px-1.5 pt-1 text-xs text-chat-foreground-faint">{placeholderHint}</p>
+             ) : null}
+             <NativeChatReplyStrip scopeKey={draftScopeKey} agent={agent} onDone={focusComposer} />
+-            <ComposerAttachmentRow
+-              hasImages={imageAttachments.length > 0}
+-              hint={docked && acceptsImages ? dropHint : null}
+-            >
+-              {imageAttachments.map((attachment, index) => (
+-                <NativeChatImageAttachmentPreview
+-                  key={attachment.id}
+-                  attachment={attachment}
+-                  hostEnvironmentId={attachmentEnvironmentId}
+-                  terminalHost={terminalHost}
+-                  notesScopeKey={draftScopeKey}
+-                  number={numberImages ? index + 1 : undefined}
+-                  canReorder={!disabled && (acceptsImages || !attachment.pending)}
+-                  reorderHint={reorderHint}
+-                  onRemove={removeAttachment}
+-                />
+-              ))}
+-            </ComposerAttachmentRow>
++            {!qqLayout && attachments}
+             <div className={oneRow ? 'flex items-start' : undefined}>
++            <QQComposerSlot enabled={qqLayout} card={card} tabId={positionTarget} footer={workspaceFooter}>
++            <>
++              {qqLayout && attachments}
+               <div className={cn('group/suggestion relative', oneRow && 'min-w-0 flex-1')}>
+                 <NativeChatPromptEditor
+                   scopeKey={draftScopeKey}
+@@ -424,7 +435,8 @@ export function NativeChatComposerField({
+                   />
+                 ) : null}
+               </div>
+-              <div className={oneRow ? 'shrink-0' : 'flex flex-wrap items-center gap-2 pt-0.5'}>
++              </>
++              <div data-qq-composer-actions={qqLayout ? '' : undefined} className={oneRow ? 'shrink-0' : 'flex flex-wrap items-center gap-2 pt-0.5'}>
+                 <NativeChatComposerActions
+                   editSession={editSession}
+                   attachDisabled={attachDisabled}
+@@ -462,9 +474,10 @@ export function NativeChatComposerField({
+                   {...(agent ? { agent } : {})}
+                 />
+               </div>
++            </QQComposerSlot>
+             </div>
+           </div>
+-          {workspaceFooter}
++          {!qqLayout && workspaceFooter}
+         </div>
+       </div>
+     </div>
+diff --git a/src/renderer/src/components/native-chat/conversation/slots/use-native-chat-transcript-row-context.ts b/src/renderer/src/components/native-chat/conversation/slots/use-native-chat-transcript-row-context.ts
+index 189479e9..3c74368e 100644
+--- a/src/renderer/src/components/native-chat/conversation/slots/use-native-chat-transcript-row-context.ts
++++ b/src/renderer/src/components/native-chat/conversation/slots/use-native-chat-transcript-row-context.ts
+@@ -8,6 +8,7 @@ import type { StructuredAgentSessionHostWork } from '../../session/structured/us
+ type NativeChatTranscriptRowContextInput = Omit<
+   NativeChatTranscriptRowContext,
+   | 'agentName'
++  | 'agentType'
+   | 'hostAgentName'
+   | 'actionablePromptIds'
+   | 'timedRows'
+@@ -40,6 +41,7 @@ export function useNativeChatTranscriptRowContext({
+     () => ({
+       turnBot,
+       agentName: structuredAgentLabel(agent),
++      agentType: agent,
+       hostAgentName: agentHostName(agent),
+       heldTextSession: sessionId ?? undefined,
+       savesAsRepliesGrow: agent === 'claude' || agent === 'codex',
+diff --git a/src/renderer/src/components/native-chat/markdown/code/NativeChatCodeBlock.tsx b/src/renderer/src/components/native-chat/markdown/code/NativeChatCodeBlock.tsx
+index 1aaf83df..8f858851 100644
+--- a/src/renderer/src/components/native-chat/markdown/code/NativeChatCodeBlock.tsx
++++ b/src/renderer/src/components/native-chat/markdown/code/NativeChatCodeBlock.tsx
+@@ -1,6 +1,8 @@
+ // @protected-copy: preserve code controls used by approval prompts.
+ import React, { useContext, useEffect, useRef, useState } from 'react'
+-import { WrapText } from 'lucide-react'
++import { Quote, WrapText } from 'lucide-react'
++import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
++import { NativeChatReplyBotContext, startNativeChatReply } from '../../composer/reply/native-chat-reply-context'
+ import { useTranslate } from '@/i18n/use-translate'
+ import { cn } from '@/lib/class-names'
+ import { withoutRenderedCodeNewline } from '@/lib/clipboard/clipboard-line-endings'
+@@ -32,6 +34,8 @@ export function NativeChatCodeBlock({
+   deferHighlight?: boolean
+ }): React.JSX.Element {
+   const t = useTranslate()
++  const qqChat = useContext(QQChatLayoutContext)
++  const replyBot = useContext(NativeChatReplyBotContext)
+   const code = extractCodeText(children)
+   const { rowKey, growing } = useContext(NativeChatMarkdownCodeBlockContext)
+   // Keep wrap state in the transcript store so windowing and streaming block recuts cannot reset it; never persist it.
+@@ -56,6 +60,26 @@ export function NativeChatCodeBlock({
+   const colored = useSeenOnScreen(content, highlights && deferHighlight && !sourceHidden)
+   const actions = code ? (
+     <>
++      {qqChat && rowKey && !plain && (
++        <button
++          type="button"
++          className="qq-code-quote size-6 shrink-0 items-center justify-center rounded-md text-chat-foreground-faint hover:bg-accent hover:text-accent-foreground"
++          aria-label="引用代码"
++          title="引用代码"
++          onClick={(event) => {
++            const row = event.currentTarget.closest('[data-native-chat-message-author="agent"]')
++            const messageId = row?.getAttribute('data-native-chat-message-id')
++            if (messageId) startNativeChatReply(event.currentTarget, {
++              messageId,
++              author: 'agent',
++              text: withoutRenderedCodeNewline(code),
++              ...replyBot
++            })
++          }}
++        >
++          <Quote className="size-3.5" />
++        </button>
++      )}
+       <NativeChatCodeWrapButton wrapped={wrapped} onToggle={() => setWrapped(!wrapped)} />
+       <NativeChatCopyButton
+         platformLineEndings
+@@ -118,7 +142,7 @@ export function NativeChatCodeBlock({
+               )
+             : language
+               ? 'px-3 pt-0.5 pb-3'
+-              : 'mr-17 p-3 pr-1.5'
++              : qqChat ? 'mr-24 p-3 pr-1.5' : 'mr-17 p-3 pr-1.5'
+         )}
+       >
+         {highlights && language ? (
+diff --git a/src/renderer/src/components/native-chat/messages/actions/NativeChatCopyButton.tsx b/src/renderer/src/components/native-chat/messages/actions/NativeChatCopyButton.tsx
+index c6ec7e27..83fb40bc 100644
+--- a/src/renderer/src/components/native-chat/messages/actions/NativeChatCopyButton.tsx
++++ b/src/renderer/src/components/native-chat/messages/actions/NativeChatCopyButton.tsx
+@@ -1,3 +1,4 @@
++import { toast } from 'sonner'
+ import { useCallback, useRef, useState } from 'react'
+ import { useNativeChatPaneLifetimeEffect } from '../../pane/ownership/native-chat-pane-lifetime'
+ import { Check, Copy } from 'lucide-react'
+@@ -5,7 +6,7 @@ import { cn } from '@/lib/class-names'
+ import { useTranslate } from '@/i18n/use-translate'
+ import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
+ 
+-/** Use Electron clipboard IPC for reliable copying in renderer contexts; show inline success without a toast. */
++/** Use Electron clipboard IPC for reliable copying in renderer contexts; only confirm after IPC succeeds. */
+ export function NativeChatCopyButton({
+   text,
+   label: copyLabel,
+@@ -36,6 +37,7 @@ export function NativeChatCopyButton({
+     try {
+       await window.api.ui.writeClipboardText(platformLineEndings ? toCodeClipboardText(text) : text)
+       setCopied(true)
++      if (document.documentElement.dataset.qqMotion) toast.success('已复制', { id: 'qq-copy', duration: 1200 })
+       if (resetTimerRef.current !== null) {
+         window.clearTimeout(resetTimerRef.current)
+       }
+diff --git a/src/renderer/src/components/native-chat/messages/actions/NativeChatReplyAction.tsx b/src/renderer/src/components/native-chat/messages/actions/NativeChatReplyAction.tsx
+index efe2303c..48f30ac1 100644
+--- a/src/renderer/src/components/native-chat/messages/actions/NativeChatReplyAction.tsx
++++ b/src/renderer/src/components/native-chat/messages/actions/NativeChatReplyAction.tsx
+@@ -1,4 +1,7 @@
+-import { Reply } from 'lucide-react'
++import { useContext } from 'react'
++import { Pin, Quote, Reply } from 'lucide-react'
++import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
++import { pinReply } from '@/qq/qq-reply-pins'
+ import { cn } from '@/lib/class-names'
+ import { useTranslate } from '@/i18n/use-translate'
+ import { startNativeChatReply } from '../../composer/reply/native-chat-reply-context'
+@@ -13,8 +16,10 @@ export function NativeChatReplyAction({
+   className?: string
+ }): React.JSX.Element {
+   const t = useTranslate()
+-  const label = t('components.native-chat.reply.action', 'Reply')
++  const qqReply = useContext(QQChatLayoutContext) && source.author === 'agent'
++  const label = qqReply ? '引用' : t('components.native-chat.reply.action', 'Reply')
+   return (
++    <>
+     <button
+       type="button"
+       data-native-chat-reply-action=""
+@@ -28,7 +33,19 @@ export function NativeChatReplyAction({
+         className
+       )}
+     >
+-      <Reply className="size-3.5" />
++      {qqReply ? <Quote className="size-3.5" /> : <Reply className="size-3.5" />}
+     </button>
++    {qqReply && (
++      <button
++        type="button"
++        aria-label="加入对照托盘"
++        title="加入对照托盘"
++        className="flex size-6 shrink-0 items-center justify-center rounded-md text-chat-hint hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring [[data-native-chat-subagent-view]_&]:hidden"
++        onClick={(event) => pinReply(event.currentTarget, source)}
++      >
++        <Pin className="size-3.5" />
++      </button>
++    )}
++    </>
+   )
+ }
+diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx
+index 4c2eee65..5051ec52 100644
+--- a/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx
++++ b/src/renderer/src/components/native-chat/messages/rows/NativeChatAssistantMessageRow.tsx
+@@ -1,4 +1,6 @@
+ import { NATIVE_CHAT_IMAGE_OPERATION_PRESENTATION } from '#shared/native-chat/transcript/images/native-chat-generated-image'
++import { QQAssistantIdentity } from '@/qq/QQMessageIdentity'
++import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
+ import { useContext } from 'react'
+ import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
+ import { cn } from '@/lib/class-names'
+@@ -92,6 +94,11 @@ export function NativeChatAssistantMessageRow({
+   // a turn they belong to its holder, which may draw only images when folding hid its words.
+   // A subagent's sheet is read-only history: its rows offer no turn actions.
+   const inSheet = useContext(NativeChatInSubagentSheet)
++  const qqChat = useContext(QQChatLayoutContext)
++  const sender =
++    qqChat && message.role === 'assistant' && !inSheet && (shownWords || hasImages)
++      ? (props.bot?.name ?? props.agentName)
++      : undefined
+   const showControls =
+     !isSystem &&
+     !isNarration &&
+@@ -108,6 +115,7 @@ export function NativeChatAssistantMessageRow({
+       data-native-chat-message-author={
+         message.role === 'assistant' || isNarration ? 'agent' : undefined
+       }
++      data-qq-message={sender ? 'agent' : undefined}
+       data-native-chat-message-tone={isSystem ? 'faint' : undefined}
+       className={cn(
+         'group relative max-w-full select-text text-sm leading-relaxed text-chat-foreground',
+@@ -115,6 +123,7 @@ export function NativeChatAssistantMessageRow({
+         isSystem && 'text-xs text-chat-foreground-faint'
+       )}
+     >
++      {sender && <QQAssistantIdentity name={sender} bot={props.bot} agentType={props.agentType} />}
+       <NativeChatImageAttachments
+         blocks={prose}
+         viewed={viewed}
+@@ -123,6 +132,7 @@ export function NativeChatAssistantMessageRow({
+       />
+       {shownWords ? (
+         <NativeChatPacedMarkdown
++          data-qq-message-body={sender ? '' : undefined}
+           rowKey={message.id}
+           data-native-chat-find-entry={isSystem ? undefined : message.id}
+           savedRevision={message.journalRevision}
+diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatMessageRow.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatMessageRow.tsx
+index 81345f29..cde9e654 100644
+--- a/src/renderer/src/components/native-chat/messages/rows/NativeChatMessageRow.tsx
++++ b/src/renderer/src/components/native-chat/messages/rows/NativeChatMessageRow.tsx
+@@ -6,6 +6,7 @@ import type { NativeChatForkRowAction } from '../actions/use-native-chat-fork'
+ import { NativeChatUserMessageRow } from './NativeChatUserMessageRow'
+ import { NativeChatAgentMessageCard } from './NativeChatAgentMessageCard'
+ import { NativeChatAssistantMessageRow } from './NativeChatAssistantMessageRow'
++import type { BotChatIdentity } from '@/components/bots/chats/use-bot-chat-identity'
+ import type {
+   NativeChatMessage,
+   NativeChatToolCallBlock
+@@ -88,6 +89,8 @@ export type NativeChatDeliveryNotice =
+ export type MessageRowProps = {
+   message: NativeChatMessage
+   agentName?: string
++  agentType?: AgentType
++  bot?: BotChatIdentity | null
+   hostAgentName?: string
+   previousTodoWrite?: NativeChatToolCallBlock
+   previousUpdatePlan?: NativeChatToolCallBlock
+diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatTranscriptRow.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatTranscriptRow.tsx
+index c7740f70..f0a9107e 100644
+--- a/src/renderer/src/components/native-chat/messages/rows/NativeChatTranscriptRow.tsx
++++ b/src/renderer/src/components/native-chat/messages/rows/NativeChatTranscriptRow.tsx
+@@ -1,4 +1,6 @@
++import { QQTurnResults } from '@/qq/QQTurnResults'
+ import type { BotChatIdentity } from '../../../bots/chats/use-bot-chat-identity'
++import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+ import { memo, useCallback, useContext } from 'react'
+ import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
+ import { cn } from '@/lib/class-names'
+@@ -40,6 +42,7 @@ export type NativeChatTranscriptRowContext = {
+   /** Stands in the live turn's bar until the turn's first output. */
+   barLine?: NativeChatLiveLine | null
+   agentName?: string
++  agentType?: AgentType
+   /** The agent's English name as its host writes it, for matching host words. */
+   hostAgentName?: string
+   /** The chat this transcript shows, so its replies draw at once only text their own chat held. */
+@@ -163,6 +166,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
+   const joinsBelow = nativeChatBarDrawsJoin(slot, { newRowsMarkerBelow, timedRowsBelow })
+   const bar = status ? (
+     <NativeChatWorkingStatus
++      qqSummary={slot.qqSummary}
+       bot={context.turnBot}
+       pendingLabel={
+         context.barLine && status.workedSeconds === null ? (
+@@ -195,6 +199,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
+     // does a row the "New" line follows, so the line sits the same full gap below any row.
+     <div
+       data-native-chat-turn-key={turnKey}
++      data-qq-final={slot.qqFinal || undefined}
+       className={cn(
+         'flex flex-col gap-4',
+         slot.continuesTurn &&
+@@ -249,6 +254,8 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
+         <MessageRow
+           message={message}
+           agentName={context.agentName}
++          agentType={context.agentType}
++          bot={context.turnBot}
+           hostAgentName={context.hostAgentName}
+           previousTodoWrite={predecessors?.todowrite}
+           previousUpdatePlan={predecessors?.update_plan}
+@@ -296,6 +303,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
+       ) : null}
+       {newRowsMarker?.place === 'above-turn-bar' ? marker : null}
+       {slot.statusAbove ? null : statusRow}
++      {slot.qqEvidence ? <QQTurnResults evidence={slot.qqEvidence} /> : null}
+       {turnDiff ? <NativeChatTurnDiffRollup diff={turnDiff} /> : null}
+       {openedPullRequests ? (
+         <NativeChatOpenedPullRequestCard
+diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatUserBubble.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatUserBubble.tsx
+index ab33d1df..5c409300 100644
+--- a/src/renderer/src/components/native-chat/messages/rows/NativeChatUserBubble.tsx
++++ b/src/renderer/src/components/native-chat/messages/rows/NativeChatUserBubble.tsx
+@@ -10,6 +10,7 @@ export function NativeChatUserBubble({
+ }): React.JSX.Element {
+   return (
+     <div
++      data-qq-message-body=""
+       data-native-chat-user-bubble
+       className={cn(
+         'min-w-0 max-w-[80%] rounded-xl border border-transparent bg-chat-user-surface px-3.5 py-2.5 text-sm text-chat-foreground-strong',
+diff --git a/src/renderer/src/components/native-chat/messages/rows/NativeChatUserMessageRow.tsx b/src/renderer/src/components/native-chat/messages/rows/NativeChatUserMessageRow.tsx
+index 31749bd2..9a4e8172 100644
+--- a/src/renderer/src/components/native-chat/messages/rows/NativeChatUserMessageRow.tsx
++++ b/src/renderer/src/components/native-chat/messages/rows/NativeChatUserMessageRow.tsx
+@@ -1,4 +1,6 @@
+ import { useContext } from 'react'
++import { QQUserAvatar } from '@/qq/QQMessageIdentity'
++import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
+ import { NativeChatSetupButton } from '../../host-access/NativeChatSetupButton'
+ import { NativeChatTranscriptSignInNotice } from '../../host-access/NativeChatSignInRow'
+ import { NativeChatUserBubble } from './NativeChatUserBubble'
+@@ -156,6 +158,7 @@ export function NativeChatUserMessageRow({
+   const typist = useOtherPersonTypist(message.typist)
+   // A bot request's answer shows on its card, not as a mailbox pointer.
+   const folded = useFoldedIntoBotRequest(from)
++  const qqChat = useContext(QQChatLayoutContext)
+   const unfoldedForFind = useContext(NativeChatBotFindUnfoldedContext)
+   // A Slack message draws its markup; copy keeps `markdown`, its readable form.
+   const drawn = message.drawnMarkdown
+@@ -182,6 +185,7 @@ export function NativeChatUserMessageRow({
+       // Read by the context menu: only rows showing the hover copy or rewind offer them there.
+       data-native-chat-message-id={markdown ? message.id : undefined}
+       data-native-chat-message-author={from ? undefined : 'user'}
++      data-qq-message={qqChat && !from ? 'user' : undefined}
+       // Read by the context menu, so it offers Reply only where the row's own Reply shows.
+       data-native-chat-reply-unavailable={from || replyable ? undefined : ''}
+       data-native-chat-rewind-item={rewind && !sending ? message.id : undefined}
+@@ -192,6 +196,7 @@ export function NativeChatUserMessageRow({
+         from ? 'items-start' : 'items-end'
+       )}
+     >
++      {qqChat && !from && !message.asker && !message.itemOwner && !typist && <QQUserAvatar />}
+       {!from && message.asker ? <NativeChatConnectorAskerTag asker={message.asker} /> : null}
+       {!from && !message.asker && (message.itemOwner || typist || slackPost?.state === 'posted') ? (
+         <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
+diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx
+index 119dfb62..10847ec8 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx
+@@ -4,6 +4,7 @@ import {
+   FileText,
+   Globe,
+   History,
++  Pin,
+   Quote,
+   Reply,
+   Search,
+@@ -27,6 +28,9 @@ import {
+   withoutRenderedCodeNewline
+ } from '@/lib/clipboard/clipboard-line-endings'
+ import type { NativeChatContextMenuTarget } from './native-chat-context-menu-target'
++import { useContext } from 'react'
++import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
++import { pinReply } from '@/qq/qq-reply-pins'
+ import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
+ 
+ export function NativeChatSelectionCopyMenuItem({ text }: { text: string }): React.JSX.Element {
+@@ -61,6 +65,9 @@ export function NativeChatContextMenuTargetItems({
+   const t = useTranslate()
+   const { quoteText, link, codeText, messageText, rewindItemId, slackPostedItemId, replyTo } =
+     target
++  const qqChat = useContext(QQChatLayoutContext)
++  const qqReply = qqChat && replyTo?.source.author === 'agent' ? replyTo : null
++  const excerpt = codeText && withoutRenderedCodeNewline(codeText)
+   const slackMirror = useNativeChatSlackMirrorContext()
+   const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
+   return (
+@@ -101,14 +108,28 @@ export function NativeChatContextMenuTargetItems({
+           {t('components.native-chat.copyMessage.copy', 'Copy message')}
+         </DropdownMenuItem>
+       ) : null}
+-      {replyTo ? (
++      {qqReply ? (
++        <>
++          <DropdownMenuItem onSelect={() => startNativeChatReply(qqReply.from, {
++            ...qqReply.source,
++            text: quoteText || excerpt || qqReply.source.text
++          })}>
++            <Quote />
++            {quoteText ? '引用选中文本' : excerpt ? '引用代码' : '引用'}
++          </DropdownMenuItem>
++          <DropdownMenuItem onSelect={() => pinReply(qqReply.from, qqReply.source)}>
++            <Pin />
++            加入对照托盘
++          </DropdownMenuItem>
++        </>
++      ) : replyTo ? (
+         <DropdownMenuItem onSelect={() => startNativeChatReply(replyTo.from, replyTo.source)}>
+           <Reply />
+           {t('components.native-chat.reply.action', 'Reply')}
+         </DropdownMenuItem>
+       ) : null}
+       {rewindItemId && rewind ? (
+-        <NativeChatRewindMenuItem itemId={rewindItemId} rewind={rewind} />
++        <NativeChatRewindMenuItem itemId={rewindItemId} rewind={rewind} qqChat={qqChat} />
+       ) : null}
+       {slackPostedItemId && slackMirror ? (
+         <DropdownMenuItem onSelect={() => void slackMirror.post(slackPostedItemId, 'delete')}>
+@@ -136,9 +157,11 @@ export function NativeChatFindMenuItem({ onSelect }: { onSelect: () => void }):
+ /** The hover rewind button's action, disabled with its reason when the button would be. */
+ function NativeChatRewindMenuItem({
+   itemId,
+-  rewind
++  rewind,
++  qqChat
+ }: {
+   itemId: string
++  qqChat: boolean
+   rewind: NativeChatRewindSurface
+ }): React.JSX.Element {
+   const t = useTranslate()
+@@ -150,7 +173,7 @@ function NativeChatRewindMenuItem({
+     >
+       <History />
+       <span className="grid min-w-0 flex-1">
+-        {t('components.native-chat.rewind.action', 'Rewind to here')}
++        {qqChat ? '撤回并重新编辑' : t('components.native-chat.rewind.action', 'Rewind to here')}
+         {/* A disabled row cannot show the button's tooltip, so its reason sits under the label,
+             wrapping to the other rows' width (contain-inline-size) instead of widening the menu. */}
+         {rewind.disabledReason ? (
+diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
+index 383686f9..c3c86bfc 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
+@@ -1,3 +1,14 @@
++import { Columns2, Rows2, Settings } from 'lucide-react'
++import { useRef } from 'react'
++import { createPortal } from 'react-dom'
++import { useChatToolbarMenuItems, useChatToolbarSlot } from '@/qq/ChatToolbarSlot'
++import {
++  DropdownMenuItem,
++  DropdownMenuSeparator,
++  DropdownMenuSub,
++  DropdownMenuSubContent,
++  DropdownMenuSubTrigger
++} from '@/components/ui/dropdown-menu'
+ import { useTranslate } from '@/i18n/use-translate'
+ import { useAppStore } from '@/store'
+ import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
+@@ -20,7 +31,7 @@ import { isHostedBotChatTab } from '../../../../../../shared/bots/chats/bot-home
+ import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-workspace-owner'
+ import { useBotHomeRuleApplies } from '@/lib/bot-host-status'
+ import type { GlobalSettings } from '#shared/settings/global-settings-types'
+-import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
++import { NativeChatSettingsButton, NativeChatSettingsMenuItems } from '../../appearance/NativeChatSettingsButton'
+ import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
+ import type { NativeChatHandOff } from './use-native-chat-hand-off'
+ import { PaneHandOffButton } from '../../../pane-header/PaneHandOffButton'
+@@ -55,6 +66,8 @@ export function NativeChatPaneHeader({
+ }): React.JSX.Element {
+   const t = useTranslate()
+   const actions = useStructuredChatPaneActions(tabId, worktreeId, groupId)
++  const toolbar = useChatToolbarSlot(tabId)
++  const headerRef = useRef<HTMLDivElement>(null)
+   const tabHostId = useAppStoreEntry(
+     'unifiedTabsByWorktree',
+     worktreeId,
+@@ -111,8 +124,45 @@ export function NativeChatPaneHeader({
+         : sharedHost
+           ? t('bots.share.sharedBy', 'Shared by {{name}}', { name: sharedHost.ownerName })
+           : undefined
++  const mayResumeInTerminal = continueInTerminalShown && canContinueInTerminal
++  const splitButton = (
++    <NativeChatPaneSplitButton
++      headerRef={headerRef}
++      focused={focused}
++      onSplitRight={actions.onSplitRight}
++      onSplitDown={actions.onSplitDown}
++    />
++  )
++  useChatToolbarMenuItems(tabId, toolbar ? (
++    <>
++      {splitShown && <>
++      <DropdownMenuItem onSelect={actions.onSplitRight}>
++        <Columns2 className="size-4" />
++        {t('components.native-chat.splitRight', 'Split Right')}
++      </DropdownMenuItem>
++      <DropdownMenuItem onSelect={actions.onSplitDown}>
++        <Rows2 className="size-4" />
++        {t('components.native-chat.splitDown', 'Split Down')}
++      </DropdownMenuItem>
++      </>}
++      {mayResumeInTerminal && (
++        <NativeChatResumeInCliButton menuItem tabId={tabId} worktreeId={worktreeId} nativeChat={nativeChat} />
++      )}
++      <DropdownMenuSub>
++        <DropdownMenuSubTrigger>
++          <Settings className="size-4" />
++          {t('components.native-chat.settings', 'Chat settings')}
++        </DropdownMenuSubTrigger>
++        <DropdownMenuSubContent>
++          <NativeChatSettingsMenuItems />
++        </DropdownMenuSubContent>
++      </DropdownMenuSub>
++      <DropdownMenuSeparator />
++    </>
++  ) : undefined)
+   return (
+     <div
++      ref={headerRef}
+       className="pane-title-bar z-20"
+       data-chromeless=""
+       data-active-pane={focused ? '' : undefined}
+@@ -126,22 +176,17 @@ export function NativeChatPaneHeader({
+         {handOffShown && handOff && focused ? (
+           <PaneHandOffButton surface="chat" disabled={handOff.disabled} onHandOff={handOff.open} />
+         ) : null}
+-        {continueInTerminalShown && canContinueInTerminal ? (
++        {!toolbar && mayResumeInTerminal ? (
+           <NativeChatResumeInCliButton
+             tabId={tabId}
+             worktreeId={worktreeId}
+             nativeChat={nativeChat}
+           />
+         ) : null}
+-        {splitShown ? (
+-          <NativeChatPaneSplitButton
+-            focused={focused}
+-            onSplitRight={actions.onSplitRight}
+-            onSplitDown={actions.onSplitDown}
+-          />
+-        ) : null}
+-        <NativeChatSettingsButton />
++        {!toolbar && splitShown && splitButton}
++        {!toolbar && <NativeChatSettingsButton />}
+       </PaneHeaderButtons>
++      {toolbar && splitShown && createPortal(<div className="qq-chat-split">{splitButton}</div>, toolbar)}
+     </div>
+   )
+ }
+diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneSplitButton.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneSplitButton.tsx
+index dcb5cf2f..671fa2d8 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneSplitButton.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneSplitButton.tsx
+@@ -9,10 +9,12 @@ import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
+ import { smartPaneSplitSide } from '@/lib/pane-manager/pane-layout/smart-pane-split'
+ 
+ export function NativeChatPaneSplitButton({
++  headerRef,
+   focused,
+   onSplitRight,
+   onSplitDown
+ }: {
++  headerRef?: React.RefObject<HTMLDivElement | null>
+   focused: boolean
+   onSplitRight: () => void
+   onSplitDown: () => void
+@@ -21,14 +23,16 @@ export function NativeChatPaneSplitButton({
+   const buttonRef = useRef<HTMLButtonElement>(null)
+   const [side, setSide] = useState<ReturnType<typeof smartPaneSplitSide>>('right')
+   useLayoutEffect(() => {
+-    const pane = buttonRef.current?.closest('[data-native-chat-root="true"]')
++    const pane = (headerRef?.current ?? buttonRef.current)?.closest(
++      '[data-native-chat-root="true"]'
++    )
+     if (!pane) {
+       return undefined
+     }
+     const updateSide = (): void => setSide(smartPaneSplitSide(pane.getBoundingClientRect()))
+     updateSide()
+     return observeElementResize(pane, updateSide)
+-  }, [])
++  }, [headerRef])
+   const splitRight = side === 'right'
+   const SplitIcon = splitRight ? Columns2 : Rows2
+   const label = splitRight
+diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatResumeInCliButton.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatResumeInCliButton.tsx
+index 0634385b..11dc327d 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/NativeChatResumeInCliButton.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatResumeInCliButton.tsx
+@@ -2,6 +2,7 @@ import { useContext, useMemo } from 'react'
+ import { SquareTerminal } from 'lucide-react'
+ import { ConfirmationDialogContext } from '@/lib/confirmation/confirmation-dialog-context'
+ import { Button } from '@/components/ui/button'
++import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+ import { useAppStore } from '@/store'
+ import type { AppState } from '@/store/types'
+@@ -59,11 +60,13 @@ function createExecutionHostSelector(
+ export function NativeChatResumeInCliButton({
+   tabId,
+   worktreeId,
+-  nativeChat
++  nativeChat,
++  menuItem = false
+ }: {
+   tabId: string
+   worktreeId: string
+   nativeChat: NativeChatTabSession
++  menuItem?: boolean
+ }): React.JSX.Element | null {
+   const t = useTranslate()
+   const confirm = useContext(ConfirmationDialogContext)
+@@ -85,6 +88,20 @@ export function NativeChatResumeInCliButton({
+   if (!executionHostScope || !agent) {
+     return null
+   }
++  const run = () => {
++    const subject = resolveTabSessionHistorySubject(useAppStore.getState(), { tab, nativeChat })
++    if (subject?.kind === 'chat') {
++      void runNativeChatCliFork({ subject, tab, agent, confirm })
++    }
++  }
++  if (menuItem) {
++    return (
++      <DropdownMenuItem disabled={pending} onSelect={run}>
++        <SquareTerminal className="size-4" />
++        {label}
++      </DropdownMenuItem>
++    )
++  }
+   return (
+     <Tooltip>
+       <TooltipTrigger asChild>
+@@ -97,13 +114,7 @@ export function NativeChatResumeInCliButton({
+           aria-busy={pending || undefined}
+           onClick={(event) => {
+             event.stopPropagation()
+-            const subject = resolveTabSessionHistorySubject(useAppStore.getState(), {
+-              tab,
+-              nativeChat
+-            })
+-            if (subject?.kind === 'chat') {
+-              void runNativeChatCliFork({ subject, tab, agent, confirm })
+-            }
++            run()
+           }}
+         >
+           <SquareTerminal className="size-3" />
+diff --git a/src/renderer/src/components/tab-bar/terminal-tabs/SortableTab.tsx b/src/renderer/src/components/tab-bar/terminal-tabs/SortableTab.tsx
+index 92e61049..a4efeddd 100644
+--- a/src/renderer/src/components/tab-bar/terminal-tabs/SortableTab.tsx
++++ b/src/renderer/src/components/tab-bar/terminal-tabs/SortableTab.tsx
+@@ -1,3 +1,5 @@
++import { isTabWindow } from '@/lib/workspace/ownership/window-ownership-identity'
++import { QQPeer, QQPopupIcon } from '@/qq/QQSessionHeading'
+ import { useMemberChatReason } from '@/lib/bots/use-bot-member-limit'
+ import { useBotForWorkspace } from '@/lib/bots/workspaces/bot-workspace'
+ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+@@ -258,7 +260,11 @@ export default function SortableTab({
+           className="pointer-events-none absolute inset-0 rounded-[calc(var(--radius-md)-1px)] bg-annotation-highlight/10"
+         />
+       )}
+-      <TabLeadingIcon spec={leadingIcon} isActive={isActive} />
++      {nativeChat && isTabWindow() ? (
++        <QQPeer worktreeId={tab.worktreeId} tabId={unifiedTabId ?? tab.id} sessionId={nativeChat.sessionId}>
++          <QQPopupIcon><TabLeadingIcon spec={leadingIcon} isActive={isActive} /></QQPopupIcon>
++        </QQPeer>
++      ) : <TabLeadingIcon spec={leadingIcon} isActive={isActive} />}
+       {isEditing ? (
+         <TabRenameInput
+           ref={setRenameInputElement}
+diff --git a/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx b/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx
+index 995f5d88..3efb770c 100644
+--- a/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx
++++ b/src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx
+@@ -1,4 +1,7 @@
+-import { useCallback } from 'react'
++import { useCallback, useContext } from 'react'
++import { QQChatLayoutContext } from '@/qq/qq-chat-layout'
++import { QQSessionHeading } from '@/qq/QQSessionHeading'
++import { ChatToolbarSlot } from '@/qq/ChatToolbarSlot'
+ import { useAppStoreKey } from '@/store/use-app-store-keys'
+ import { CollapsedSidebarHeaderSpacer } from '@/app-shell/chrome/CollapsedSidebarHeaderSpacer'
+ import TabBar from '../../tab-bar/TabBar'
+@@ -56,6 +59,7 @@ export function TabGroupHeaderStrip({
+   trailing,
+   hoveredTabInsertion
+ }: TabGroupHeaderStripProps): React.JSX.Element {
++  const qqChat = useContext(QQChatLayoutContext)
+   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+   const sidebarOpen = useAppStoreKey('sidebarOpen')
+   const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
+@@ -69,6 +73,8 @@ export function TabGroupHeaderStrip({
+     tabBarOrder,
+     terminalTabs
+   } = model
++  const compactChatTabId =
++    qqChat && activeTab?.contentType === 'agent-session' ? activeTab.id : undefined
+   // Why: one strip owns the worktree's client-hosted rows, or every split repeats them.
+   const ownsClientHostedRows = useAppStoreKey(
+     'groupsByWorktree',
+@@ -110,7 +116,10 @@ export function TabGroupHeaderStrip({
+       >
+         {/* Why: the tab-strip container excludes reserved spacers, so width rules see only shared room. */}
+         <div className="@container/tab-strip group/tab-strip-row flex h-pill min-w-0 flex-1 items-stretch self-center overflow-hidden">
+-          <div className="min-w-0 flex-1 h-full overflow-hidden">
++          <div className="qq-tab-content min-w-0 flex-1 h-full overflow-hidden">
++            {qqChat && isShellTopStrip &&
++              activeTab?.contentType === 'agent-session' &&
++              !hoveredTabInsertion && <QQSessionHeading tab={activeTab} />}
+             <TabBar
+               tabs={terminalTabs}
+               activeTabId={
+@@ -222,12 +231,14 @@ export function TabGroupHeaderStrip({
+           {reserveRightTitlebarSpace ? (
+             <div className="workspace-tab-drag-handle w-10 min-w-0 @max-[203px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[243px]/tab-strip:hidden" />
+           ) : null}
++          {compactChatTabId && <ChatToolbarSlot tabId={compactChatTabId} />}
+           <TabGroupStripActions
+             worktreeId={worktreeId}
+             groupId={groupId}
+             isFocused={isFocused}
+             hasSplitGroups={hasSplitGroups}
+             onCloseGroup={commands.closeGroup}
++            compactChatTabId={compactChatTabId}
+           />
+         </div>
+         {/* Why: this no-drag spacer keeps right-sidebar or host window controls clickable. */}
+diff --git a/src/renderer/src/components/tab-group/panel/TabGroupPaneActionsMenu.tsx b/src/renderer/src/components/tab-group/panel/TabGroupPaneActionsMenu.tsx
+index 44a4feb5..537670b6 100644
+--- a/src/renderer/src/components/tab-group/panel/TabGroupPaneActionsMenu.tsx
++++ b/src/renderer/src/components/tab-group/panel/TabGroupPaneActionsMenu.tsx
+@@ -1,5 +1,6 @@
+ import { useEffect, useRef, useState, type RefObject } from 'react'
+ import { Ellipsis, X } from 'lucide-react'
++import { ChatToolbarMenuItems } from '@/qq/ChatToolbarSlot'
+ import {
+   DropdownMenu,
+   DropdownMenuContent,
+@@ -25,6 +26,7 @@ type TabGroupPaneActionsMenuProps = {
+   groupId: string
+   /** The strip's quick-command slot; when a narrow strip hides it, this menu offers quick commands instead. */
+   quickCommandsSlotRef: RefObject<HTMLElement | null>
++  compactChatTabId?: string
+ }
+ 
+ /** Mounted only while the menu is open, so the window-move model is read once per open. */
+@@ -80,7 +82,8 @@ export function TabGroupPaneActionsMenu({
+   onOpenChange: onControlledOpenChange,
+   worktreeId,
+   groupId,
+-  quickCommandsSlotRef
++  quickCommandsSlotRef,
++  compactChatTabId
+ }: TabGroupPaneActionsMenuProps): React.JSX.Element {
+   const t = useTranslate()
+   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+@@ -103,7 +106,7 @@ export function TabGroupPaneActionsMenu({
+         })
+       )
+     },
+-    offerQuickCommandsSubmenu ? 'submenu' : 'add-only'
++    compactChatTabId || offerQuickCommandsSubmenu ? 'submenu' : 'add-only'
+   )
+   const handleOpenChange = (next: boolean): void => {
+     // Why: the menu renders in a portal, so check the strip's container-query result when it opens.
+@@ -173,6 +176,7 @@ export function TabGroupPaneActionsMenu({
+               }
+             }}
+           >
++            {open && compactChatTabId ? <ChatToolbarMenuItems key={compactChatTabId} tabId={compactChatTabId} /> : null}
+             <PaneActionsMenuBody
+               quickCommandsMenu={open ? quickCommands.menu : null}
+               worktreeId={worktreeId}
+diff --git a/src/renderer/src/components/tab-group/panel/TabGroupStripActions.tsx b/src/renderer/src/components/tab-group/panel/TabGroupStripActions.tsx
+index 57a3aef5..88d33c07 100644
+--- a/src/renderer/src/components/tab-group/panel/TabGroupStripActions.tsx
++++ b/src/renderer/src/components/tab-group/panel/TabGroupStripActions.tsx
+@@ -5,6 +5,7 @@ import { getRepoIdFromWorktreeId } from '../../../../../shared/worktree/id'
+ import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
+ import { cn } from '@/lib/class-names'
+ import { TabBarQuickCommandsButton } from '../../tab-bar/quick-commands/TabBarQuickCommandsButton'
++import { useTabBarQuickCommandsShortcut } from '../../tab-bar/quick-commands/tab-bar-quick-commands-shortcut'
+ import { TabGroupPaneActionsMenu } from './TabGroupPaneActionsMenu'
+ 
+ const QUICK_COMMANDS_SLOT_CLASS =
+@@ -19,6 +20,7 @@ type TabGroupStripActionsProps = {
+   isFocused: boolean
+   hasSplitGroups: boolean
+   onCloseGroup?: () => void
++  compactChatTabId?: string
+ }
+ 
+ export function TabGroupStripActions({
+@@ -26,7 +28,8 @@ export function TabGroupStripActions({
+   groupId,
+   isFocused,
+   hasSplitGroups,
+-  onCloseGroup
++  onCloseGroup,
++  compactChatTabId
+ }: TabGroupStripActionsProps): React.JSX.Element {
+   const quickCommandsSlotRef = useRef<HTMLDivElement>(null)
+   const paneActionsSlotRef = useRef<HTMLDivElement>(null)
+@@ -41,6 +44,13 @@ export function TabGroupStripActions({
+     repoCandidate ? getIndexedReposById(repos, repoCandidate).length > 0 : false
+   )
+ 
++  useTabBarQuickCommandsShortcut({
++    isFocused: isFocused && Boolean(compactChatTabId) && hasQuickCommandsTarget,
++    menuOpen: paneActionsOpen,
++    onOpenChange: setPaneActionsOpen,
++    canOpen: canOpenPaneActions
++  })
++
+   return (
+     <div
+       className={cn(
+@@ -52,7 +62,7 @@ export function TabGroupStripActions({
+       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+     >
+       {/* Why: drop an action whole once it cannot fit beside the tab floor. */}
+-      {repoCandidate !== null ? (
++      {repoCandidate !== null && !compactChatTabId ? (
+         <div ref={quickCommandsSlotRef} className={QUICK_COMMANDS_SLOT_CLASS}>
+           <TabBarQuickCommandsButton
+             worktreeId={worktreeId}
+@@ -64,12 +74,13 @@ export function TabGroupStripActions({
+           />
+         </div>
+       ) : null}
+-      {hasSplitGroups || hasQuickCommandsTarget ? (
++      {compactChatTabId || hasSplitGroups || hasQuickCommandsTarget ? (
+         <div
+           ref={paneActionsSlotRef}
+-          className="contents @max-[114px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[154px]/tab-strip:hidden"
++          className={compactChatTabId ? 'contents' :
++            'contents @max-[114px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[154px]/tab-strip:hidden'}
+         >
+-          <div className={hasSplitGroups ? 'contents' : PANE_ACTIONS_SINGLE_SLOT_CLASS}>
++          <div className={compactChatTabId || hasSplitGroups ? 'contents' : PANE_ACTIONS_SINGLE_SLOT_CLASS}>
+             <TabGroupPaneActionsMenu
+               isFocused={isFocused}
+               onCloseGroup={hasSplitGroups ? onCloseGroup : undefined}
+@@ -79,6 +90,7 @@ export function TabGroupStripActions({
+               worktreeId={worktreeId}
+               groupId={groupId}
+               quickCommandsSlotRef={quickCommandsSlotRef}
++              compactChatTabId={compactChatTabId}
+             />
+           </div>
+         </div>

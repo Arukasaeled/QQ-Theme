@@ -1,0 +1,15 @@
+diff --git a/src/renderer/src/lib/bot-own-work.ts b/src/renderer/src/lib/bot-own-work.ts
+index 27ece416..3823e03a 100644
+--- a/src/renderer/src/lib/bot-own-work.ts
++++ b/src/renderer/src/lib/bot-own-work.ts
+@@ -85,6 +85,10 @@ const ownWork = createBotHostPerBotRead<BotOwnWork, 'bots.chats.own'>({
+   shouldReadHost: ownsAnyBotOnHost
+ })
+ 
++// Reuse the native ownership filter and its invalidations for tabless side chats.
++export const useBotOwnChatsSnapshot = ownWork.useAll
++export const refreshBotOwnChats = ownWork.read
++
+ /** Undefined until read, and from a host without the method. */
+ export function useBotOwnChats(bot: BotRef | null): readonly BotRowLineChat[] | undefined {
+   return ownWork.useValue(bot)?.chats

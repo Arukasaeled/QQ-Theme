@@ -1,0 +1,1877 @@
+[
+  {
+    "file": "src/renderer/src/qq/ConversationEditor.tsx",
+    "source": "desktop/src/qq/ConversationEditor.tsx",
+    "specifier": "@/components/agent/icons/AgentIcon",
+    "candidate": "src/renderer/src/components/agent/icons/AgentIcon.tsx",
+    "entries": [
+      {
+        "symbol": "AgentIcon",
+        "status": "declaration",
+        "note": "可接受 string 类型的 agent 和可选 label、icon。原有调用仍提供已知 Agent。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationEditor.tsx",
+    "source": "desktop/src/qq/ConversationEditor.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationEditor.tsx",
+    "source": "desktop/src/qq/ConversationEditor.tsx",
+    "specifier": "@/components/ui/dialog",
+    "candidate": "src/renderer/src/components/ui/dialog.tsx",
+    "entries": [
+      {
+        "symbol": "Dialog",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogClose",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogContent",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogDescription",
+        "status": "declaration",
+        "note": "新增可选尺寸。调用保留默认值，需对照宿主弹窗排版。"
+      },
+      {
+        "symbol": "DialogFooter",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogHeader",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogTitle",
+        "status": "declaration",
+        "note": "新增可选尺寸。调用保留默认值，需对照宿主标题层级。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationEditor.tsx",
+    "source": "desktop/src/qq/ConversationEditor.tsx",
+    "specifier": "@/components/ui/input",
+    "candidate": "src/renderer/src/components/ui/input.tsx",
+    "entries": [
+      {
+        "symbol": "Input",
+        "status": "declaration",
+        "note": "输入控件增加路径相关样式，标准输入参数保留。复测长文本和焦点。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationNativeMenu.tsx",
+    "source": "desktop/src/qq/ConversationNativeMenu.tsx",
+    "specifier": "@/components/sidebar/workspace-actions/open/WorktreeOpenInMenu",
+    "candidate": "src/renderer/src/components/sidebar/workspace-actions/open/WorktreeOpenInMenu.tsx",
+    "entries": [
+      {
+        "symbol": "openWorktreePath",
+        "status": "declaration",
+        "note": "新增可选 isDirectory，继续交给宿主打开。复测目录和文件分流。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationNativeMenu.tsx",
+    "source": "desktop/src/qq/ConversationNativeMenu.tsx",
+    "specifier": "@/components/ui/context-menu",
+    "candidate": "src/renderer/src/components/ui/context-menu.tsx",
+    "entries": [
+      {
+        "symbol": "ContextMenuItem",
+        "status": "declaration",
+        "note": "新增可选 blockedReason。未提供时保留既有菜单动作，需复核禁用态。"
+      },
+      {
+        "symbol": "ContextMenuSeparator",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationNativeMenu.tsx",
+    "source": "desktop/src/qq/ConversationNativeMenu.tsx",
+    "specifier": "@/lib/bot-catalog-snapshot",
+    "candidate": "src/renderer/src/lib/bot-catalog-snapshot.ts",
+    "entries": [
+      {
+        "symbol": "readHostBots",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationNativeMenu.tsx",
+    "source": "desktop/src/qq/ConversationNativeMenu.tsx",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationNativeMenu.tsx",
+    "source": "desktop/src/qq/ConversationNativeMenu.tsx",
+    "specifier": "../../../shared/file-access/cross-platform-path",
+    "candidate": "src/shared/file-access/cross-platform-path.ts",
+    "entries": [
+      {
+        "symbol": "isRuntimePathAbsolute",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationRow.tsx",
+    "source": "desktop/src/qq/ConversationRow.tsx",
+    "specifier": "@/store/native-chat/drafts/native-chat-draft-scope",
+    "candidate": "src/renderer/src/store/native-chat/drafts/native-chat-draft-scope.ts",
+    "entries": [
+      {
+        "symbol": "structuredAgentSessionDraftScopeKey",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationRow.tsx",
+    "source": "desktop/src/qq/ConversationRow.tsx",
+    "specifier": "@/store/native-chat/drafts/native-chat-composer-draft-store",
+    "candidate": "src/renderer/src/store/native-chat/drafts/native-chat-composer-draft-store.ts",
+    "entries": [
+      {
+        "symbol": "readNativeChatComposerDraft",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "subscribeToNativeChatComposerDraft",
+        "status": "declaration",
+        "note": "实现拆到独立文件并重导出。订阅参数仍可用，回归切换和取消订阅。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationRow.tsx",
+    "source": "desktop/src/qq/ConversationRow.tsx",
+    "specifier": "@/components/right-sidebar/activity-bar/activity-bar-buttons",
+    "candidate": "src/renderer/src/components/right-sidebar/activity-bar/activity-bar-buttons.tsx",
+    "entries": [
+      {
+        "symbol": "openKeyboardContextMenu",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/ConversationRow.tsx",
+    "source": "desktop/src/qq/ConversationRow.tsx",
+    "specifier": "@/components/ui/context-menu",
+    "candidate": "src/renderer/src/components/ui/context-menu.tsx",
+    "entries": [
+      {
+        "symbol": "ContextMenu",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "ContextMenuContent",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "ContextMenuItem",
+        "status": "declaration",
+        "note": "新增可选 blockedReason。未提供时保留既有菜单动作，需复核禁用态。"
+      },
+      {
+        "symbol": "ContextMenuSeparator",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "ContextMenuTrigger",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQAppearanceTransfer.tsx",
+    "source": "desktop/src/qq/QQAppearanceTransfer.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQConversationDrag.tsx",
+    "source": "desktop/src/qq/QQConversationDrag.tsx",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQConversationPeek.tsx",
+    "source": "desktop/src/qq/QQConversationPeek.tsx",
+    "specifier": "@/runtime/native-chat/requests/structured-agent-session-call",
+    "candidate": "src/renderer/src/runtime/native-chat/requests/structured-agent-session-call.ts",
+    "entries": [
+      {
+        "symbol": "callStructuredAgentSession",
+        "status": "declaration",
+        "note": "新增按方法推断结果的重载。独立覆盖补丁让 agentSession.history 推断 AgentSessionHistoryResult，检查取消与分页。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQConversationPeek.tsx",
+    "source": "desktop/src/qq/QQConversationPeek.tsx",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQConversationPeek.tsx",
+    "source": "desktop/src/qq/QQConversationPeek.tsx",
+    "specifier": "../../../shared/agent-session/agent-session-wire",
+    "candidate": "src/shared/agent-session/agent-session-wire.ts",
+    "entries": [
+      {
+        "symbol": "AgentSessionHistoryPage",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "AgentSessionHistoryResult",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "AgentSessionStatusSummary",
+        "status": "declaration",
+        "note": "状态摘要增加可选字段，核对 attentionTurnAt、提示及中断对相对未读时间的影响。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQConversationSidebar.tsx",
+    "source": "desktop/src/qq/QQConversationSidebar.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQConversationSidebar.tsx",
+    "source": "desktop/src/qq/QQConversationSidebar.tsx",
+    "specifier": "@/components/ui/input",
+    "candidate": "src/renderer/src/components/ui/input.tsx",
+    "entries": [
+      {
+        "symbol": "Input",
+        "status": "declaration",
+        "note": "输入控件增加路径相关样式，标准输入参数保留。复测长文本和焦点。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQMessageIdentity.tsx",
+    "source": "desktop/src/qq/QQMessageIdentity.tsx",
+    "specifier": "@/components/agent/icons/agent-type-icon",
+    "candidate": "src/renderer/src/components/agent/icons/agent-type-icon.tsx",
+    "entries": [
+      {
+        "symbol": "AgentTypeIcon",
+        "status": "body",
+        "note": "增加自定义智能体图标解析。既有内置类型路径保留，需验证未知 Agent。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQMessageIdentity.tsx",
+    "source": "desktop/src/qq/QQMessageIdentity.tsx",
+    "specifier": "../../../shared/agent-status/contracts/agent-status-types",
+    "candidate": "src/shared/agent-status/contracts/agent-status-types.ts",
+    "entries": [
+      {
+        "symbol": "AgentType",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQNavigation.tsx",
+    "source": "desktop/src/qq/QQNavigation.tsx",
+    "specifier": "@/app-shell/app-commands/workspace-shortcut-ipc-bridge",
+    "candidate": "src/renderer/src/app-shell/app-commands/workspace-shortcut-ipc-bridge.ts",
+    "entries": [
+      {
+        "symbol": "toggleAgentDashboardFromWindowShortcut",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQNavigation.tsx",
+    "source": "desktop/src/qq/QQNavigation.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQNavigation.tsx",
+    "source": "desktop/src/qq/QQNavigation.tsx",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQNewConversation.tsx",
+    "source": "desktop/src/qq/QQNewConversation.tsx",
+    "specifier": "@/components/sidebar/threads/start-thread",
+    "candidate": "src/renderer/src/components/sidebar/threads/start-thread.ts",
+    "entries": [
+      {
+        "symbol": "startThread",
+        "status": "body",
+        "note": "无项目时主机选择逻辑变化。QQ 显式传工作区，复核同名跨主机。"
+      },
+      {
+        "symbol": "ThreadDestination",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQNewConversation.tsx",
+    "source": "desktop/src/qq/QQNewConversation.tsx",
+    "specifier": "@/lib/bot-catalog",
+    "candidate": "src/renderer/src/lib/bot-catalog.ts",
+    "entries": [
+      {
+        "symbol": "useBots",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPeople.tsx",
+    "source": "desktop/src/qq/QQPeople.tsx",
+    "specifier": "@/components/bots/sidebar/rows/BotRow",
+    "candidate": "src/renderer/src/components/bots/sidebar/rows/BotRow.tsx",
+    "entries": [
+      {
+        "symbol": "openBotFromSidebar",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPeople.tsx",
+    "source": "desktop/src/qq/QQPeople.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPeople.tsx",
+    "source": "desktop/src/qq/QQPeople.tsx",
+    "specifier": "@/lib/bot-catalog",
+    "candidate": "src/renderer/src/lib/bot-catalog.ts",
+    "entries": [
+      {
+        "symbol": "readBots",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "useBots",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "useBotsEnabled",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPeople.tsx",
+    "source": "desktop/src/qq/QQPeople.tsx",
+    "specifier": "@/lib/bot-hosts",
+    "candidate": "src/renderer/src/lib/bot-hosts.ts",
+    "entries": [
+      {
+        "symbol": "botRefKey",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "isSameBot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPeople.tsx",
+    "source": "desktop/src/qq/QQPeople.tsx",
+    "specifier": "../../../shared/bot-types",
+    "candidate": "src/shared/bot-types.ts",
+    "entries": [
+      {
+        "symbol": "Bot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQProfileMenu.tsx",
+    "source": "desktop/src/qq/QQProfileMenu.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQProfileMenu.tsx",
+    "source": "desktop/src/qq/QQProfileMenu.tsx",
+    "specifier": "@/components/ui/input",
+    "candidate": "src/renderer/src/components/ui/input.tsx",
+    "entries": [
+      {
+        "symbol": "Input",
+        "status": "declaration",
+        "note": "输入控件增加路径相关样式，标准输入参数保留。复测长文本和焦点。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQProfileMenu.tsx",
+    "source": "desktop/src/qq/QQProfileMenu.tsx",
+    "specifier": "@/components/ui/popover",
+    "candidate": "src/renderer/src/components/ui/popover.tsx",
+    "entries": [
+      {
+        "symbol": "Popover",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "PopoverContent",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "PopoverTrigger",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPromptTools.tsx",
+    "source": "desktop/src/qq/QQPromptTools.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPromptTools.tsx",
+    "source": "desktop/src/qq/QQPromptTools.tsx",
+    "specifier": "@/components/ui/ShortcutKeyCombo",
+    "candidate": "src/renderer/src/components/ui/ShortcutKeyCombo.tsx",
+    "entries": [
+      {
+        "symbol": "ShortcutKeyCombo",
+        "status": "body",
+        "note": "快捷键标签的呈现变化。调用参数未变，复核长组合键在窄窗的截断。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPromptTools.tsx",
+    "source": "desktop/src/qq/QQPromptTools.tsx",
+    "specifier": "@/lib/overlay-interaction/focus-keeping-press",
+    "candidate": "src/renderer/src/lib/overlay-interaction/focus-keeping-press.ts",
+    "entries": [
+      {
+        "symbol": "keepFocusPressProps",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPromptTools.tsx",
+    "source": "desktop/src/qq/QQPromptTools.tsx",
+    "specifier": "../../../shared/keybindings/formatting",
+    "candidate": "src/shared/keybindings/formatting.ts",
+    "entries": [
+      {
+        "symbol": "formatKeybinding",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQPromptTools.tsx",
+    "source": "desktop/src/qq/QQPromptTools.tsx",
+    "specifier": "../../../shared/terminal/quick-commands/terminal-quick-commands",
+    "candidate": "src/shared/terminal/quick-commands/terminal-quick-commands.ts",
+    "entries": [
+      {
+        "symbol": "isTerminalAgentQuickCommand",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQReplyTray.tsx",
+    "source": "desktop/src/qq/QQReplyTray.tsx",
+    "specifier": "@/components/ui/dialog",
+    "candidate": "src/renderer/src/components/ui/dialog.tsx",
+    "entries": [
+      {
+        "symbol": "Dialog",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogContent",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogDescription",
+        "status": "declaration",
+        "note": "新增可选尺寸。调用保留默认值，需对照宿主弹窗排版。"
+      },
+      {
+        "symbol": "DialogHeader",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogTitle",
+        "status": "declaration",
+        "note": "新增可选尺寸。调用保留默认值，需对照宿主标题层级。"
+      },
+      {
+        "symbol": "DialogTrigger",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQSendOptions.tsx",
+    "source": "desktop/src/qq/QQSendOptions.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQSendOptions.tsx",
+    "source": "desktop/src/qq/QQSendOptions.tsx",
+    "specifier": "@/components/ui/ShortcutKeyCombo",
+    "candidate": "src/renderer/src/components/ui/ShortcutKeyCombo.tsx",
+    "entries": [
+      {
+        "symbol": "ShortcutKeyCombo",
+        "status": "body",
+        "note": "快捷键标签的呈现变化。调用参数未变，复核长组合键在窄窗的截断。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQSessionHeading.tsx",
+    "source": "desktop/src/qq/QQSessionHeading.tsx",
+    "specifier": "@/components/agent/icons/AgentIcon",
+    "candidate": "src/renderer/src/components/agent/icons/AgentIcon.tsx",
+    "entries": [
+      {
+        "symbol": "AgentIcon",
+        "status": "declaration",
+        "note": "可接受 string 类型的 agent 和可选 label、icon。原有调用仍提供已知 Agent。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQSessionHeading.tsx",
+    "source": "desktop/src/qq/QQSessionHeading.tsx",
+    "specifier": "@/runtime/native-chat/naming/structured-conversation-name",
+    "candidate": "src/renderer/src/runtime/native-chat/naming/structured-conversation-name.ts",
+    "entries": [
+      {
+        "symbol": "useStructuredChatTabPresentation",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQSessionHeading.tsx",
+    "source": "desktop/src/qq/QQSessionHeading.tsx",
+    "specifier": "../../../shared/bot-types",
+    "candidate": "src/shared/bot-types.ts",
+    "entries": [
+      {
+        "symbol": "Bot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQSessionTools.tsx",
+    "source": "desktop/src/qq/QQSessionTools.tsx",
+    "specifier": "@/components/native-chat/composer/submit/native-chat-structured-composer-transport",
+    "candidate": "src/renderer/src/components/native-chat/composer/submit/native-chat-structured-composer-transport.ts",
+    "entries": [
+      {
+        "symbol": "NativeChatStructuredComposerTransport",
+        "status": "declaration",
+        "note": "新增可选 skillHostId 和 skillRepoId，继续沿用宿主传输对象，复核技能选择。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQSessionTools.tsx",
+    "source": "desktop/src/qq/QQSessionTools.tsx",
+    "specifier": "@/components/native-chat/queue/use-structured-agent-session-queued-messages",
+    "candidate": "src/renderer/src/components/native-chat/queue/use-structured-agent-session-queued-messages.ts",
+    "entries": [
+      {
+        "symbol": "StructuredAgentSessionQueuedMessagesController",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQSessionTools.tsx",
+    "source": "desktop/src/qq/QQSessionTools.tsx",
+    "specifier": "@/components/native-chat/messages/notices/native-chat-orca-stop-context",
+    "candidate": "src/renderer/src/components/native-chat/messages/notices/native-chat-orca-stop-context.ts",
+    "entries": [
+      {
+        "symbol": "useNativeChatOrcaStopView",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQStatusWidget.tsx",
+    "source": "desktop/src/qq/QQStatusWidget.tsx",
+    "specifier": "@/app-shell/startup/lazy-with-retry",
+    "candidate": "src/renderer/src/app-shell/startup/lazy-with-retry.ts",
+    "entries": [
+      {
+        "symbol": "lazyWithPreload",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQStatusWidget.tsx",
+    "source": "desktop/src/qq/QQStatusWidget.tsx",
+    "specifier": "@/components/status-bar/composition/use-status-bar-controller",
+    "candidate": "src/renderer/src/components/status-bar/composition/use-status-bar-controller.ts",
+    "entries": [
+      {
+        "symbol": "useStatusBarController",
+        "status": "body",
+        "note": "过滤停用项。QQ 沿用宿主控制器，复核停用服务与任务计数。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQStatusWidget.tsx",
+    "source": "desktop/src/qq/QQStatusWidget.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQTitlebarActions.tsx",
+    "source": "desktop/src/qq/QQTitlebarActions.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQTitlebarActions.tsx",
+    "source": "desktop/src/qq/QQTitlebarActions.tsx",
+    "specifier": "@/components/ui/dialog",
+    "candidate": "src/renderer/src/components/ui/dialog.tsx",
+    "entries": [
+      {
+        "symbol": "Dialog",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogContent",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogHeader",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "DialogTitle",
+        "status": "declaration",
+        "note": "新增可选尺寸。调用保留默认值，需对照宿主标题层级。"
+      },
+      {
+        "symbol": "DialogDescription",
+        "status": "declaration",
+        "note": "新增可选尺寸。调用保留默认值，需对照宿主弹窗排版。"
+      },
+      {
+        "symbol": "DialogFooter",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQUpdates.tsx",
+    "source": "desktop/src/qq/QQUpdates.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQWorkspaceDrawer.tsx",
+    "source": "desktop/src/qq/QQWorkspaceDrawer.tsx",
+    "specifier": "@/components/ui/context-menu",
+    "candidate": "src/renderer/src/components/ui/context-menu.tsx",
+    "entries": [
+      {
+        "symbol": "ContextMenu",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "ContextMenuContent",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "ContextMenuItem",
+        "status": "declaration",
+        "note": "新增可选 blockedReason。未提供时保留既有菜单动作，需复核禁用态。"
+      },
+      {
+        "symbol": "ContextMenuTrigger",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQWorkspaceDrawer.tsx",
+    "source": "desktop/src/qq/QQWorkspaceDrawer.tsx",
+    "specifier": "@/components/settings/mcp-servers/use-mcp-servers",
+    "candidate": "src/renderer/src/components/settings/mcp-servers/use-mcp-servers.ts",
+    "entries": [
+      {
+        "symbol": "useMcpServers",
+        "status": "body",
+        "note": "增加发现阶段的错误信息，现有列表和错误路径仍可用，复核空列表与错误区分。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQWorkspaceDrawer.tsx",
+    "source": "desktop/src/qq/QQWorkspaceDrawer.tsx",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/QQWorkspaceDrawer.tsx",
+    "source": "desktop/src/qq/QQWorkspaceDrawer.tsx",
+    "specifier": "../../../shared/mcp-servers/mcp-servers",
+    "candidate": "src/shared/mcp-servers/mcp-servers.ts",
+    "entries": [
+      {
+        "symbol": "isMcpServerOnInWorkspace",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "mcpServerWorkspaceKeyOf",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-actions.ts",
+    "source": "desktop/src/qq/conversation-actions.ts",
+    "specifier": "@/components/bots/sidebar/ordering/bot-pins",
+    "candidate": "src/renderer/src/components/bots/sidebar/ordering/bot-pins.ts",
+    "entries": [
+      {
+        "symbol": "readBotPins",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "toggleBotPin",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-actions.ts",
+    "source": "desktop/src/qq/conversation-actions.ts",
+    "specifier": "@/components/bots/core/bot-presentation",
+    "candidate": "src/renderer/src/components/bots/core/bot-presentation.ts",
+    "entries": [
+      {
+        "symbol": "botErrorMessage",
+        "status": "body",
+        "note": "提示文本变化。继续由宿主格式化，复核失败提示展示。"
+      },
+      {
+        "symbol": "botGroupRenameErrorMessage",
+        "status": "body",
+        "note": "更名失败提示调整。保留宿主错误映射与失败后的可编辑状态。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-actions.ts",
+    "source": "desktop/src/qq/conversation-actions.ts",
+    "specifier": "@/lib/bot-catalog",
+    "candidate": "src/renderer/src/lib/bot-catalog.ts",
+    "entries": [
+      {
+        "symbol": "openBotHomeTabById",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "readHostBots",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-actions.ts",
+    "source": "desktop/src/qq/conversation-actions.ts",
+    "specifier": "../../../shared/bot-types",
+    "candidate": "src/shared/bot-types.ts",
+    "entries": [
+      {
+        "symbol": "BOT_NAME_MAX_LENGTH",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-actions.ts",
+    "source": "desktop/src/qq/conversation-actions.ts",
+    "specifier": "../../../shared/bots/groups/bot-group-schema",
+    "candidate": "src/shared/bots/groups/bot-group-schema.ts",
+    "entries": [
+      {
+        "symbol": "cutBotGroupThreadTitle",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-actions.ts",
+    "source": "desktop/src/qq/conversation-actions.ts",
+    "specifier": "@/lib/workspace/tabs/workspace-tab-commands",
+    "candidate": "src/renderer/src/lib/workspace/tabs/workspace-tab-commands.ts",
+    "entries": [
+      {
+        "symbol": "dispatchWorkspaceTabCommand",
+        "status": "body",
+        "note": "关闭前增加检查和固定项确认。继续走宿主命令，复核取消关闭。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-actions.ts",
+    "source": "desktop/src/qq/conversation-actions.ts",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-bot-chats.ts",
+    "source": "desktop/src/qq/conversation-bot-chats.ts",
+    "specifier": "@/components/bots/chats/bot-session-open",
+    "candidate": "src/renderer/src/components/bots/chats/bot-session-open.ts",
+    "entries": [
+      {
+        "symbol": "openBotSession",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-bot-chats.ts",
+    "source": "desktop/src/qq/conversation-bot-chats.ts",
+    "specifier": "@/lib/bot-catalog-snapshot",
+    "candidate": "src/renderer/src/lib/bot-catalog-snapshot.ts",
+    "entries": [
+      {
+        "symbol": "readHostBots",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-bot-chats.ts",
+    "source": "desktop/src/qq/conversation-bot-chats.ts",
+    "specifier": "@/lib/bot-hosts",
+    "candidate": "src/renderer/src/lib/bot-hosts.ts",
+    "entries": [
+      {
+        "symbol": "ownBotHost",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-bot-chats.ts",
+    "source": "desktop/src/qq/conversation-bot-chats.ts",
+    "specifier": "@/lib/bot-own-work",
+    "candidate": "src/renderer/src/lib/bot-own-work.ts",
+    "entries": [
+      {
+        "symbol": "readBotOwnChats",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "refreshBotOwnChats",
+        "status": "review",
+        "note": "04-bot-subscriptions 提供 ownWork.read 别名。追到 bot-host-per-bot-read.ts，按 ExecutionHostId 刷新，返回 Promise<void>。"
+      },
+      {
+        "symbol": "useBotOwnChatsSnapshot",
+        "status": "review",
+        "note": "04-bot-subscriptions 提供 ownWork.useAll 别名。保留 enabled 与 select，返回选择结果，需重测主机隔离。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-bot-chats.ts",
+    "source": "desktop/src/qq/conversation-bot-chats.ts",
+    "specifier": "../../../shared/bot-types",
+    "candidate": "src/shared/bot-types.ts",
+    "entries": [
+      {
+        "symbol": "Bot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-bot-chats.ts",
+    "source": "desktop/src/qq/conversation-bot-chats.ts",
+    "specifier": "../../../shared/bots/groups/bot-group",
+    "candidate": "src/shared/bots/groups/bot-group.ts",
+    "entries": [
+      {
+        "symbol": "isBotGroupMemberSession",
+        "status": "declaration",
+        "note": "拆到单独模块并重导出。原判定入口保留，复核群成员分流。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-bot-chats.ts",
+    "source": "desktop/src/qq/conversation-bot-chats.ts",
+    "specifier": "../../../shared/bots/sidebar/bot-row-line",
+    "candidate": "src/shared/bots/sidebar/bot-row-line.ts",
+    "entries": [
+      {
+        "symbol": "BotRowLineChat",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-layout-actions.ts",
+    "source": "desktop/src/qq/conversation-layout-actions.ts",
+    "specifier": "@/components/tab-bar/pane-actions/tab-window-menu-model",
+    "candidate": "src/renderer/src/components/tab-bar/pane-actions/tab-window-menu-model.ts",
+    "entries": [
+      {
+        "symbol": "findMovableTabOrGroup",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-layout-actions.ts",
+    "source": "desktop/src/qq/conversation-layout-actions.ts",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-model.ts",
+    "source": "desktop/src/qq/conversation-model.ts",
+    "specifier": "@/lib/agent-catalog/agent-catalog",
+    "candidate": "src/renderer/src/lib/agent-catalog/agent-catalog.ts",
+    "entries": [
+      {
+        "symbol": "getAgentLabel",
+        "status": "declaration",
+        "note": "允许自定义智能体标识。内置参数仍可用，检查自定义名称回退。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-model.ts",
+    "source": "desktop/src/qq/conversation-model.ts",
+    "specifier": "../../../shared/agent-status/presentation/agent-type-label",
+    "candidate": "src/shared/agent-status/presentation/agent-type-label.ts",
+    "entries": [
+      {
+        "symbol": "formatAgentTypeLabel",
+        "status": "body",
+        "note": "增加自定义智能体显示逻辑，继续使用宿主标签格式化。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-model.ts",
+    "source": "desktop/src/qq/conversation-model.ts",
+    "specifier": "../../../shared/agent-status/contracts/agent-status-types",
+    "candidate": "src/shared/agent-status/contracts/agent-status-types.ts",
+    "entries": [
+      {
+        "symbol": "AgentStatusEntry",
+        "status": "declaration",
+        "note": "增加可选提示与中断信息。保留宿主状态，复核未读和等待标记。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-model.ts",
+    "source": "desktop/src/qq/conversation-model.ts",
+    "specifier": "../../../shared/bot-types",
+    "candidate": "src/shared/bot-types.ts",
+    "entries": [
+      {
+        "symbol": "Bot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-model.ts",
+    "source": "desktop/src/qq/conversation-model.ts",
+    "specifier": "../../../shared/bots/groups/bot-group",
+    "candidate": "src/shared/bots/groups/bot-group.ts",
+    "entries": [
+      {
+        "symbol": "findBotGroupRoom",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "BotGroup",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-presentation.ts",
+    "source": "desktop/src/qq/conversation-presentation.ts",
+    "specifier": "@/runtime/native-chat/naming/structured-conversation-name",
+    "candidate": "src/renderer/src/runtime/native-chat/naming/structured-conversation-name.ts",
+    "entries": [
+      {
+        "symbol": "useStructuredChatTabPresentation",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-projection.ts",
+    "source": "desktop/src/qq/conversation-projection.ts",
+    "specifier": "../../../shared/bot-types",
+    "candidate": "src/shared/bot-types.ts",
+    "entries": [
+      {
+        "symbol": "Bot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-rows.ts",
+    "source": "desktop/src/qq/conversation-rows.ts",
+    "specifier": "@/lib/workspace/activity/activity-thread-display",
+    "candidate": "src/renderer/src/lib/workspace/activity/activity-thread-display.ts",
+    "entries": [
+      {
+        "symbol": "getActivityThreadTaskTitle",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-terminals.ts",
+    "source": "desktop/src/qq/conversation-terminals.ts",
+    "specifier": "@/lib/agent-session/identity/pane-tab-conversation-resolution",
+    "candidate": "src/renderer/src/lib/agent-session/identity/pane-tab-conversation-resolution.ts",
+    "entries": [
+      {
+        "symbol": "findLastTabWithId",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-terminals.ts",
+    "source": "desktop/src/qq/conversation-terminals.ts",
+    "specifier": "@/lib/workspace/activity/activity-thread-display",
+    "candidate": "src/renderer/src/lib/workspace/activity/activity-thread-display.ts",
+    "entries": [
+      {
+        "symbol": "getActivityThreadTaskTitle",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-terminals.ts",
+    "source": "desktop/src/qq/conversation-terminals.ts",
+    "specifier": "../../../shared/program-status/program-status-row",
+    "candidate": "src/shared/program-status/program-status-row.ts",
+    "entries": [
+      {
+        "symbol": "isProgramStatusRow",
+        "status": "body",
+        "note": "扩大自定义 Agent 的程序状态识别范围，需核对状态行过滤。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversation-terminals.ts",
+    "source": "desktop/src/qq/conversation-terminals.ts",
+    "specifier": "../../../shared/workspace-layout/terminal-topology/terminal-pane-tree",
+    "candidate": "src/shared/workspace-layout/terminal-topology/terminal-pane-tree.ts",
+    "entries": [
+      {
+        "symbol": "collectTerminalLayoutPaneLeafIds",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "resolveRootlessTerminalLayoutLeafId",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversations.ts",
+    "source": "desktop/src/qq/conversations.ts",
+    "specifier": "@/components/bots/sidebar/ordering/bot-pins",
+    "candidate": "src/renderer/src/components/bots/sidebar/ordering/bot-pins.ts",
+    "entries": [
+      {
+        "symbol": "useBotPins",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/conversations.ts",
+    "source": "desktop/src/qq/conversations.ts",
+    "specifier": "@/lib/bot-catalog",
+    "candidate": "src/renderer/src/lib/bot-catalog.ts",
+    "entries": [
+      {
+        "symbol": "useBotHomeWorkspaces",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "useBots",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "useBotsEnabled",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "useHasBot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/composer.tsx",
+    "source": "desktop/src/qq/host/composer.tsx",
+    "specifier": "@/components/native-chat/composer/controls/NativeChatComposerToolbar",
+    "candidate": "src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx",
+    "entries": [
+      {
+        "symbol": "NativeChatComposerControl",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/composer.tsx",
+    "source": "desktop/src/qq/host/composer.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/composer.tsx",
+    "source": "desktop/src/qq/host/composer.tsx",
+    "specifier": "@/components/ui/popover",
+    "candidate": "src/renderer/src/components/ui/popover.tsx",
+    "entries": [
+      {
+        "symbol": "Popover",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "PopoverContent",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "PopoverTrigger",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/composer.tsx",
+    "source": "desktop/src/qq/host/composer.tsx",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/ownership.ts",
+    "source": "desktop/src/qq/host/ownership.ts",
+    "specifier": "@/lib/workspace/ownership/window-drop",
+    "candidate": "src/renderer/src/lib/workspace/ownership/window-drop.ts",
+    "entries": [
+      {
+        "symbol": "classifyWindowDropRelease",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/ownership.ts",
+    "source": "desktop/src/qq/host/ownership.ts",
+    "specifier": "@/lib/workspace/ownership/window-ownership-client",
+    "candidate": "src/renderer/src/lib/workspace/ownership/window-ownership-client.ts",
+    "entries": [
+      {
+        "symbol": "currentWindowKey",
+        "status": "review",
+        "note": "经 window-ownership-client.ts 的 export * 追到 window-ownership-identity，currentWindowKey() 返回 string。需跨窗回归。"
+      },
+      {
+        "symbol": "getWindowOwnershipSnapshot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "hasWindowOwnershipSnapshotHydrated",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "isTabOwnedByThisWindow",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "isWorkspaceOwnedByThisWindow",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "ownerWindowKeyOfAgentSession",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "subscribeWindowOwnershipSnapshot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "useWindowOwnershipSnapshot",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/ownership.ts",
+    "source": "desktop/src/qq/host/ownership.ts",
+    "specifier": "@/runtime/native-chat/session-ownership/structured-agent-session-owner",
+    "candidate": "src/renderer/src/runtime/native-chat/session-ownership/structured-agent-session-owner.ts",
+    "entries": [
+      {
+        "symbol": "structuredAgentSessionOwnerForTab",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "structuredAgentSessionTargetForHost",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "structuredAgentSessionTargetForTab",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/ownership.ts",
+    "source": "desktop/src/qq/host/ownership.ts",
+    "specifier": "@/runtime/workspace-layout/intents/layout-owner-pending-tabs",
+    "candidate": "src/renderer/src/runtime/workspace-layout/intents/layout-owner-pending-tabs.ts",
+    "entries": [
+      {
+        "symbol": "isPendingTab",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "isTabClosePending",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/split.tsx",
+    "source": "desktop/src/qq/host/split.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/window-transfer.ts",
+    "source": "desktop/src/qq/host/window-transfer.ts",
+    "specifier": "@/lib/workspace/ownership/tab-window-moves",
+    "candidate": "src/renderer/src/lib/workspace/ownership/tab-window-moves.ts",
+    "entries": [
+      {
+        "symbol": "moveTabToNewWindow",
+        "status": "body",
+        "note": "返回类型推断调整，原调用形式保留。需核对取消、移动结果与窗口归属。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/host/window-transfer.ts",
+    "source": "desktop/src/qq/host/window-transfer.ts",
+    "specifier": "../../../../shared/window-ownership/window-ownership-contracts",
+    "candidate": "src/shared/window-ownership/window-ownership-contracts.ts",
+    "entries": [
+      {
+        "symbol": "ClaimResult",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "WindowDropPoint",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-composer-target.ts",
+    "source": "desktop/src/qq/qq-composer-target.ts",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-conversation-unread.ts",
+    "source": "desktop/src/qq/qq-conversation-unread.ts",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-conversation-unread.ts",
+    "source": "desktop/src/qq/qq-conversation-unread.ts",
+    "specifier": "../../../shared/agent-session/view/structured-agent-session-projection",
+    "candidate": "src/shared/agent-session/view/structured-agent-session-projection.ts",
+    "entries": [
+      {
+        "symbol": "structuredAgentSessionTabId",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-conversation-unread.ts",
+    "source": "desktop/src/qq/qq-conversation-unread.ts",
+    "specifier": "../../../shared/bots/groups/bot-group",
+    "candidate": "src/shared/bots/groups/bot-group.ts",
+    "entries": [
+      {
+        "symbol": "botGroupRoom",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "findBotGroupRoom",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "BotGroup",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-new-topic.ts",
+    "source": "desktop/src/qq/qq-new-topic.ts",
+    "specifier": "@/components/bots/chats/bot-session-open",
+    "candidate": "src/renderer/src/components/bots/chats/bot-session-open.ts",
+    "entries": [
+      {
+        "symbol": "openBotChatTab",
+        "status": "declaration",
+        "note": "接收 BotChat 字符串或会话对象。独立覆盖补丁传完整对象，保留 tabGroupId。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-new-topic.ts",
+    "source": "desktop/src/qq/qq-new-topic.ts",
+    "specifier": "@/components/bots/work/workspace-agent-target",
+    "candidate": "src/renderer/src/components/bots/work/workspace-agent-target.ts",
+    "entries": [
+      {
+        "symbol": "resolveWorkspaceAction",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "startWorkspaceAgentSession",
+        "status": "declaration",
+        "note": "返回从 ID 变为含 sessionId 和可选 tabGroupId 的对象。独立覆盖补丁仅用 sessionId 标记话题，打开时传完整对象。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-new-topic.ts",
+    "source": "desktop/src/qq/qq-new-topic.ts",
+    "specifier": "@/components/sidebar/threads/start-thread",
+    "candidate": "src/renderer/src/components/sidebar/threads/start-thread.ts",
+    "entries": [
+      {
+        "symbol": "createThreadOwnerChangeCheck",
+        "status": "body",
+        "note": "增加 WSL Relay 绑定检查，沿用宿主所有者判断，回归切换主机时的过期操作。"
+      },
+      {
+        "symbol": "startThread",
+        "status": "body",
+        "note": "无项目时主机选择逻辑变化。QQ 显式传工作区，复核同名跨主机。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-new-topic.ts",
+    "source": "desktop/src/qq/qq-new-topic.ts",
+    "specifier": "@/lib/bot-catalog",
+    "candidate": "src/renderer/src/lib/bot-catalog.ts",
+    "entries": [
+      {
+        "symbol": "readBots",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-new-topic.ts",
+    "source": "desktop/src/qq/qq-new-topic.ts",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-new-topic.ts",
+    "source": "desktop/src/qq/qq-new-topic.ts",
+    "specifier": "../../../shared/bot-types",
+    "candidate": "src/shared/bot-types.ts",
+    "entries": [
+      {
+        "symbol": "isBotAgent",
+        "status": "body",
+        "note": "自定义智能体判定范围扩展。仍交给宿主判断，复核 Bot 和普通联系人分组。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-prompt-native-find.ts",
+    "source": "desktop/src/qq/qq-prompt-native-find.ts",
+    "specifier": "../../../shared/keybindings/matching-key",
+    "candidate": "src/shared/keybindings/matching-key.ts",
+    "entries": [
+      {
+        "symbol": "platformModifiers",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-prompt-native-find.ts",
+    "source": "desktop/src/qq/qq-prompt-native-find.ts",
+    "specifier": "../../../shared/keybindings/types",
+    "candidate": "src/shared/keybindings/types.ts",
+    "entries": [
+      {
+        "symbol": "KeybindingOverrides",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-reply-pins.ts",
+    "source": "desktop/src/qq/qq-reply-pins.ts",
+    "specifier": "@/store/native-chat/replies/native-chat-reply-target",
+    "candidate": "src/renderer/src/store/native-chat/replies/native-chat-reply-target.ts",
+    "entries": [
+      {
+        "symbol": "NativeChatReplySource",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-reply-pins.ts",
+    "source": "desktop/src/qq/qq-reply-pins.ts",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-reply-source.ts",
+    "source": "desktop/src/qq/qq-reply-source.ts",
+    "specifier": "@/store",
+    "candidate": "src/renderer/src/store/index.ts",
+    "entries": [
+      {
+        "symbol": "useAppStore",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-topic-options.ts",
+    "source": "desktop/src/qq/qq-topic-options.ts",
+    "specifier": "../../../shared/native-chat/input/native-chat-session-options",
+    "candidate": "src/shared/native-chat/input/native-chat-session-options.ts",
+    "entries": [
+      {
+        "symbol": "SessionOptionDescriptor",
+        "status": "declaration",
+        "note": "增加 controlsModelId、offeredChoices、answeringModelLabel。新话题仍只继承已确认项，需检查动态选项。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-workspace-drawer-data.ts",
+    "source": "desktop/src/qq/qq-workspace-drawer-data.ts",
+    "specifier": "@/runtime/files/reads/runtime-file-range-client",
+    "candidate": "src/renderer/src/runtime/files/reads/runtime-file-range-client.ts",
+    "entries": [
+      {
+        "symbol": "rangeReadTarget",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "readRuntimeFileChunk",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      },
+      {
+        "symbol": "statRuntimeReadTarget",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/qq-workspace-drawer-data.ts",
+    "source": "desktop/src/qq/qq-workspace-drawer-data.ts",
+    "specifier": "../../../shared/file-access/cross-platform-path",
+    "candidate": "src/shared/file-access/cross-platform-path.ts",
+    "entries": [
+      {
+        "symbol": "isRuntimePathAbsolute",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/use-conversation-view.tsx",
+    "source": "desktop/src/qq/use-conversation-view.tsx",
+    "specifier": "@/app-shell/startup/lazy-with-retry",
+    "candidate": "src/renderer/src/app-shell/startup/lazy-with-retry.ts",
+    "entries": [
+      {
+        "symbol": "lazyWithPreload",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  },
+  {
+    "file": "src/renderer/src/qq/use-conversation-view.tsx",
+    "source": "desktop/src/qq/use-conversation-view.tsx",
+    "specifier": "@/components/ui/button",
+    "candidate": "src/renderer/src/components/ui/button.tsx",
+    "entries": [
+      {
+        "symbol": "Button",
+        "status": "same",
+        "note": "声明文本一致，需在完整目标宿主复测。"
+      }
+    ]
+  }
+]

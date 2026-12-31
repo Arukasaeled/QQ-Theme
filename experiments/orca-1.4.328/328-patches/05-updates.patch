@@ -1,0 +1,322 @@
+diff --git a/src/main/startup/main-window/main-window-actions.ts b/src/main/startup/main-window/main-window-actions.ts
+index 7a8c438a..f8bd19c4 100644
+--- a/src/main/startup/main-window/main-window-actions.ts
++++ b/src/main/startup/main-window/main-window-actions.ts
+@@ -389,6 +389,16 @@ export function getSystemTrayOptions(): SystemTrayOptions | null {
+       if (isWindowRevealBlocked()) {
+         return
+       }
++      if (globalThis.qqDesktopUpdates) {
++        // A newly opened renderer can miss the push. Settings still loads the latest snapshot.
++        void openAppViewInMainWindow({
++          view: 'settings',
++          settingsTarget: { pane: 'general', repoId: null }
++        }).then((opened) => {
++          if (opened) runUserInitiatedUpdateCheck()
++        }).catch((error: unknown) => console.warn('[updater] could not open update settings:', error))
++        return
++      }
+       showMainWindowFromTray()
+       runUserInitiatedUpdateCheck()
+     },
+diff --git a/src/main/tray/system-tray-menu.ts b/src/main/tray/system-tray-menu.ts
+index 1e906a78..80f5620c 100644
+--- a/src/main/tray/system-tray-menu.ts
++++ b/src/main/tray/system-tray-menu.ts
+@@ -31,7 +31,7 @@ export function buildTrayMenu(opts: SystemTrayOptions, devLabel: string | null):
+     },
+     { type: 'separator' },
+     // Share app-menu translation keys so tray labels cannot drift.
+-    ...(process.platform === 'darwin'
++    ...(process.platform === 'darwin' || globalThis.qqDesktopUpdates
+       ? ([
+           {
+             id: 'settings',
+diff --git a/src/main/tray/system-tray.ts b/src/main/tray/system-tray.ts
+index a44d90cc..86374348 100644
+--- a/src/main/tray/system-tray.ts
++++ b/src/main/tray/system-tray.ts
+@@ -231,6 +231,8 @@ function createSystemTrayForPlatform(opts: SystemTrayOptions): SystemTray | null
+     tray.setToolTip(baseTooltip())
+   } else {
+     watchMacAppearance()
++  }
++  if (process.platform === 'darwin' || globalThis.qqDesktopUpdates) {
+     void pendingUpdaterSetupRegistration()?.then(rebuildSystemTrayMenu)
+   }
+   return tray
+diff --git a/src/main/updater/lifecycle/updater-ipc-handlers.ts b/src/main/updater/lifecycle/updater-ipc-handlers.ts
+index 5c8b5185..4e3823dd 100644
+--- a/src/main/updater/lifecycle/updater-ipc-handlers.ts
++++ b/src/main/updater/lifecycle/updater-ipc-handlers.ts
+@@ -33,7 +33,10 @@ export function registerUpdaterHandlers(): void {
+ 
+   ipcMain.handle('updater:getStatus', () => getLoadedUpdateStatus())
+   ipcMain.handle('updater:getVersion', () => app.getVersion())
+-  ipcMain.handle('updater:check', async (_event, options?: UpdateCheckOptions) => {
++  ipcMain.handle('updater:check', async (event, options?: UpdateCheckOptions) => {
++    if (globalThis.qqDesktopUpdates && !isFullTrustUIRenderer(event.sender)) {
++      throw new Error('Unauthorized QQ updater sender')
++    }
+     await ensureAutoUpdaterConfigured()
+     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
+   })
+diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
+index f92113d5..f8d08bfc 100644
+--- a/src/main/updater/lifecycle/updater-setup.ts
++++ b/src/main/updater/lifecycle/updater-setup.ts
+@@ -1,4 +1,6 @@
+-import { app } from 'electron'
++import { checkQQUpdates, createReleaseJsonReader } from '../qq-updates'
++import { app, net } from 'electron'
++import { appWindows } from '../../window/app-window-registry'
+ import type { BrowserWindow } from 'electron'
+ import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
+ import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
+@@ -67,18 +69,42 @@ export class UpdaterSetup {
+   })
+ 
+   checkForUpdates(): void {
+-    this.updater.checks.checkInBackground()
++    if (!globalThis.qqDesktopUpdates) this.updater.checks.checkInBackground()
+   }
+ 
+   checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
++    if (globalThis.qqDesktopUpdates) {
++      const { settings } = this.updater
++      void checkQQUpdates(
++        globalThis.qqDesktopUpdates,
++        settings.isTeamUpdatesDisabled(),
++        (snapshot) => {
++          for (const { trust, window } of appWindows()) {
++            if (trust !== 'full' || window.isDestroyed() || window.webContents.isDestroyed()) continue
++            try {
++              window.webContents.send('updater:status', snapshot)
++            } catch {
++              // The window may close between the guard and send.
++            }
++          }
++        },
++        createReleaseJsonReader({
++          fetch: (url, init) => net.fetch(url, init),
++          isOnline: () => net.isOnline()
++        }),
++        options?.qqRetry
++      )
++      return
++    }
+     this.updater.checks.checkFromMenu(options)
+   }
+ 
+   downloadUpdate(automatic = false): void {
+-    this.updater.downloads.download(automatic)
++    if (!globalThis.qqDesktopUpdates) this.updater.downloads.download(automatic)
+   }
+ 
+   applyAutomaticUpdatesSetting(): void {
++    if (globalThis.qqDesktopUpdates) return
+     const { settings, status, schedule, results, monitors, downloads } = this.updater
+     if (!settings.areBackgroundChecksEnabled()) {
+       schedule.clear()
+@@ -104,6 +130,7 @@ export class UpdaterSetup {
+     trigger: UpdateInstallTrigger,
+     isCurrentTeamRestart?: () => boolean
+   ): QuitAndInstallAdmission {
++    if (globalThis.qqDesktopUpdates) return { accepted: false, reason: 'unsupported-install' }
+     return this.updater.installs.request(trigger, isCurrentTeamRestart)
+   }
+ 
+diff --git a/src/main/updater/updater-service-slot.ts b/src/main/updater/updater-service-slot.ts
+index 5161f93a..b19d5f6f 100644
+--- a/src/main/updater/updater-service-slot.ts
++++ b/src/main/updater/updater-service-slot.ts
+@@ -1,7 +1,11 @@
+ import { createListenerSet } from '#shared/collections/listener-set'
+-import type { UpdateStatus } from '#shared/updater/update-status-types'
++import type { QQUpdates, UpdateStatus } from '#shared/updater/update-status-types'
+ import { memoizeSuccessfulLoad } from '#shared/concurrency/memoize-successful-load'
+ 
++declare global {
++  var qqDesktopUpdates: QQUpdates | undefined
++}
++
+ export type RegisteredUpdaterService = {
+   getUpdateStatus: () => UpdateStatus
+   isQuittingForUpdate: () => boolean
+@@ -27,6 +31,7 @@ export function setStartupUpdateInstallInProgress(active: boolean): void {
+ export const loadUpdaterService = memoizeSuccessfulLoad(() => import('./updater-service'))
+ 
+ export function getLoadedUpdateStatus(): UpdateStatus {
++  if (globalThis.qqDesktopUpdates) return { state: 'idle', qq: { ...globalThis.qqDesktopUpdates } }
+   return registered ? registered.getUpdateStatus() : { state: 'idle' }
+ }
+ 
+diff --git a/src/renderer/src/app-shell/ipc-events/native-app/updater-status-ipc-bridge.ts b/src/renderer/src/app-shell/ipc-events/native-app/updater-status-ipc-bridge.ts
+index 96c37247..82bed8d8 100644
+--- a/src/renderer/src/app-shell/ipc-events/native-app/updater-status-ipc-bridge.ts
++++ b/src/renderer/src/app-shell/ipc-events/native-app/updater-status-ipc-bridge.ts
+@@ -1,3 +1,4 @@
++import { notifyQQUpdates } from '@/qq/QQUpdates'
+ import { toast } from 'sonner'
+ import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
+ import { translate } from '@/i18n/i18n'
+@@ -5,8 +6,10 @@ import { useAppStore } from '@/store/index'
+ 
+ const AUTOMATIC_UPDATE_TOAST_ID = 'automatic-desktop-update'
+ 
+-function applyUpdaterStatus(status: UpdateStatus): void {
++function applyUpdaterStatus(status: UpdateStatus): boolean {
+   const { updateStatus: previous, setUpdateStatus } = useAppStore.getState()
++  if (previous.state === 'idle' && previous.qq &&
++      (status.state !== 'idle' || !status.qq || status.qq.revision <= previous.qq.revision)) return false
+   setUpdateStatus(status)
+   if (status.automaticDownload && status.state === 'downloaded' && status.installing) {
+     if (!previous.automaticDownload || previous.state !== 'downloaded' || !previous.installing) {
+@@ -23,14 +26,24 @@ function applyUpdaterStatus(status: UpdateStatus): void {
+   } else if (previous.automaticDownload && previous.state === 'downloaded' && previous.installing) {
+     toast.dismiss(AUTOMATIC_UPDATE_TOAST_ID)
+   }
++  return true
+ }
+ 
+-/** Installs updater listeners in their historical snapshot-before-push order. */
++/** Subscribe before requesting a snapshot so a reload can rejoin an in-progress check. */
+ export function registerUpdaterStatusIpcBridge(unsubs: (() => void)[]): void {
+-  // Current behavior intentionally permits the initial snapshot to overwrite an earlier push.
+-  window.api.updater.getStatus().then(applyUpdaterStatus)
+-
+-  unsubs.push(window.api.updater.onStatus(applyUpdaterStatus))
++  let subscribed = true
++  let showingQQCheck = false
++  unsubs.push(() => { subscribed = false })
++  unsubs.push(window.api.updater.onStatus((status) => {
++    if (!applyUpdaterStatus(status) || status.state !== 'idle' || !status.qq) return
++    if (!showingQQCheck && !document.hasFocus()) return
++    const { orca, qq } = status.qq
++    showingQQCheck = orca.phase === 'checking' || qq.phase === 'checking'
++    notifyQQUpdates(status.qq)
++  }))
++  void window.api.updater.getStatus().then((status) => {
++    if (subscribed) applyUpdaterStatus(status)
++  }).catch(() => {})
+   unsubs.push(
+     window.api.updater.onClearDismissal(() => {
+       useAppStore.getState().clearDismissedUpdateVersion()
+diff --git a/src/renderer/src/components/settings/mobile/MobilePane.tsx b/src/renderer/src/components/settings/mobile/MobilePane.tsx
+index ef31ad46..d3c6d979 100644
+--- a/src/renderer/src/components/settings/mobile/MobilePane.tsx
++++ b/src/renderer/src/components/settings/mobile/MobilePane.tsx
+@@ -1,3 +1,4 @@
++import { QQMobileHelp } from '@/qq/QQMobileHelp'
+ import { useCallback, useEffect, useRef, useState } from 'react'
+ import { toast } from 'sonner'
+ import { useAppStore } from '../../../store/index'
+@@ -373,6 +374,10 @@ export function MobilePane(): React.JSX.Element {
+           onGenerateQr={() => void generateQR({ rotate: qrDataUrl != null })}
+         />
+ 
++        <QQMobileHelp
++          lan={connectionMode === 'local-only'}
++          addressMissing={!refreshingNetworkInterfaces && !selectedAddress}
++        />
+         {relayMintFailure != null && connectionMode === 'automatic' ? (
+           <MobileRelayMintFailureNotice
+             failure={relayMintFailure}
+diff --git a/src/renderer/src/components/settings/updates/GeneralUpdateSettingsSection.tsx b/src/renderer/src/components/settings/updates/GeneralUpdateSettingsSection.tsx
+index 7f7d1649..a6020f10 100644
+--- a/src/renderer/src/components/settings/updates/GeneralUpdateSettingsSection.tsx
++++ b/src/renderer/src/components/settings/updates/GeneralUpdateSettingsSection.tsx
+@@ -1,3 +1,4 @@
++import { QQUpdateRows } from '@/qq/QQUpdates'
+ import type React from 'react'
+ import { useEffect, useState } from 'react'
+ import { toast } from 'sonner'
+@@ -133,6 +134,22 @@ export function GeneralUpdateSettingsSection({
+     })
+   }
+ 
++  if (updateStatus.state === 'idle' && updateStatus.qq) {
++    return (
++      <SettingsGroup title="关于与更新" action={headerAction}>
++        <SearchableSetting
++          {...getCheckForUpdatesSearchEntry()}
++          title="检查更新"
++          description="查询 Orca 和 QQ 桌面版的公开版本与兼容性。"
++          forceVisible={showAllRows}
++        >
++          <QQUpdateRows state={updateStatus.qq} />
++        </SearchableSetting>
++        <GeneralRemoteServerUpdates forceVisible={showAllRows} />
++      </SettingsGroup>
++    )
++  }
++
+   const model = getUpdateStatusRowModel(updateStatus, {
+     showManualRestart,
+     retainedVersion: nextRetainedVersion,
+diff --git a/src/shared/updater/update-status-types.ts b/src/shared/updater/update-status-types.ts
+index b5131213..361e9592 100644
+--- a/src/shared/updater/update-status-types.ts
++++ b/src/shared/updater/update-status-types.ts
+@@ -13,7 +13,52 @@ export type ChangelogData = {
+   releasesBehind: number | null
+ }
+ 
++export type QQBuild = { version: string; commit: string; electronVersion: string }
++export type QQCompatibilityIssue =
++  | 'missing-manifest'
++  | 'unavailable-manifest'
++  | 'invalid-manifest'
++  | 'missing-digest'
++  | 'digest-mismatch'
++export type QQUpdateFailure =
++  | 'offline'
++  | 'proxy'
++  | 'timeout'
++  | 'rate-limit'
++  | 'team-disabled'
++  | 'no-release'
++  | 'invalid-response'
++  | 'http'
++  | 'network'
++export type QQRelease = {
++  latest: string
++  commit?: string
++  electronVersion?: string
++  required?: QQBuild
++  compatible?: string
++  compatibilityIssues?: QQCompatibilityIssue[]
++  builds?: (QQBuild & { desktopVersion: string })[]
++}
++type QQSuccess = QQRelease & { at: number; comparison: number }
++export type QQResult =
++  | { phase: 'unchecked' | 'checking'; lastSuccess?: QQSuccess }
++  | { phase: 'failed'; failure: QQUpdateFailure; lastSuccess?: QQSuccess }
++  | { phase: 'checked'; lastSuccess: QQSuccess }
++export type QQUpdateSource = 'orca' | 'qq'
++export type QQUpdates = QQBuild & {
++  desktopVersion: string
++  qqCommit: string | null
++  mobilePageVersion: number
++  mobileProtocolVersion: number
++  mobileMinProtocolVersion: number
++  entryMode: 'portable' | 'preview' | 'development'
++  revision: number
++  orca: QQResult
++  qq: QQResult
++}
++
+ export type UpdateCheckOptions = {
++  qqRetry?: QQUpdateSource
+   includePrerelease?: boolean
+   includePerfPrerelease?: boolean
+   localBuild?: boolean
+@@ -85,7 +130,7 @@ export type TeamUpdateRestart = { deadlineAt: number } & (
+ )
+ 
+ export type UpdateStatus = (
+-  | { state: 'idle' }
++  | { state: 'idle'; qq?: QQUpdates }
+   | { state: 'checking'; userInitiated?: boolean }
+   | {
+       state: 'available'

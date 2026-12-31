@@ -1,0 +1,35 @@
+diff --git a/desktop/src/qq/qq-new-topic.ts b/desktop/src/qq/qq-new-topic.ts
+--- a/desktop/src/qq/qq-new-topic.ts
++++ b/desktop/src/qq/qq-new-topic.ts
+@@ -90,8 +90,8 @@
+         !resolveWorkspaceAction(bot, workspaceId).isOwnWorkspace) {
+         throw new Error('请在原生智能体视图中检查侧聊权限和可用 Agent')
+       }
+-      const id = await startWorkspaceAgentSession(bot, { agent }, workspaceId)
+-      if (remember(id) && !intent.moved()) await openBotChatTab(bot, id, intent)
++      const chat = await startWorkspaceAgentSession(bot, { agent }, workspaceId)
++      if (remember(chat.sessionId) && !intent.moved()) await openBotChatTab(bot, chat, intent)
+       return
+     }
+     const tab = currentTab(row, true)
+diff --git a/desktop/src/qq/QQConversationPeek.tsx b/desktop/src/qq/QQConversationPeek.tsx
+--- a/desktop/src/qq/QQConversationPeek.tsx
++++ b/desktop/src/qq/QQConversationPeek.tsx
+@@ -10,7 +10,7 @@
+ import { findRegisteredTerminalTab } from '@/runtime/hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
+ import { useAppStore } from '@/store'
+ import { useWindowOwnershipSnapshot } from './host/ownership'
+-import type { AgentSessionHistoryPage, AgentSessionHistoryResult, AgentSessionStatusSummary } from '../../../shared/agent-session/agent-session-wire'
++import type { AgentSessionHistoryPage, AgentSessionStatusSummary } from '../../../shared/agent-session/agent-session-wire'
+ import { agentSessionCurrentContextRows } from '../../../shared/agent-session/conversation-context/agent-session-context-clear'
+ import { nativeChatMessageCopyText } from '../../../shared/native-chat/transcript/messages/native-chat-message-copy-text'
+ import { qqSessionReader } from './qq-session-summary'
+@@ -105,7 +105,7 @@
+     }
+     const unsubscribeOwner = owner?.subscribe(syncOwner)
+     if (!syncOwner()) {
+-      void callStructuredAgentSession<AgentSessionHistoryResult>(
++      void callStructuredAgentSession(
+         target, 'agentSession.history', { sessionId, direction: 'tail', limit: TAIL_LIMIT },
+         { signal: controller.signal }
+       ).then(({ page }) => {
