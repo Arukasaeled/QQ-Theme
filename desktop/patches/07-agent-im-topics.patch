@@ -15,55 +15,6 @@ index 21139b2b..8b7f1848 100644
                  <NativeChatTranscriptItems
                    transcriptKey={transcriptKey}
                    navigationRequest={navigationRequest}
-diff --git a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
-index cbd82c2e..1b021310 100644
---- a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
-+++ b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
-@@ -1,4 +1,5 @@
- import { QQPeer } from '@/qq/QQSessionHeading'
-+import { QQSessionTools } from '@/qq/QQSessionTools'
- import { useContext } from 'react'
- import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
- import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
-@@ -260,6 +261,17 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
-     <NativeChatAntigravityAuthProvider target={install.antigravityAuth}>
-       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
-         <QQPeer worktreeId={ownerWorktreeId ?? ''} tabId={props.tabId} sessionId={props.sessionId}>
-+        <QQSessionTools
-+          workspace={ownerWorktreeId ?? ''}
-+          tabId={props.tabId}
-+          agent={activeAgent}
-+          transport={transport}
-+          queue={submits.queuedMessages}
-+          steering={controller.steering}
-+          stop={Boolean(bot.stopControls.composer.onStop)}
-+          stopping={bot.stopControls.stopping}
-+          published={provisionalLaunch.transportEnabled && controller.fence !== null}
-+        >
-         <NativeChatSurface
-           data-qq-visible={props.isVisible ? '' : undefined}
-           surface={surface}
-@@ -404,6 +416,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
-           {handOff.dialog}
-           <NativeChatRewindDialogHost controller={controller.rewind.dialogController} />
-         </NativeChatSurface>
-+        </QQSessionTools>
-         </QQPeer>
-       </NativeChatSlackMirrorContext.Provider>
-     </NativeChatAntigravityAuthProvider>
-diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
-index 1d16122d..cd18e81c 100644
---- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
-+++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
-@@ -404,7 +404,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
-           </NativeChatComposerPrimaryButton>
-         ) : (
-           <QQSendOptions
--            shortcut={!qqComposer || stops || sendPending ? undefined : sendShortcut}
-+            shortcut={!qqComposer || editSession || sendPending ? undefined : sendShortcut}
-             focusComposer={focusComposer}
-           >
-             {sendHint ? (
 diff --git a/src/renderer/src/components/native-chat/session/options/structured/use-structured-agent-session-options.ts b/src/renderer/src/components/native-chat/session/options/structured/use-structured-agent-session-options.ts
 index 2aa08f2d..0442b8e4 100644
 --- a/src/renderer/src/components/native-chat/session/options/structured/use-structured-agent-session-options.ts

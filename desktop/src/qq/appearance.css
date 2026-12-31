@@ -1,24 +1,3 @@
-:root {
-  --qq-motion-fast: 120ms;
-  --qq-motion-normal: 180ms;
-  --qq-motion-slow: 220ms;
-  --qq-ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-
-:root[data-qq-motion='off'] {
-  --qq-motion-fast: 0s;
-  --qq-motion-normal: 0s;
-  --qq-motion-slow: 0s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --qq-motion-fast: 0s;
-    --qq-motion-normal: 0s;
-    --qq-motion-slow: 0s;
-  }
-}
-
 .qq-title-actions {
   display: flex;
   align-items: center;
@@ -30,7 +9,7 @@
     transition: background-color var(--qq-motion-fast) var(--qq-ease-out);
   }
 
-  button:hover {
+  button:enabled:hover {
     color: var(--qq-text);
     background: var(--qq-hover);
   }
@@ -40,7 +19,6 @@
 [data-qq-navigation='false'] [data-qq-history] {
   display: none;
 }
-
 
 @media (max-width: 660px) {
   .qq-titlebar [data-qq-history] {
@@ -52,7 +30,6 @@
   }
 }
 
-
 .qq-preferences {
   background: var(--qq-canvas);
   color: var(--qq-text);
@@ -62,8 +39,14 @@
     outline-offset: 2px;
   }
 
-  [role='switch'][aria-checked='true'] {
-    background: var(--qq-send-bg);
+  [role='switch'] {
+    background: color-mix(in srgb, var(--qq-muted) 74%, var(--qq-input));
+    &[aria-checked='true'] { background: var(--qq-send-bg); }
+    > span {
+      background: var(--qq-on-accent);
+      transition-duration: var(--qq-motion-normal);
+      transition-timing-function: var(--qq-ease-out);
+    }
   }
 }
 
@@ -90,8 +73,8 @@
     }
     &[aria-pressed='true'] {
       color: var(--qq-blue);
-      background: var(--qq-canvas);
-      box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+      background: var(--qq-selected);
+      box-shadow: inset 0 0 0 1px var(--qq-outline);
     }
   }
 }
@@ -106,7 +89,7 @@
 
   &[aria-pressed='true'] {
     box-shadow:
-      0 0 0 2px var(--qq-canvas),
+      0 0 0 2px var(--qq-float),
       0 0 0 3px var(--qq-blue);
   }
 }
@@ -159,6 +142,9 @@
       flex: none;
       white-space: nowrap;
       &[data-state='working'] { color: var(--qq-blue); }
+      &[data-state='waiting'], &[data-state='blocked'] { color: var(--qq-warning); }
+      &[data-outcome='success'] { color: var(--qq-success); }
+      &[data-outcome='failure'] { color: var(--qq-error); }
     }
     .qq-heading-agent { max-width: 25%; }
     > svg {

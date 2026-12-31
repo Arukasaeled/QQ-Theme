@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Camera } from 'lucide-react'
+import { Camera, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -167,7 +167,7 @@ function ProfileAccountStatus({ onNavigate }: { onNavigate: () => void }): React
   return (
     <section className="mb-3 space-y-2 border-b border-border pb-3 text-xs">
       <h2 className="text-sm font-semibold">QQ 本地资料</h2>
-      <p className="text-muted-foreground">
+      <p className="text-muted-foreground" data-auth={error ? 'error' : state} role="status">
         Orca Cloud · {state || error ? status : '正在读取状态'}
       </p>
       {state === 'unconfigured' && !error && (
@@ -254,10 +254,11 @@ function ProfileEditor({
           variant="outline"
           size="sm"
           disabled={processing}
+          aria-busy={processing}
           onClick={() => fileInput.current?.click()}
         >
-          <Camera />
-          更换头像
+          {processing ? <LoaderCircle aria-hidden /> : <Camera aria-hidden />}
+          {processing ? '处理中…' : '更换头像'}
         </Button>
         {draft.avatar && (
           <Button

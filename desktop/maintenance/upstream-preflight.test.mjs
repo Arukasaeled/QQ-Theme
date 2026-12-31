@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import test from 'node:test'
-import { inspectTree, canReuseComparison, releaseDecision, discover, inspect, preflight } from './upstream-preflight.mjs'
+import { inspectTree, canReuseComparison, releaseDecision, summary, discover, inspect, preflight } from './upstream-preflight.mjs'
 
 const sha = '1'.repeat(64)
 const tagObject = '2'.repeat(40)
@@ -197,6 +197,15 @@ test('clean replay preserves patch ordering and reports conflicts, imports and p
     const decision = releaseDecision(report)
     assert.equal(decision.metrics.failedPatches, 2)
     assert.equal(decision.metrics.failedFilesFromPatchErrors, 1)
+    assert.equal(decision.metrics.overlappingFiles, 2)
+    assert.deepEqual(report.comparison.replay[2].failures, [{ path: 'conflict.txt', line: 1 }])
+    assert.deepEqual(report.comparison.replay[2].overlaps, [
+      { name: '05-dependent.patch', paths: ['conflict.txt'] }
+    ])
+    const markdown = summary({ ...report, decision })
+    assert.match(markdown, /conflict\.txt:1/)
+    assert.match(markdown, /Recheck .05-dependent\.patch/)
+    assert.match(markdown, /Earlier failures skipped: 03-conflict\.patch/)
     assert.ok(decision.blockers.includes('patch-conflict'))
     const fallback = await inspectTree({
       root, scratch: mkdtempSync(join(testRoot, 'tree-')), base, candidate: report.official,

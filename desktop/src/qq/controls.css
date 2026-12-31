@@ -1,0 +1,134 @@
+/* Bind the host's public component tokens locally. Portals are siblings of
+   the app shell, so use the QQ profile marker rather than a workspace ancestor. */
+:root[data-qq-motion] :is(
+  [data-slot$='menu-content'], [data-slot$='menu-sub-content'],
+  [data-slot='popover-content'], [data-slot='tooltip-content'],
+  .qq-preferences, .qq-reply-dialog, .qq-directory
+) {
+  --popover: var(--qq-float);
+  --popover-foreground: var(--qq-text);
+  --muted-foreground: var(--qq-muted);
+  --accent: var(--qq-hover);
+  --accent-foreground: var(--qq-text);
+  --border: var(--qq-line);
+  --ring: var(--qq-focus);
+  --shadow-floating: var(--qq-elevation);
+}
+:root[data-qq-motion] :is(.qq-preferences, .qq-profile-popover, .qq-reply-dialog, .qq-directory),
+[data-qq-updates] {
+  --primary: var(--qq-send-bg);
+  --primary-foreground: var(--qq-on-accent);
+  --foreground: var(--qq-text);
+  --background: var(--qq-input);
+  --input: var(--qq-outline);
+  --muted-foreground: var(--qq-muted);
+  --destructive: var(--qq-error);
+  color: var(--qq-text);
+}
+:root[data-qq-motion] :is(.qq-preferences, .qq-profile-popover, .qq-reply-dialog) {
+  background: var(--qq-float);
+  border-color: var(--qq-line);
+  border-radius: var(--qq-radius-lg);
+  box-shadow: var(--qq-elevation);
+}
+:root[data-qq-motion] :is([data-slot$='menu-content'], [data-slot$='menu-sub-content']) {
+  border-radius: var(--qq-radius);
+  box-shadow: var(--qq-elevation);
+
+  [role^='menuitem'][data-highlighted]:not([data-disabled], [data-variant='destructive']) {
+    background: var(--qq-selected);
+    color: var(--qq-text);
+    &:active { background: var(--qq-press); }
+  }
+  [role^='menuitem'][aria-checked='true'] { color: var(--qq-blue); }
+}
+
+:is(.qq-titlebar, .qq-navigation, .qq-conversations, .qq-workspace-drawer,
+    .qq-drawer-navigation, .qq-preferences, .qq-profile-popover, .qq-reply-tray,
+    .qq-reply-dialog, .qq-chat-tools, [data-qq-updates], [data-qq-mobile-help],
+    [data-qq-composer-toolbar], [data-qq-chat] [data-native-chat-queue], [data-qq-message]) {
+  :where(button, summary, select, input) {
+    transition-property: color, background-color, border-color;
+    transition-duration: var(--qq-motion-fast);
+    transition-timing-function: var(--qq-ease-out);
+  }
+
+  :is(button, summary, select, input):focus-visible {
+    outline: 2px solid var(--qq-focus);
+    outline-offset: -2px;
+    box-shadow: none;
+    transition: none;
+  }
+  button:is(:disabled, [aria-disabled='true']):not([aria-busy='true'], .qq-clear) {
+    opacity: .48;
+    cursor: not-allowed;
+  }
+  :is(button[data-variant='default'], .qq-swatch):focus-visible { outline-color: var(--qq-on-accent); }
+  :is(button:enabled:not([aria-disabled='true']), summary):active {
+    transition-duration: var(--qq-motion-press);
+    &:not(.qq-conversation-row, [role='switch']) {
+      box-shadow: inset 0 0 0 2em rgb(0 0 0 / 13%);
+    }
+  }
+  button[aria-busy='true'] { cursor: progress; }
+}
+
+:is(.qq-member-search, .qq-drawer-rule input, .qq-profile-popover input, .qq-conversation-header input) {
+  border-color: var(--qq-outline);
+  background: var(--qq-input);
+  color: var(--qq-text);
+  &::placeholder { color: var(--qq-muted); }
+  &:focus-visible { border-color: var(--qq-focus); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.qq-drawer-link, .qq-drawer-rule button, .qq-drawer-doc summary,
+      .qq-drawer-heading button, .qq-drawer-constraint button,
+      .qq-conversation-header button[aria-label]):not(:disabled, [aria-disabled='true']):hover {
+    background-color: var(--qq-hover);
+    color: var(--qq-blue);
+  }
+  .qq-preferences .qq-swatch:not([aria-pressed='true'], :focus-visible):hover {
+    outline: 2px solid var(--qq-outline);
+    outline-offset: 2px;
+  }
+  .qq-preferences [role='switch']:enabled:hover { border-color: var(--qq-muted); }
+  .qq-preferences [role='switch']:enabled:active { border-color: var(--qq-text); }
+}
+
+@media (forced-colors: active) {
+  :is(.qq-conversation-row[data-current='true'], .qq-navigation [aria-current],
+      .qq-preferences [aria-pressed='true'], .qq-drawer-navigation [aria-pressed='true']) {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+  :root[data-qq-motion] :focus-visible { outline-color: Highlight; }
+}
+
+.qq-profile-popover [data-auth='connected'],
+[data-qq-updates] [data-phase='checked'] span[aria-busy] svg {
+  color: var(--qq-success);
+}
+.qq-profile-popover :is([data-auth='restricted'], [data-auth='reconnect-required'], [data-auth='unconfigured']) {
+  color: var(--qq-warning);
+}
+.qq-profile-popover [data-auth='error'],
+[data-qq-updates] [data-phase='failed'] span[aria-busy] {
+  color: var(--qq-error);
+}
+[data-qq-updates] {
+  font-variant-numeric: tabular-nums;
+
+  [role='status'] {
+    padding: var(--qq-inset) 10px;
+    border-inline-start: 2px solid var(--qq-blue);
+    background: color-mix(in srgb, var(--qq-blue) 7%, transparent);
+    border-radius: var(--qq-radius-sm);
+    &[data-error] {
+      border-color: var(--qq-error);
+      background: color-mix(in srgb, var(--qq-error) 7%, transparent);
+    }
+  }
+  [data-phase='checking'] span[aria-busy] { color: var(--qq-blue); }
+  summary:hover { color: var(--qq-blue); }
+}

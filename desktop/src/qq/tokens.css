@@ -1,0 +1,78 @@
+/* The data theme owns the light frame, canvas and received bubble. QQ desktop
+   owns the surrounding materials, including a distinct palette for dark windows. */
+:root {
+  --qq-input: #fff;
+  --qq-transcript: #f2f2f2;
+  --qq-list: #fafafa;
+  --qq-card: #fff;
+  --qq-float: #fff;
+  --qq-text: #1e2229;
+  --qq-muted: #58616f;
+  --qq-line: rgb(22 36 56 / 10%);
+  --qq-outline: rgb(22 36 56 / 20%);
+  --qq-blue: color-mix(in srgb, var(--qq-action, #0072d9) 86%, #101828);
+  --qq-send-bg: var(--qq-action, #0072d9);
+  --qq-outgoing: var(--qq-send-bg);
+  --qq-selected: color-mix(in srgb, var(--qq-send-bg) 12%, var(--qq-canvas));
+  --qq-hover: #e9edf2;
+  --qq-press: color-mix(in srgb, var(--qq-blue) 11%, var(--qq-hover));
+  --qq-disabled: color-mix(in srgb, var(--qq-text) 10%, var(--qq-input));
+  --qq-focus: var(--qq-blue);
+  --qq-success: #14734c;
+  --qq-warning: #944700;
+  --qq-error: #b21d38;
+  --qq-unread: #ce3044;
+  --qq-radius-sm: 6px;
+  --qq-radius: 9px;
+  --qq-radius-lg: 12px;
+  --qq-gap: 4px;
+  --qq-inset: 8px;
+  --qq-caption: 11px;
+  --qq-label: 12px;
+  --qq-body: 13px;
+  --qq-elevation: 0 5px 18px rgb(21 37 56 / 13%), 0 1px 3px rgb(21 37 56 / 6%);
+  --qq-motion-press: 70ms;
+  --qq-motion-fast: 120ms;
+  --qq-motion-normal: 160ms;
+  --qq-motion-panel: 200ms;
+  --qq-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root.dark {
+  --qq-frame: #171b22;
+  --qq-transcript: #12161c;
+  --qq-canvas: #1a1f27;
+  --qq-list: #1b2028;
+  --qq-input: #202630;
+  --qq-card: #232a34;
+  --qq-incoming: #29313d;
+  --qq-float: #282f3a;
+  --qq-text: #e8edf5;
+  --qq-muted: #acb8c9;
+  --qq-line: rgb(194 211 237 / 12%);
+  --qq-outline: rgb(194 211 237 / 24%);
+  --qq-blue: color-mix(in srgb, var(--qq-highlight, #4ca9ff) 75%, white);
+  --qq-send-bg: color-mix(in srgb, var(--qq-action, #0072d9) 91%, #40506b);
+  --qq-outgoing: color-mix(in srgb, var(--qq-send-bg) 75%, #344966);
+  --qq-selected: color-mix(in srgb, var(--qq-highlight, #4ca9ff) 19%, var(--qq-list));
+  --qq-hover: #2c3440;
+  --qq-success: #79d9a7;
+  --qq-warning: #ffc179;
+  --qq-error: #ff98a8;
+  --qq-elevation: 0 7px 22px rgb(0 0 0 / 28%);
+}
+
+:root[data-qq-motion='off'] {
+  --qq-motion-press: 0s;
+  --qq-motion-fast: 0s;
+  --qq-motion-normal: 0s;
+  --qq-motion-panel: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --qq-motion-press: 0s;
+    --qq-motion-fast: 0s;
+    --qq-motion-normal: 0s;
+    --qq-motion-panel: 0s;
+  }
+}

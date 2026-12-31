@@ -40,7 +40,7 @@ function Transcript() {
     turnDiffs: new Map(), expandedTurnKeys: expanded, isWorking: false, lifecycleWorking: false,
     qqTurns: qqTurnSummaries(messages, turnKeys)
   })
-  return <div data-qq-chat="" className="native-chat-appearance bg-chat-pane" data-native-chat-root="true">
+  return <div data-qq-chat=""><div className="native-chat-appearance bg-chat-pane" data-native-chat-root="true">
     <button onClick={() => {
       const key = transcript.foldedTurnOf('m1')
       if (key) reveal(key)
@@ -52,13 +52,13 @@ function Transcript() {
         onScrollMessageToTop: () => {}, onRevealDiff: () => {}
       }}/>
     </div>
-  </div>
+  </div></div>
 }
 
 const rows = Array.from({ length: 40 }, (_, i) => ({
   key: 'row-' + i, name: 'Codex', kind: 'chat', agent: 'codex', title: '会话 ' + (i + 1),
   hostId: i === 2 ? 'runtime:remote' : 'local', workspaceId: i < 3 ? 'project' : 'another',
-  sessionId: 'fixture-' + i, updatedAt: 0, root: '测试工作区', active: false, open: () => {}
+  sessionId: 'fixture-' + i, updatedAt: 0, root: '测试工作区', active: i === 0, open: () => {}
 }))
 
 function Conversation() {
@@ -86,7 +86,7 @@ function Conversation() {
 
 const at = 1800000000000
 const build = {
-  version: '1.4.326', desktopVersion: '1.0.0-beta.6', electronVersion: '45.8.2',
+  version: '1.4.326', desktopVersion: '1.0.0-beta.7', electronVersion: '45.8.2',
   entryMode: 'portable', qqCommit: 'a'.repeat(40), commit: 'b'.repeat(40),
   mobilePageVersion: 8, mobileProtocolVersion: 3, mobileMinProtocolVersion: 2,
   orca: { phase: 'checked', lastSuccess: {

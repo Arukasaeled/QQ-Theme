@@ -18,10 +18,10 @@ export function QQTurnResults({ evidence }: { evidence: readonly QQTurnEvidence[
       {evidence.map(({ kind, value, failed }, index) => {
         const { icon: Icon, label } = labels[kind]
         return (
-          <li key={index} className="flex min-w-0 items-center gap-2 text-chat-foreground-faint">
+          <li key={index} data-failed={failed || undefined} className="flex min-w-0 items-center gap-2 text-chat-foreground-faint">
             <Icon aria-hidden className="size-3.5 shrink-0" />
             <span className="shrink-0">{label}</span>
-            <span className={failed ? 'text-chat-warning' : 'min-w-0 wrap-anywhere text-chat-foreground'}>
+            <span className={'min-w-0 wrap-anywhere ' + (failed ? 'text-chat-warning' : 'text-chat-foreground')}>
               {value}
             </span>
           </li>

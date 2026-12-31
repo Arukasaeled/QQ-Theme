@@ -1,6 +1,6 @@
 # 版本兼容与验证范围
 
-| 项目 | 桌面 Beta 1.0.0-beta.6 |
+| 项目 | 桌面 Beta 1.0.0-beta.7 |
 | --- | --- |
 | 系统 | Windows x64 |
 | 原版 Orca | 1.4.326，提交 `27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2`，注册表、默认目录或手选原版程序 |
@@ -10,6 +10,10 @@
 | 安装与升级 | 解压安装。原版负责自身的自动更新。Beta 失配时从开始菜单启动原版。 |
 
 Orca 1.4.323（`d0ea8932dcc60124d16507afa9c7b3b31a541d27`）请使用 [Beta 3 和校验文件](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3)。新旧包不能互换。
+
+## Beta 7 本地候选
+
+仍需相同的 Orca 1.4.326 官方构建。此次调整桌面配色、状态反馈、面板过渡和补丁组织，保留上游账号、会话和移动端接口。[上游预检](UPSTREAM-PREFLIGHT.md)与补丁试用不能替代完整构建和真机验收。下方 Beta 6 的真机记录仅作对照。
 
 ## Beta 6 本地候选
 

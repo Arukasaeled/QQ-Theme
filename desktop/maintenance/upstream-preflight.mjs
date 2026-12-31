@@ -13,7 +13,7 @@ const sha256 = /^[a-f0-9]{64}$/
 const stable = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const version = /^\d+\.\d+\.\d+$/
 const installerName = 'orca-windows-setup.exe'
-const reportSchema = 3
+const reportSchema = 4
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 
 async function github(path) {
@@ -78,7 +78,7 @@ export async function discover(read) {
 function gitEnvironment(directory) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)))
   return {
-    ...env, GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_NOSYSTEM: '1',
+    ...env, LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_NOSYSTEM: '1',
     GIT_CONFIG_GLOBAL: join(directory, '..', 'empty-git-config')
   }
 }
@@ -174,16 +174,27 @@ function patchReport(directory, scratch, patches, prepare) {
   const index = { GIT_INDEX_FILE: join(scratch, 'candidate.index') }
   prepare(index)
   const failed = []
-  return patches.map((patch) => {
-    const name = posix.basename(slash(patch))
+  return patches.map(({ name, file, paths }, i) => {
     const skippedEarlierPatches = [...failed]
-    // Git applies the whole patch atomically. Keep checking later patches against the successful layers.
+    // Git skips the entire failed layer, including hunks that would have applied.
+    // Shared files identify possible dependencies, not proof of a causal conflict.
+    const overlaps = patches.slice(i + 1).flatMap((later) => {
+      const common = [...paths].filter((path) => later.paths.has(path))
+      return common.length ? [{ name: later.name, paths: common }] : []
+    })
+    const row = { name, skippedEarlierPatches, overlaps }
     try {
-      git(directory, ['apply', '--cached', patch], index)
-      return { name, result: 'applied', skippedEarlierPatches }
+      git(directory, ['apply', '--cached', file], index)
+      return { ...row, result: 'applied' }
     } catch (error) {
       failed.push(name)
-      return { name, result: 'failed', skippedEarlierPatches, detail: cleanError(error) }
+      const detail = cleanError(error)
+      const failures = [...detail.matchAll(/^error: patch failed: (.+):(\d+)$/gm)]
+        .map(([, path, line]) => ({ path, line: Number(line) }))
+      for (const [, path] of detail.matchAll(/^error: (.+): (?:does not exist in index|already exists in index)$/gm)) {
+        failures.push({ path, line: null })
+      }
+      return { ...row, result: 'failed', failures, detail }
     }
   })
 }
@@ -202,13 +213,17 @@ function getPatches(root) {
   const patchDirectory = join(root, 'desktop/patches')
   const patches = readdirSync(patchDirectory, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.patch'))
-    .map((entry) => join(patchDirectory, entry.name)).sort()
-  const touched = new Set(patches.flatMap((path) => [...readFileSync(path, 'utf8')
-    .matchAll(/^diff --git (.+)$/gm)].flatMap(([, header]) => {
-    const match = /^a\/(\S+) b\/(\S+)$/.exec(header.trimEnd())
-    if (!match) throw new Error('Unsupported path in patch header ' + relative(root, path))
-    return match.slice(1)
-  })))
+    .map((entry) => entry.name).sort().map((name) => {
+      const file = join(patchDirectory, name)
+      const paths = new Set([...readFileSync(file, 'utf8')
+        .matchAll(/^diff --git (.+)$/gm)].flatMap(([, header]) => {
+        const match = /^a\/(\S+) b\/(\S+)$/.exec(header.trimEnd())
+        if (!match) throw new Error('Unsupported path in patch header ' + relative(root, file))
+        return match.slice(1)
+      }))
+      return { name, file, paths }
+    })
+  const touched = new Set(patches.flatMap(({ paths }) => [...paths]))
   return { patches, touched }
 }
 
@@ -453,8 +468,8 @@ export function canReuseComparison(report, official, fingerprint) {
 export function releaseDecision(report) {
   const { status, official, comparison, checkedAt } = report
   const failedPatches = comparison?.replay.filter((patch) => patch.result === 'failed').length ?? null
-  const failedFilesFromPatchErrors = comparison ? new Set(comparison.replay.flatMap(({ detail }) =>
-    [...(detail ?? '').matchAll(/^error: patch failed: (.+):\d+$/gm)].map((match) => match[1]))).size : null
+  const failedFilesFromPatchErrors = comparison ? new Set(comparison.replay.flatMap(({ failures }) =>
+    failures?.map(({ path }) => path) ?? [])).size : null
   const blockers = status === 'unchanged' ? [] : [
     ...(status === 'unknown' ? ['source-or-release-metadata-unconfirmed'] : []),
     ...(failedPatches ? ['patch-conflict'] : []),
@@ -472,6 +487,8 @@ export function releaseDecision(report) {
       failedPatches, failedFilesFromPatchErrors,
       patchesChecked: comparison?.replay.length ?? null,
       patchedFiles: comparison?.patchFiles ?? null,
+      overlappingFiles: comparison ? new Set(comparison.replay.flatMap(({ overlaps }) =>
+        overlaps.flatMap(({ paths }) => paths))).size : null,
       manualMinutes: null,
       hasValidatedCandidate: status === 'unchanged' ? null : false,
       daysSinceOfficialRelease: checkedAt && official?.publishedAt && status !== 'unchanged'
@@ -480,7 +497,7 @@ export function releaseDecision(report) {
   }
 }
 
-function summary(report) {
+export function summary(report) {
   const lines = ['## Orca upstream preflight', '', '- Status is **' + report.status + '**.']
   const official = report.official
   if (official?.tag) lines.push('- Official release is `' + official.tag + '`.')
@@ -498,7 +515,15 @@ function summary(report) {
     if (electron && pnpm) lines.push('- The candidate declares Electron `' + electron + '` and pnpm `' + pnpm + '`.')
     const failed = result.replay.filter((row) => row.result === 'failed')
     lines.push('- ' + (result.replay.length - failed.length) + ' patches applied and ' + failed.length + ' failed.')
-    if (failed.length) lines.push('- The JSON report lists patch errors and checks that skipped earlier failures.')
+    lines.push('- ' + report.decision.metrics.overlappingFiles + ' files are touched by multiple patches.')
+    for (const row of failed) {
+      const locations = row.failures.map(({ path, line }) => '`' + path + (line ? ':' + line : '') + '`')
+      lines.push('- `' + row.name + '` failed at ' + (locations.join(', ') || 'an unparsed location (see JSON)') + '.')
+      if (row.skippedEarlierPatches.length) lines.push('  - Earlier failures skipped: ' + row.skippedEarlierPatches.join(', '))
+      for (const later of row.overlaps) {
+        lines.push('  - Recheck `' + later.name + '` after fixing this layer. Shared paths: ' + later.paths.join(', '))
+      }
+    }
     const {
       manifest, theme, hostApi, patched, runtimeAndPreload, directImports,
       cloudLogin, mobileRelay, mobileWebProtocol, nativeDependencies, profileMigrations

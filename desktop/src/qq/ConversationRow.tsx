@@ -110,6 +110,7 @@ export const ConversationRow = memo(function ConversationRow({
             aria-current={row.active || undefined}
             data-current={row.active}
             data-qq-row={row.key}
+            data-outcome={row.status === 'done' && !row.sleeping ? row.outcome : undefined}
             aria-keyshortcuts="Shift+F10"
             onKeyDown={openKeyboardContextMenu}
             onClick={row.open}

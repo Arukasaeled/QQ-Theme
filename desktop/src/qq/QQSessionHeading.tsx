@@ -83,7 +83,7 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
       <strong>{name}</strong>
       {name !== agent.name && <span className="qq-heading-agent truncate">{agent.name}</span>}
       <span className="qq-heading-title truncate">{title}</span>
-      <span className="qq-heading-state" data-state={rowState}>{task}</span>
+      <span className="qq-heading-state" data-state={rowState} data-outcome={rowState === 'done' ? live?.mainAgent?.outcome : undefined}>{task}</span>
       {tab.isPinned && <Pin aria-label="已置顶" className="size-3.5 shrink-0" />}
     </button>
   )

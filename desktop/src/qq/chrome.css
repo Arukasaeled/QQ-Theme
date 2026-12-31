@@ -140,7 +140,7 @@
     font-weight: 600;
   }
 
-  .qq-profile-motto { font-size: 12px; }
+  .qq-profile-motto { font-size: var(--qq-label); }
 }
 
 @media (max-width: 860px) {
@@ -157,7 +157,7 @@
   white-space: nowrap;
 
   &[data-active='true'] .qq-status-dot {
-    background: light-dark(#267c43, #5bc886);
+    background: var(--qq-success);
   }
 }
 

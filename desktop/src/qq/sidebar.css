@@ -135,6 +135,17 @@
     outline-offset: -2px;
   }
 
+  &[data-outcome='success'] [data-qq-task] { color: var(--qq-success); }
+  &[data-outcome='failure'] [data-qq-task] { color: var(--qq-error); }
+  [data-qq-task='working'] { color: var(--qq-blue); }
+
+  &[data-current='true']:hover {
+    background: color-mix(in srgb, var(--qq-selected) 93%, var(--qq-blue));
+  }
+  &:is(:active, [data-current='true']:active) {
+    background: var(--qq-press);
+  }
+
   time,
   .qq-summary {
     color: var(--qq-muted);
@@ -204,16 +215,16 @@
   font-weight: 600;
 }
 .qq-pending {
-  color: light-dark(#a84b00, #ffb454);
+  color: var(--qq-warning);
 }
 .qq-reply {
   color: light-dark(#7337ba, #d2a6ff);
 }
 .qq-approval {
-  color: light-dark(#ac233c, #ff889a);
+  color: var(--qq-error);
 }
 .qq-draft {
-  color: light-dark(#ca263d, #ff7886);
+  color: var(--qq-error);
 }
 .qq-activity {
   color: var(--qq-blue);

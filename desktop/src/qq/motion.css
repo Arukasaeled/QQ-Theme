@@ -1,20 +1,6 @@
-/* Digit reels keep a fixed line box, including in the measured status bar. */
 .qq-number {
-  display: inline-flex;
-  align-items: baseline;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
   white-space: pre;
-}
-.qq-digit {
-  display: inline-block;
-  height: 1.2em;
-  overflow: clip;
-  > span {
-    display: block;
-    /* Generated text stays out of transcript search and copied selections. */
-    &::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; }
-  }
 }
 
 .qq-unread-count {
@@ -30,7 +16,7 @@
   font-size: 10px;
   font-weight: 600;
   color: white;
-  background: #dc3545;
+  background: var(--qq-unread);
   box-shadow: 0 0 0 1.5px var(--qq-list);
   pointer-events: none;
 }
@@ -48,9 +34,8 @@
   height: 18px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--qq-muted) 18%, transparent);
-  box-shadow: inset 0 1px 1px #ffffff32;
   &:disabled {
-    scale: 0;
+    visibility: hidden;
     opacity: 0;
   }
   &:hover {
@@ -79,134 +64,91 @@
     rotate: -135deg;
   }
 }
-[data-qq-motion='off'] :is(
+/* Do not replay entrance effects as the transcript virtualizer recycles rows.
+   Keep the host's transforms, drag geometry and Radix transform origins intact. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-qq-motion='auto'] {
+    .qq-clear, [data-qq-chat] [data-native-chat-jump-latest] {
+      transition: opacity var(--qq-motion-fast) var(--qq-ease-out);
+    }
+    .qq-drawer-doc summary svg {
+      transition: transform var(--qq-motion-fast) var(--qq-ease-out);
+    }
+
+    /* Status changes leave the editor and message scroll anchors in place. */
+    [data-qq-chat] :is([data-native-chat-turn-status], [data-chat-primary-action]),
+    .qq-heading-state, [data-qq-task] {
+      transition: color var(--qq-motion-fast) var(--qq-ease-out),
+                  background-color var(--qq-motion-fast) var(--qq-ease-out);
+    }
+    [data-qq-chat] [data-queued-message-state] {
+      transition: box-shadow var(--qq-motion-normal) var(--qq-ease-out);
+    }
+    .qq-workspace-drawer .qq-drawer-card {
+      transition: opacity var(--qq-motion-fast) var(--qq-ease-out);
+      @starting-style { opacity: .75; }
+    }
+
+    /* Only the newly mounted panel moves. Its container has the final size. */
+    .qq-workspace-drawer, .qq-conversations, .qq-conversation-peek {
+      transition: opacity var(--qq-motion-normal) var(--qq-ease-out),
+                  translate var(--qq-motion-panel) var(--qq-ease-out);
+      @starting-style {
+        opacity: .72;
+        translate: 4px 0;
+      }
+    }
+    .qq-conversations {
+      @starting-style { translate: -4px 0; }
+    }
+
+    :is([data-slot$='menu-content'], [data-slot$='menu-sub-content'],
+        [data-slot='popover-content'], [data-slot='tooltip-content'],
+        .qq-reply-dialog, .qq-preferences) {
+      animation-duration: var(--qq-motion-normal);
+      animation-timing-function: var(--qq-ease-out);
+      &[data-state='closed'] { animation-duration: var(--qq-motion-press); }
+    }
+    [data-slot='tooltip-content'][data-state='instant-open'] { animation: none; }
+    :is(.qq-preferences, .qq-reply-dialog)[data-state='open'] {
+      animation-duration: var(--qq-motion-panel);
+    }
+    [data-qq-updates] [aria-busy='true'] svg,
+    .qq-drawer-heading button[aria-busy='true'] svg,
+    .qq-profile-popover [aria-busy='true'] svg {
+      animation: qq-busy 900ms linear infinite;
+    }
+  }
+}
+@keyframes qq-busy { to { transform: rotate(1turn); } }
+
+/* Include portals mounted on body, and host components with utility animations.
+   Only touch QQ surfaces, never the terminal, webview or native project view. */
+:root[data-qq-motion='off'] :is(
   [data-qq-chat] .collapsible-height-content, [data-native-chat-jump-latest],
   [data-slot$='menu-content'], [data-slot$='menu-sub-content'], [data-slot='popover-content'],
-  .qq-reply-dialog, .qq-directory, .qq-directory-overlay, .qq-directory [cmdk-item],
-  [data-command-dialog-surface='palette']
+  [data-slot='tooltip-content'], [data-slot='dialog-overlay'], .qq-reply-dialog, .qq-preferences,
+  .qq-preferences [data-slot='switch'] > span, .qq-directory, .qq-directory-overlay,
+  .qq-directory [cmdk-item], [data-command-dialog-surface='palette'],
+  [data-qq-chat] [data-composer-tray-row], [data-qq-chat] .animate-spin,
+  .qq-conversations .animate-spin, .qq-conversations .animate-pulse
 ) {
   animation: none;
   transition: none;
+  scroll-behavior: auto;
 }
 @media (prefers-reduced-motion: reduce) {
-  .qq-directory, .qq-directory-overlay, .qq-directory [cmdk-item],
-  [data-qq-motion] [data-command-dialog-surface='palette'] {
-    animation: none !important;
-    transition: none !important;
+  :root[data-qq-motion] :is(
+    [data-qq-chat] .collapsible-height-content, [data-native-chat-jump-latest],
+    [data-slot$='menu-content'], [data-slot$='menu-sub-content'], [data-slot='popover-content'],
+    [data-slot='tooltip-content'], [data-slot='dialog-overlay'], .qq-reply-dialog, .qq-preferences,
+    .qq-preferences [data-slot='switch'] > span, .qq-directory, .qq-directory-overlay,
+    .qq-directory [cmdk-item], [data-command-dialog-surface='palette'],
+    [data-qq-chat] [data-composer-tray-row], [data-qq-chat] .animate-spin,
+    .qq-conversations .animate-spin, .qq-conversations .animate-pulse
+  ) {
+    animation: none;
+    transition: none;
     scroll-behavior: auto;
-  }
-  [data-qq-motion] :is(.qq-reply-dialog, [data-slot='dialog-overlay']) {
-    animation: none;
-  }
-}
-
-@keyframes qq-reveal {
-  from {
-    clip-path: circle(0 at var(--qq-reveal));
-  }
-  to {
-    clip-path: circle(var(--qq-radius) at var(--qq-reveal));
-  }
-}
-@keyframes qq-switch {
-  from {
-    opacity: 0.83;
-  }
-}
-@keyframes qq-develop {
-  from {
-    filter: blur(3px);
-    opacity: 0.3;
-    scale: 0.86;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :root:active-view-transition-type(qq-theme)::view-transition-old(root),
-  :root:active-view-transition-type(qq-theme)::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-  :root:active-view-transition-type(qq-theme)::view-transition-new(root) {
-    animation: qq-reveal 205ms ease-out;
-  }
-
-  [data-qq-motion='auto'] {
-    /* Sampled damped spring. CSS transitions can reverse from the current value. */
-    --qq-spring: linear(0, 0.09, 0.29, 0.52, 0.72, 0.87, 0.97, 1.025, 1.044, 1.04, 1.026, 1.012, 1);
-
-    .qq-digit > span {
-      transition: translate 180ms var(--qq-ease-out);
-    }
-    .qq-clear,
-    .qq-conversation-status {
-      transition:
-        scale 210ms var(--qq-spring),
-        opacity 120ms ease;
-    }
-    .qq-conversation-row:hover .qq-conversation-status {
-      scale: 1.12;
-    }
-    .qq-avatar-preview img {
-      animation: qq-develop 200ms var(--qq-spring);
-    }
-    [data-qq-chat] [data-qq-visible] {
-      animation: qq-switch 85ms ease-out;
-    }
-
-    .qq-drawer-doc summary svg {
-      transition: transform 180ms var(--qq-spring);
-    }
-    .qq-drawer-doc::details-content {
-      interpolate-size: allow-keywords;
-      overflow: clip;
-      height: 0;
-      transition: height 170ms var(--qq-ease-out), content-visibility 170ms allow-discrete;
-    }
-    .qq-drawer-doc[open]::details-content { height: auto; }
-    .qq-drawer-navigation button {
-      transition: background-color var(--qq-motion-fast) ease, color var(--qq-motion-fast) ease;
-    }
-    .qq-tray-trigger, .qq-drawer-member, .qq-compare-actions button {
-      transition: scale 180ms var(--qq-spring);
-      &:active { scale: .98; }
-    }
-    .qq-reply-compare pre {
-      animation: qq-switch 100ms ease-out;
-    }
-    [data-qq-chat] .native-chat-appearance[data-native-chat-root] [data-native-chat-jump-latest] {
-      transition:
-        scale 210ms var(--qq-spring),
-        translate 210ms var(--qq-spring),
-        opacity 130ms ease;
-      &[data-shown='false'] {
-        scale: 0.8;
-        translate: 0 4px;
-      }
-      &:active {
-        scale: 0.9;
-      }
-    }
-    [data-slot='context-menu-sub-content'],
-    [data-slot='dropdown-menu-sub-content'],
-    [data-slot='context-menu-content'],
-    [data-slot='dropdown-menu-content'],
-    [data-slot='popover-content'] {
-      animation-timing-function: var(--qq-spring);
-      transition: scale 200ms var(--qq-spring);
-      &[data-state='closed'] {
-        scale: 0.96;
-      }
-      @starting-style {
-        scale: 0.96;
-      }
-    }
-    [data-qq-chat]
-      :is([data-native-chat-user-bubble], [data-native-chat-sender] ~ .native-chat-markdown) {
-      transition: scale 190ms var(--qq-spring);
-      @starting-style {
-        scale: 0.985;
-      }
-    }
   }
 }

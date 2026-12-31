@@ -65,27 +65,10 @@ const options = [
   ['nativeFooter', '显示底部状态栏']
 ] as const
 
-function changeTheme(theme: (typeof themeModes)[number]['id'], event: React.MouseEvent) {
-  const root = document.documentElement
-  const apply = () =>
-    appStoreActions.updateSettings({ theme }).catch(() => {
-      toast.error('Orca 外观设置未保存')
-    })
-  if (
-    !document.startViewTransition ||
-    root.dataset.qqMotion !== 'auto' ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    void apply()
-    return
-  }
-  const rect = event.currentTarget.getBoundingClientRect()
-  const x = event.detail ? event.clientX : rect.x + rect.width / 2
-  const y = event.detail ? event.clientY : rect.y + rect.height / 2
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
-  root.style.setProperty('--qq-reveal', x + 'px ' + y + 'px')
-  root.style.setProperty('--qq-radius', radius + 'px')
-  document.startViewTransition({ types: ['qq-theme'], update: apply })
+function changeTheme(theme: (typeof themeModes)[number]['id']) {
+  void appStoreActions.updateSettings({ theme }).catch(() => {
+    toast.error('Orca 外观设置未保存', { id: 'qq-theme-error' })
+  })
 }
 
 function AppearancePanel({
@@ -110,7 +93,7 @@ function AppearancePanel({
             type="button"
             key={id}
             aria-pressed={theme === id}
-            onClick={(event) => changeTheme(id, event)}
+            onClick={() => changeTheme(id)}
           >
             <Icon className="size-4" />
             {label}
@@ -195,7 +178,7 @@ export function QQTitlebarActions() {
         <Action
           icon={dark ? Sun : Moon}
           title={dark ? '切换到浅色' : '切换到深色'}
-          onClick={(event) => changeTheme(dark ? 'light' : 'dark', event)}
+          onClick={() => changeTheme(dark ? 'light' : 'dark')}
         />
       )}
       <Action icon={SwatchBook} title="外观与布局" onClick={() => setOpen(true)} />

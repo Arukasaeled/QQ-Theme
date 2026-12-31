@@ -2,11 +2,11 @@
 .qq-drag-label {
   position: fixed;
   z-index: 45;
-  background: var(--qq-input);
+  background: var(--qq-float);
   color: var(--qq-text);
   border: 1px solid var(--qq-line);
   border-radius: 10px;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 16%);
+  box-shadow: var(--qq-elevation);
   pointer-events: none;
   -webkit-app-region: no-drag;
 }
@@ -159,6 +159,10 @@
   --sidebar-border: var(--qq-line);
   --sidebar-foreground: var(--qq-text);
   --app-canvas: var(--qq-list);
+  --background: var(--qq-list);
+  --muted-foreground: var(--qq-muted);
+  --accent: var(--qq-hover);
+  --ring: var(--qq-focus);
   container-type: inline-size;
 }
 .qq-drawer-navigation {
@@ -176,31 +180,38 @@
   justify-content: center;
   gap: 3px;
   min-width: 0;
-  padding: 4px 2px;
-  border-radius: 5px;
-  font-size: 11px;
+  padding: 5px 2px;
+  border-radius: var(--qq-radius-sm);
+  font-size: var(--qq-label);
   white-space: nowrap;
 }
 .qq-drawer-navigation button svg { flex: none; }
 .qq-drawer-navigation button:hover,
-.qq-drawer-heading button:hover,
+.qq-drawer-heading button:enabled:hover,
 .qq-drawer-constraint button:hover,
 button.qq-drawer-member:not(:disabled):hover { background: var(--qq-hover); }
 .qq-drawer-navigation button[aria-pressed="true"] { color: var(--qq-blue); background: var(--qq-selected); font-weight: 600; }
 .qq-workspace-drawer {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--qq-inset);
   min-height: 0;
   color: var(--qq-text);
   background: var(--qq-list);
-  padding: 8px;
+  padding: 10px;
   overflow-y: auto;
   overflow-x: hidden;
-  font-size: 12px;
+  font-size: var(--qq-label);
+  line-height: 1.55;
   overscroll-behavior: contain;
 }
-.qq-workspace-drawer p { color: var(--qq-muted); font-size: 11px; overflow-wrap: anywhere; }
+.qq-workspace-drawer p { color: var(--qq-muted); font-size: var(--qq-label); overflow-wrap: anywhere; }
+.qq-workspace-drawer > strong, .qq-announcement-summary > strong {
+  font-size: var(--qq-body);
+  font-weight: 600;
+}
+.qq-workspace-drawer p[data-error] { color: var(--qq-error); }
+.qq-drawer-heading button[aria-busy='true'] { color: var(--qq-blue); }
 .qq-drawer-heading {
   min-width: 0;
   display: flex;
@@ -216,10 +227,18 @@ button.qq-drawer-member:not(:disabled):hover { background: var(--qq-hover); }
   text-overflow: ellipsis;
 }
 .qq-drawer-heading button, .qq-drawer-constraint button { flex: none; padding: 4px; border-radius: 4px; color: var(--qq-muted); }
-.qq-drawer-card { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--qq-line); border-radius: 7px; background: var(--qq-input); }
+.qq-drawer-card {
+  display: grid;
+  flex: none;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--qq-line);
+  border-radius: var(--qq-radius);
+  background: var(--qq-card);
+}
 .qq-drawer-card h3, .qq-drawer-doc summary { display: flex; gap: 6px; align-items: center; font-weight: 600; }
 .qq-drawer-card h3 svg { color: var(--qq-muted); flex: none; }
-.qq-drawer-doc summary { cursor: pointer; list-style: none; }
+.qq-drawer-doc summary { cursor: pointer; list-style: none; border-radius: var(--qq-radius-sm); }
 .qq-drawer-doc summary::-webkit-details-marker { display: none; }
 .qq-drawer-doc[open] summary svg { transform: rotate(90deg); }
 .qq-drawer-doc summary small { margin-left: auto; color: var(--qq-muted); }
@@ -235,9 +254,9 @@ button.qq-drawer-member:not(:disabled):hover { background: var(--qq-hover); }
   border-radius: 5px;
   background: var(--qq-list);
   padding: 4px 6px;
-  font-size: 11px;
+  font-size: var(--qq-label);
 }
-.qq-drawer-rule button, .qq-drawer-link { color: var(--qq-blue); padding: 3px 4px; flex: none; font-size: 11px; }
+.qq-drawer-rule button, .qq-drawer-link { color: var(--qq-blue); padding: 4px 6px; flex: none; border-radius: var(--qq-radius-sm); font-size: var(--qq-label); }
 .qq-drawer-link { justify-self: start; }
 .qq-drawer-rule button:disabled { opacity: .48; }
 .qq-drawer-member {
@@ -247,17 +266,17 @@ button.qq-drawer-member:not(:disabled):hover { background: var(--qq-hover); }
   justify-content: space-between;
   align-items: center;
   gap: 6px;
-  padding: 4px;
-  border-radius: 4px;
+  padding: 5px 4px;
+  border-radius: var(--qq-radius-sm);
   text-align: left;
 }
 .qq-drawer-member:disabled { color: var(--qq-muted); }
 .qq-drawer-child { padding-left: 12px; font-size: 11px; }
-.qq-drawer-status { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--qq-muted); font-size: 10px; white-space: nowrap; }
+.qq-drawer-status { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--qq-muted); font-size: var(--qq-caption); white-space: nowrap; }
 .qq-drawer-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.qq-drawer-status[data-status="online"]::before { background: #21aa69; }
+.qq-drawer-status[data-status="online"]::before { background: var(--qq-success); }
 .qq-drawer-status[data-status="busy"]::before { background: var(--qq-blue); }
-.qq-drawer-status[data-status="waiting"]::before { background: #e6882c; }
+.qq-drawer-status[data-status="waiting"]::before { background: var(--qq-warning); }
 @container (max-width: 245px) {
   .qq-drawer-navigation { padding-inline: 3px; }
   .qq-workspace-drawer { padding: 6px; }
@@ -270,7 +289,7 @@ button.qq-drawer-member:not(:disabled):hover { background: var(--qq-hover); }
 .qq-announcement-summary {
   display: grid;
   flex: none;
-  gap: 8px;
+  gap: var(--qq-inset);
   max-height: 36vh;
   padding-bottom: 8px;
   overflow-y: auto;

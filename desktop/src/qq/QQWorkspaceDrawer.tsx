@@ -118,7 +118,9 @@ function Announcements({ workspace, identity }: { workspace: DrawerWorkspace; id
     void readWorkspaceAnnouncements({ id, host, path, name }, controller.signal).then(finish).catch(() => finish(null))
     return () => controller.abort()
   }, [request, id, host, path, name])
-  const data = result?.request === request ? result.data : undefined
+  const loading = result?.request !== request
+  // The parent remounts this panel for each profile, host, workspace and path.
+  const data = result?.data
   const git = data?.git
   const branch = git?.branch?.replace(/^refs\/heads\//, '')
   const files = git && !git.readError ? Array.from(new Set(git.entries.map(({ path }) => path))) : []
@@ -127,11 +129,14 @@ function Announcements({ workspace, identity }: { workspace: DrawerWorkspace; id
   return <>
     <div className="qq-drawer-heading">
       <strong title={path}>{path.split(/[\\/]/).filter(Boolean).at(-1) || name}</strong>
-      <button type="button" aria-label="刷新群公告" title="刷新群公告" onClick={() => refresh(request + 1)}><RefreshCw size={15} /></button>
+      <button type="button" aria-label="刷新群公告" title="刷新群公告"
+        disabled={loading} aria-busy={loading} onClick={() => refresh(request + 1)}>
+        <RefreshCw size={15} aria-hidden />
+      </button>
     </div>
     <Constraints storageKey={'orca-qq-workspace-constraints-v1-' + identity} />
-    {data === undefined ? <p role="status">正在读取工作区公告…</p>
-      : data === null ? <p role="status">当前主机的工作区资料不可用。</p> : <>
+    {data === undefined || (loading && data === null) ? <p role="status">正在读取工作区公告…</p>
+      : data === null ? <p role="status" data-error="">当前主机的工作区资料不可用。请检查连接后刷新群公告。</p> : <>
         <section className="qq-drawer-card">
           <h3><GitBranch size={14} /> 工作区变更</h3>
           {git && !git.readError ? <>

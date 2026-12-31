@@ -1,10 +1,12 @@
 @import './theme-palette.css';
+@import './tokens.css';
 @import './chrome.css';
 @import './sidebar.css';
 @import './chat.css';
 @import './appearance.css';
 @import './motion.css';
 @import './interactions.css';
+@import './controls.css';
 
 /* Preserve the host's thin scrollbar and stable chat gutters in both window states. */
 :root[data-qq-windowed] :is([data-qq-chat] [data-native-chat-scroll], .qq-conversations > .scrollbar-sleek):not([data-scrolling='true']) {
@@ -13,39 +15,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :root[data-qq-windowed]:not([data-qq-motion='off']) :is([data-qq-chat] [data-native-chat-scroll], .qq-conversations > .scrollbar-sleek):not([data-scrolling='true']) {
-    transition: scrollbar-color 180ms ease-out;
+    transition: scrollbar-color var(--qq-motion-normal) var(--qq-ease-out);
   }
-}
-
-:root {
-  --qq-input: #fff;
-  --qq-transcript: #f2f2f2;
-  --qq-outgoing: #0099ff;
-  --qq-list: #fafafa;
-  --qq-text: #1e2229;
-  --qq-muted: #666d78;
-  --qq-blue: var(--qq-action, #0072d9);
-  --qq-send-bg: var(--qq-action, #0072d9);
-  --qq-line: rgb(0 0 0 / 8%);
-  --qq-selected: color-mix(in srgb, var(--qq-blue) 16%, var(--qq-canvas));
-  --qq-hover: #eaeaea;
-}
-
-:root.dark {
-  /* The desktop uses neutral dark surfaces in place of the data theme's blue surfaces. */
-  --qq-frame: #1a1a1a;
-  --qq-input: #1e1e1e;
-  --qq-canvas: #141414;
-  --qq-transcript: #141414;
-  --qq-incoming: #252525;
-  --qq-outgoing: #006dcc;
-  --qq-list: #222;
-  --qq-text: #eef1f6;
-  --qq-muted: #a3acb9;
-  --qq-blue: var(--qq-highlight, #4ca9ff);
-  --qq-line: rgb(255 255 255 / 13%);
-  --qq-selected: color-mix(in srgb, var(--qq-blue) 29%, var(--qq-list));
-  --qq-hover: #303030;
 }
 
 [data-qq-workspace] {

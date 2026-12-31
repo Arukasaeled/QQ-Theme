@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { CheckCircle2, CircleAlert, LoaderCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { appStoreActions } from '@/store/actions'
@@ -106,7 +107,7 @@ export function notifyQQUpdates(state: QQUpdates) {
 }
 
 function check(qqRetry?: QQUpdateSource) {
-  void window.api.updater.check({ qqRetry }).catch(() => toast.error('无法开始检查，请重试'))
+  void window.api.updater.check({ qqRetry }).catch(() => toast.error('无法开始检查，请重试', { id: toastId }))
 }
 
 function checkedAt(row: QQResult) {
@@ -124,13 +125,14 @@ export function QQUpdateRows({ state }: { state: QQUpdates }) {
     <div className="grid gap-2 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">当前组合</h3>
-        <Button size="sm" disabled={checking} onClick={() => check()}>{checking ? '检查中…' : '检查更新'}</Button>
+        <Button size="sm" aria-busy={checking} disabled={checking} onClick={() => check()}>{checking ? '检查中…' : '检查更新'}</Button>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 font-medium">
         <span>Orca {state.version}</span>
         <span>QQ {state.desktopVersion}</span>
       </div>
-      <p role="status" className="leading-relaxed">{guidance(state)}</p>
+      <p role="status" className="leading-relaxed"
+        data-error={orca.phase === 'failed' || qq.phase === 'failed' || undefined}>{guidance(state)}</p>
       {upgrade && orca.phase === 'checked' && qq.phase === 'checked' &&
         <ReleaseButton version={upgrade.desktopVersion} />}
       <details className="text-xs leading-relaxed text-muted-foreground">
@@ -147,10 +149,15 @@ export function QQUpdateRows({ state }: { state: QQUpdates }) {
       const row = state[key]
       const success = row.lastSuccess
       const url = original ? official : success ? releases + '/tag/desktop-v' + success.latest : releases
-      return <div key={key} className="flex flex-wrap items-center justify-between gap-3 py-4">
+      const Icon = row.phase === 'checking' ? LoaderCircle
+        : row.phase === 'failed' ? CircleAlert : row.phase === 'checked' ? CheckCircle2 : null
+      return <div key={key} data-phase={row.phase} className="flex flex-wrap items-center justify-between gap-3 py-4">
         <div className="grid min-w-0 flex-[1_1_14rem] gap-1">
           <h3 className="font-medium">{original ? 'Orca 官方稳定版' : 'QQ 桌面版公开发布'}</h3>
-          <span>{summary(row)}</span>
+          <span className="flex items-center gap-1.5" aria-busy={row.phase === 'checking'}>
+            {Icon && <Icon aria-hidden className="size-3.5 shrink-0" />}
+            {summary(row)}
+          </span>
           {success && <>
             {row.phase !== 'checked' && <span>上次查到 {success.latest}</span>}
             {!original && success.required && <span className="text-xs text-muted-foreground">

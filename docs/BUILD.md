@@ -68,7 +68,7 @@ node desktop/tests/portable-auth-states.mjs $zip $original
 
 Orca 和 Electron 使用 MIT 许可，需保留声明及 Chromium notices。agent-browser 采用 Apache-2.0，还需保留 axe-core 的 MPL-2.0 与第三方声明。ripgrep 自带 licenses。固定上游的 config/packaged-runtime-node-modules.cjs 包含 @anthropic-ai/claude-agent-sdk 0.3.346，其 LICENSE.md 保留所有权利并指向[使用条款](https://code.claude.com/docs/en/legal-and-compliance)，没有确认可任意转发该二进制包。Bun AOT、orcad-template 及各原生依赖的传递许可也需要复核。随包分发意味着需持续跟踪 Electron、Chromium、Bun、SDK 和原生组件的安全更新并重建。
 
-Beta 6 继续从用户指定或自动发现的同构建目录读取资源。只有许可核对完成，并通过无原版、断网、隔离 Profile 的实测后，才适合发布自带资源版本。独立运行也需要保留 Profile 兼容检查。
+Beta 7 继续从用户指定或自动发现的同构建目录读取资源。只有许可核对完成，并通过无原版、断网、隔离 Profile 的实测后，才适合发布自带资源版本。独立运行也需要保留 Profile 兼容检查。
 
 ## 更新预检
 
