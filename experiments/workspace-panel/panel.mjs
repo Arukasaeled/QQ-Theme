@@ -75,10 +75,25 @@ async function showCurrent() {
   node.append(details)
 }
 
+export function workspaceNotes({ rows, truncated, statusTruncated, statusSupported, skipped, ambiguous }) {
+  const notes = []
+  if (!statusSupported) notes.push('当前宿主没有开放列表状态。')
+  if (truncated) notes.push('工作区列表已截断。')
+  if (statusTruncated) notes.push('部分工作区状态已截断。')
+  if (ambiguous) notes.push('有重复的工作区标识，请在 Orca 侧栏选择对应主机。')
+  if (!rows.length) notes.push('宿主未返回可达工作区。')
+  const reasons = [['offline', '离线'], ['timeout', '超时'], ['error', '读取失败']]
+    .filter(([key]) => skipped[key] > 0)
+    .map(([key, label]) => label + ' ' + skipped[key] + ' 台')
+  notes.push(reasons.length ? '已跳过部分 WSL 主机（' + reasons.join('，') + '）。'
+    : '离线主机的工作区或状态可能不可见。')
+  return notes.join('')
+}
+
 function showWorkspaces(result, canOpen) {
   const node = byId('workspaces')
   if (result.state !== 'ok') return showError(node, result.state)
-  const { rows, truncated, statusTruncated, statusSupported } = result.data
+  const { rows } = result.data
   showRows(node, rows, (row) => [row.name, row.branch,
     { local: '本机', remote: '远程', unknown: '主机未知' }[row.host],
     agentState[row.state] ?? '状态未知'].filter(Boolean).join(' · '),
@@ -97,10 +112,7 @@ function showWorkspaces(result, canOpen) {
     })
     item.append(' ', button)
   } : undefined)
-  if (!statusSupported) node.append('当前宿主没有开放列表状态。')
-  if (truncated || statusTruncated) node.append('部分结果已截断。')
-  if (!rows.length) node.append('宿主未返回可达工作区。')
-  node.append('离线主机的工作区或状态可能不可见。')
+  node.append(workspaceNotes(result.data))
 }
 
 function showHistory(result) {
@@ -108,7 +120,8 @@ function showHistory(result) {
   if (result.state !== 'ok') return showError(node, result.state)
   const { rows, truncated } = result.data
   showRows(node, rows, (row) => [row.agent, row.running ? '本机运行中' : '历史'].join(' · '))
-  node.append(truncated ? '只显示最近 20 条。' : rows.length ? '' : '宿主未返回本机历史。')
+  if (truncated) node.append('本机历史已截断，当前显示 ' + rows.length + ' 条。')
+  else if (!rows.length) node.append('宿主未返回本机历史。')
 }
 
 async function refresh() {

@@ -21,17 +21,31 @@ export default function activate(orca) {
     if (references.size > 32) references.delete(references.keys().next().value)
     const [workspaces, history] = await Promise.all([
       read(orca.host.has('workspace.list'), async () => {
-        const { workspaces: rows, truncated, statusTruncated } = await orca.host.call('workspace.list', includeStatus ? { includeStatus: true } : {})
+        const { workspaces: rows, truncated, statusTruncated, skippedHosts } =
+          await orca.host.call('workspace.list', includeStatus ? { includeStatus: true } : {})
+        // API 1.11 reports unavailable WSL hosts. The panel only needs aggregate reasons.
+        const skipped = { offline: 0, timeout: 0, error: 0 }
+        for (const { reason } of skippedHosts ?? []) {
+          skipped[reason === 'offline' || reason === 'timeout' ? reason : 'error']++
+        }
+        // workspace.open cannot disambiguate a folder id shared by two hosts.
+        const seen = new Set()
+        const ambiguous = new Set()
+        for (const { id } of rows) {
+          if (seen.has(id)) ambiguous.add(id)
+          seen.add(id)
+        }
         return {
           rows: rows.map(({ id, name, branch, hostId, status }) => {
-            const ref = canOpen ? randomUUID() : null
+            const ref = canOpen && !ambiguous.has(id) ? randomUUID() : null
             if (ref) current.set(ref, id)
             return {
               ref, name, branch, host: hostId === 'local' ? 'local' : hostId ? 'remote' : 'unknown',
               state: status?.state ?? null
             }
           }),
-          truncated, statusTruncated: statusTruncated === true, statusSupported: includeStatus
+          truncated, statusTruncated: statusTruncated === true, statusSupported: includeStatus,
+          skipped, ambiguous: ambiguous.size > 0
         }
       }),
       read(orca.host.has('agent.listSessions'), async () => {

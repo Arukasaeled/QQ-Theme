@@ -18,6 +18,8 @@
 
 [Host API 1.10](https://github.com/stablyai/orca/blob/v1.4.326/docs/reference/plugin-host-api.md)中，`workspace.list` 提供工作区，`agents.list` 提供智能体状态，`agent.listSessions` 提供本机历史。三者都无法保证还原每个窗口的全部打开标签。尤其不能用 `agent.resume` 代替切换到已有聊天，它可能启动新终端。对照[已有实验](ARCHITECTURE.md)和[上游标签订阅](https://github.com/stablyai/orca/blob/v1.4.326/src/renderer/src/runtime/local-structured-session-tabs-sync/subscription.ts)，内部 RPC 仅留在匹配版本的桌面适配代码里。
 
+[Host API 1.11](https://github.com/stablyai/orca/blob/v1.4.328/docs/reference/plugin-host-api.md#workspacelist) 从 Orca 1.4.328 起可列出正在运行的 WSL 主机上的工作区，未提供这些工作区的智能体状态，也不枚举其他已配对电脑。[实验面板](../experiments/workspace-panel/)按离线、超时和读取失败汇总跳过的 WSL 主机。多个主机返回同一工作区标识时，请从 Orca 侧栏选定主机。列表截断、状态截断和本机历史分别提示。已用合成返回值验证，真实主机和多窗口归属仍待对照。
+
 ## 二、P0 · 先减少补丁冲突
 
 已打包的 Beta 5 将输入区、工作区和窗口归属接口集中到 [host](../desktop/src/qq/host/)。当时 6 份补丁触及的上游文件从上一候选的 60 个降至 55 个，聊天 28 → 25，窗口 15 → 14。加入 [Agent IM](ARCHITECTURE.md) 后，源码共有 8 份补丁，触及 70 个不同路径。升级时要按顺序重新验证全部补丁，尤其是 02、06 和 07 的重叠位置。配色插件独立发布。

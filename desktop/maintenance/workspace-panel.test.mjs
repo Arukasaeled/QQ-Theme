@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import activate from '../../experiments/workspace-panel/worker.mjs'
-import { readCurrent } from '../../experiments/workspace-panel/panel.mjs'
+import { readCurrent, workspaceNotes } from '../../experiments/workspace-panel/panel.mjs'
 
 const rawWorkspaces = [
   { id: 'repo-a:C:/fixture/a', path: 'C:/fixture/a', name: '项目甲', branch: 'main', hostId: 'local', status: { state: 'working' } },
@@ -40,7 +40,7 @@ function worker(options = {}) {
         calls.push([method, args])
         if (problems[method]) throw Object.assign(new Error('fixture failure'), { code: problems[method] })
         switch (method) {
-          case 'workspace.list': return { workspaces: rawWorkspaces, truncated: false, statusTruncated: true }
+          case 'workspace.list': return options.list ?? { workspaces: rawWorkspaces, truncated: false, statusTruncated: true }
           case 'agent.listSessions': return { sessions, truncated: true }
           case 'workspace.open': return { opened: true }
           default: assert.fail(method)
@@ -66,6 +66,7 @@ test('reports the observed scope across two workspaces and windows with an offli
   assert.equal(main.history.data.truncated, true)
   assert.equal(main.workspaces.data.statusTruncated, true)
   assert.equal(main.workspaces.data.statusSupported, true)
+  assert.equal(workspaceNotes(main.workspaces.data), '部分工作区状态已截断。离线主机的工作区或状态可能不可见。')
   const result = JSON.stringify(main)
   for (const hidden of [offline.id, offline.name, 'fixture/', ':/fixture', '/fixture/', 'fixture-online', 'fixture-secret-id', 'fixture title contents']) {
     assert.ok(!result.includes(hidden), hidden)
@@ -75,6 +76,23 @@ test('reports the observed scope across two workspaces and windows with an offli
   t.diagnostic('已知 3 个工作区，返回在线 2 个，离线缺 1 个。2 个窗口共 4 个打开标签，面板可确认归属 0 个，未列出 4 个。两条本机历史独立显示。')
   assert.equal(tabBaseline.length, 4)
   assert.equal(instance.calls.filter(([method]) => method === 'agent.resume').length, 0)
+})
+
+test('API 1.11 counts unavailable WSL hosts and withholds ambiguous folder opens without disclosing host ids', async () => {
+  const instance = worker({ minor: 11, list: {
+    workspaces: [rawWorkspaces[0], { ...rawWorkspaces[0], hostId: 'runtime:fixture-wsl' }, rawWorkspaces[1]],
+    truncated: true,
+    skippedHosts: ['timeout', 'offline', 'offline', 'error'].map((reason, i) =>
+      ({ reason, hostId: 'runtime:private-host-' + i }))
+  } })
+  const { workspaces: { data }, history } = await instance.snapshot()
+  assert.deepEqual(data.skipped, { offline: 2, timeout: 1, error: 1 })
+  assert.deepEqual(data.rows.map((row) => Boolean(row.ref)), [false, false, true])
+  assert.doesNotMatch(JSON.stringify(data), /private-host|fixture-wsl|fixture-online|fixture\/a/)
+  assert.equal(workspaceNotes(data),
+    '工作区列表已截断。有重复的工作区标识，请在 Orca 侧栏选择对应主机。已跳过部分 WSL 主机（离线 2 台，超时 1 台，读取失败 1 台）。')
+  assert.equal(history.data.rows.length, 2)
+  assert.equal(instance.calls.some(([method]) => method === 'workspace.open'), false)
 })
 
 test('only accepts a current reference issued for that panel and opens the workspace on explicit request', async () => {
