@@ -416,3 +416,49 @@
     }
   }
 }
+
+:root.dark [data-qq-chat] .native-chat-appearance[data-native-chat-root]:not([data-native-chat-scheme]) {
+  [data-chat-primary-action] {
+    background: transparent;
+    color: var(--qq-text);
+
+    &:has([data-native-chat-critical-action='stop']) {
+      background: color-mix(in srgb, var(--qq-error) 12%, var(--qq-composer));
+      color: var(--qq-error);
+    }
+
+    [data-qq-primary-button]:disabled {
+      background: var(--qq-disabled);
+      color: var(--qq-disabled-text);
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+    }
+
+    &:not(:has([data-native-chat-critical-action='stop'])) [data-qq-primary-button]:enabled {
+      background: var(--qq-send-bg);
+      color: var(--qq-send-ink);
+
+      &:hover { background: var(--qq-send-hover); }
+      &:active {
+        background: var(--qq-send-active);
+        color: var(--qq-send-active-ink);
+      }
+    }
+
+    [data-qq-send-options] {
+      background: var(--qq-hover);
+      color: var(--qq-text);
+
+      &:enabled:is(:hover, [aria-expanded='true'], :active) {
+        background: var(--qq-press);
+        color: var(--qq-text);
+      }
+    }
+  }
+
+  [data-qq-composer] ul[aria-live='polite']:has(> li [class~='text-status-warning-foreground']) {
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--qq-line);
+    background: rgb(245 158 11 / 8%);
+  }
+}

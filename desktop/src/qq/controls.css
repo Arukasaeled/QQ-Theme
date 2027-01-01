@@ -25,6 +25,11 @@
   --destructive: var(--qq-error);
   color: var(--qq-text);
 }
+:root.dark[data-qq-motion] :is(.qq-preferences, .qq-profile-popover, .qq-reply-dialog, .qq-directory),
+:root.dark [data-qq-updates] {
+  --primary: var(--qq-hover);
+  --primary-foreground: var(--qq-text);
+}
 :root[data-qq-motion] :is(.qq-preferences, .qq-profile-popover, .qq-reply-dialog) {
   background: var(--qq-float);
   border-color: var(--qq-line);

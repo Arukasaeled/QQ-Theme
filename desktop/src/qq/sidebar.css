@@ -209,6 +209,54 @@
   color: var(--qq-text);
 }
 
+:root.dark {
+  .qq-conversations .qq-conversation-header input {
+    background: var(--qq-input);
+  }
+
+  .qq-conversation-header > .qq-new-conversation {
+    color: var(--qq-text);
+
+    > button {
+      background: transparent;
+      box-shadow: none;
+
+      &:enabled:not([aria-disabled='true']):is(:hover, [aria-expanded='true']) {
+        background: var(--qq-hover);
+
+        ~ .qq-new-conversation-label { color: var(--qq-text); }
+      }
+
+      &:enabled:not([aria-disabled='true']):active { background: var(--qq-press); }
+
+      &:is(:disabled, [aria-disabled='true']) ~ .qq-new-conversation-label {
+        color: var(--qq-disabled-text);
+      }
+    }
+  }
+
+  .qq-conversation-row {
+    --qq-row-fill: var(--qq-hover);
+    border-radius: var(--qq-radius);
+
+    &[data-current='true'] {
+      background: var(--qq-row-fill);
+
+      &::before { content: none; }
+      &:hover { --qq-row-fill: color-mix(in srgb, var(--qq-hover) 55%, var(--qq-press)); }
+
+      .qq-conversation-status { border: 2px solid var(--qq-row-fill); }
+    }
+
+    &:active {
+      --qq-row-fill: var(--qq-press);
+      background: var(--qq-row-fill);
+    }
+  }
+
+  .qq-conversation-empty { color: var(--qq-subtle); }
+}
+
 
 .qq-summary b {
   margin-right: 4px;

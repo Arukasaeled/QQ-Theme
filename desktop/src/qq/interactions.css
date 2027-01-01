@@ -305,3 +305,54 @@ button.qq-drawer-member:not(:disabled):hover { background: var(--qq-hover); }
 }
 .qq-member-search:focus-visible { outline: 2px solid var(--qq-blue); }
 .qq-workspace-drawer:has(.qq-drawer-member) .qq-member-empty { display: none; }
+
+:root.dark {
+  .qq-drawer-navigation {
+    color: var(--qq-group-label);
+
+    button:enabled:hover { color: var(--qq-text); }
+    button[aria-pressed='true'] {
+      background: var(--qq-tonal);
+      color: var(--qq-tonal-ink);
+
+      &:enabled:hover:not(:active) {
+        background: color-mix(in srgb, var(--qq-tonal) 93%, var(--qq-blue));
+        color: var(--qq-tonal-ink);
+      }
+    }
+    button:enabled:active {
+      background: var(--qq-press);
+      color: var(--qq-text);
+    }
+  }
+
+  .qq-workspace-drawer {
+    > strong,
+    > .qq-drawer-heading > strong,
+    .qq-announcement-summary > strong {
+      color: var(--qq-group-label);
+      font-size: var(--qq-label);
+      font-weight: 500;
+    }
+
+    .qq-drawer-card {
+      border-color: transparent;
+      border-radius: 10px;
+
+      &:focus-within { border-color: transparent; }
+      h3 svg { color: var(--qq-group-label); }
+    }
+
+    :is(.qq-drawer-rule input, .qq-member-search) {
+      border-color: rgb(255 255 255 / 8%);
+      &::placeholder { color: var(--qq-group-label); }
+      &:focus-visible { border-color: var(--qq-focus); }
+    }
+    .qq-drawer-rule input { background: var(--qq-list); }
+    .qq-member-search {
+      background: var(--qq-list);
+      border-radius: 10px;
+    }
+    .qq-member-empty { color: var(--qq-subtle); }
+  }
+}

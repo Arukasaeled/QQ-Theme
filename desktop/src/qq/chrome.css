@@ -94,6 +94,27 @@
     color: var(--qq-blue);
   }
 
+  :root.dark & > button:enabled {
+    color: var(--qq-muted);
+
+    &:is(:hover, [aria-expanded='true']) {
+      background: var(--qq-hover);
+      color: var(--qq-text);
+    }
+
+    &[aria-current='page'] {
+      background: var(--qq-tonal);
+      color: var(--qq-tonal-ink);
+
+      &:hover { background: color-mix(in srgb, var(--qq-blue) 20%, transparent); }
+    }
+
+    &:active {
+      background: var(--qq-press);
+      color: var(--qq-text);
+    }
+  }
+
   > button:focus-visible {
     outline: 2px solid var(--qq-blue);
     outline-offset: -2px;
@@ -194,6 +215,11 @@
   font-weight: 600;
   background: var(--qq-send-bg);
   color: white;
+
+  :root.dark & {
+    background: var(--qq-tonal);
+    color: var(--qq-tonal-ink);
+  }
 }
 
 .qq-profile-popover {
@@ -255,6 +281,8 @@
     background-color: var(--qq-canvas);
     border-bottom: 1px solid var(--qq-line);
     color: var(--qq-text);
+
+    :root.dark & { background-color: var(--qq-frame); }
   }
 
   :is([data-shell-top-strip], .qq-legacy-tabs) {
@@ -266,6 +294,12 @@
 
     .terminal-tab-strip > [data-active-tab-dock] {
       --tab-dock-fill: var(--qq-canvas);
+    }
+
+    :root.dark & {
+      --tab-bar: var(--qq-frame);
+
+      .terminal-tab-strip > [data-active-tab-dock] { --tab-dock-fill: var(--qq-frame); }
     }
   }
 

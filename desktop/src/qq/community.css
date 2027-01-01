@@ -18,15 +18,15 @@
   --qq-social-scrim: rgb(22 32 49 / 33%);
 }
 :root.dark {
-  --qq-rail-fill: #162030;
-  --qq-chat-sheet: #111b29;
-  --qq-chat-sent: #1c4167;
-  --qq-received: #25354a;
-  --qq-chat-quote: #bed0e8;
+  --qq-rail-fill: var(--qq-frame);
+  --qq-chat-sheet: var(--qq-transcript);
+  --qq-chat-sent: var(--qq-tonal);
+  --qq-received: var(--qq-card);
+  --qq-chat-quote: var(--qq-group-label);
   --qq-presence: #74dbb1;
-  --qq-hairline: #35475d;
-  --qq-face-ink: #bbdfff;
-  --qq-face-fill: #234467;
+  --qq-hairline: var(--qq-line);
+  --qq-face-ink: var(--qq-tonal-ink);
+  --qq-face-fill: var(--qq-card);
   --qq-group-ink: #93ead0;
   --qq-group-fill: #193f3c;
   --qq-social-scrim: rgb(3 8 16 / 58%);
@@ -361,6 +361,43 @@ body:has(.qq-social) [data-slot=dialog-overlay] { background: var(--qq-social-sc
   font-weight: 550;
   @container tab-strip (width < 530px) { span { display:none; } }
 }
+:root.dark [data-qq-chat] :is(.qq-association, .qq-share) {
+  color: var(--qq-muted);
+  background: transparent;
+
+  &:enabled:is(:hover, [aria-expanded='true']) {
+    color: var(--qq-text);
+    background: var(--qq-hover);
+  }
+  &:enabled:active { background: var(--qq-press); }
+}
+
+:root.dark[data-qq-motion] :is(.qq-panel, .qq-social) button:not([data-slot='dialog-close']).primary {
+  color: var(--qq-text);
+  background: var(--qq-hover);
+
+  &:enabled:hover { background: var(--qq-press); }
+  &:enabled:active { background: var(--qq-press); }
+  &:focus-visible { outline-color: var(--qq-focus); }
+  &:is(:disabled, [aria-disabled='true']) {
+    opacity: 1;
+    color: var(--qq-disabled-text);
+    background: var(--qq-disabled);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+  }
+}
+:root.dark[data-qq-motion] .qq-panel button:not(.primary)[aria-pressed='true'],
+:root.dark[data-qq-motion] .qq-social .qq-social-tabs button[aria-pressed='true'] {
+  color: var(--qq-tonal-ink);
+  background: var(--qq-tonal);
+
+  &:enabled:hover { background: color-mix(in srgb, var(--qq-tonal) 92%, var(--qq-blue)); }
+  &:enabled:active {
+    background: var(--qq-press);
+    color: var(--qq-text);
+  }
+}
+
 .qq-workspace-drawer {
   gap: 12px;
   padding: 12px;

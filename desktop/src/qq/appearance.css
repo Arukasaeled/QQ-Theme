@@ -50,6 +50,12 @@
   }
 }
 
+:root.dark .qq-preferences [role='switch'][aria-checked='true'] {
+  background: var(--qq-tonal);
+
+  > span { background: var(--qq-tonal-ink); }
+}
+
 .qq-theme-modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -76,6 +82,18 @@
       background: var(--qq-selected);
       box-shadow: inset 0 0 0 1px var(--qq-outline);
     }
+  }
+}
+
+:root.dark .qq-theme-modes button[aria-pressed='true'] {
+  color: var(--qq-tonal-ink);
+  background: var(--qq-tonal);
+  box-shadow: none;
+
+  &:hover { background: color-mix(in srgb, var(--qq-tonal) 92%, var(--qq-blue)); }
+  &:active {
+    color: var(--qq-text);
+    background: var(--qq-press);
   }
 }
 
