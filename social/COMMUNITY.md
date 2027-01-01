@@ -18,6 +18,7 @@ Node 入口 [store.mjs](store.mjs) 在事务内按版本执行 SQL。由 Beta 8 
 | chat_audit | 记录进退群、授权变动、文件上传和下载、撤回、关闭等操作的线程、主体、目标、时间及相关序号。无消息正文、令牌、私钥和文件名。 |
 | bios、hidden_posts | 个人简介和仅对本人有效的信息流屏蔽。 |
 | posts、reactions、comments | 作者、可见范围、类型、文字、能力描述、赞与评论。一次点赞对应一对作者和帖子。删除正文后保留已用请求号，防止重试意外恢复。 |
+| messages.snapshot、posts.snapshot | Beta 9 schema v5 可选存会话快照标题和最多 40 条人工选择文字。没有原生 Session ID、附件、工具或后续流。撤回消息或删除动态会清空快照，动态范围只允许本人或当前好友。 |
 
 普通内容可由服务端读取，传输使用 HTTPS/WSS。可选[加密信件](SEALED.md)仅加密内部正文和附件。服务端撤销无法追回已下载、截屏或复制的材料。备份、日志、磁盘和访问权限由受管环境负责。容量统计仅包含逻辑数据，物理磁盘还包括 Base64、索引、日志和备份开销。
 
@@ -40,6 +41,7 @@ Node 入口 [store.mjs](store.mjs) 在事务内按版本执行 SQL。由 Beta 8 
 | direct | peer，双方当前必须是好友且未拉黑。双方同时打开只建一个线程。 | thread、membership |
 | history | 资格。可选 before 或 after，均排除指定序号。无参数取最近 50 条，after=0 从最早可读消息开始。 | rows 按 seq 升序，more、members、pending。成员含资格摘要 generation、read、delivered 及与本人共同可读的下界 first。群回执统计只计 first 不大于当前消息序号的成员。待处理邀请仅群主可见。 |
 | message | 资格、request、body，可选 reply 序号、file。加密信件额外要求 roster，服务在事务内核对成员代次。文字最多 8000 单元，无文字必须有附件。 | seq |
+| sharechat | 好友 peer、request、可选配文 body 和 snapshot 标题/条目。服务确认当前好友后原子创建或复用私聊并发送；条目是人工选择的普通 user/Agent 文字，不产生限时共享房间。 | thread、seq |
 | delivered / receipt | 资格、seq | delivered / read |
 | unsend | 资格、seq。仅作者可撤回自己的消息。保留序号及 removed 标记，清除正文、附件和引用内容，不再计算未读。 | 空对象 |
 | chatprefs | 资格，至少提供 muted、archived 两个布尔值之一。归档后收到新消息自动回到列表，免打扰归档保持不变。主动发送会取消归档。 | 空对象 |
@@ -71,6 +73,7 @@ Node 入口 [store.mjs](store.mjs) 在事务内按版本执行 SQL。由 Beta 8 
 | space | 可选 peer 指定主页，省略时查询动态流。kind 可筛选 status、result、ability，before 排除指定帖子编号。 | profile、hidden、rows、more，按编号倒序，最多 20 条。 |
 | hideposts | peer、hidden，控制自己动态流是否隐藏该作者。仍可主动打开有权访问的主页。 | 空对象 |
 | publish | request、kind、body、visibility，能力说明另传 ability。文字最多 2000 单元。 | id |
+| sharepost | request、可选配文、friends/private 可见范围及 snapshot 标题/条目。作为好友动态发布静态会话卡片，不能切成全站公开。 | id |
 | visibility | id、visibility，作者变更可见范围。 | 空对象 |
 | unpublish | id，仅作者可删除、撤架，清理正文、描述、赞和评论。 | 空对象 |
 | like | 帖子 id、liked 布尔值。重复同一操作不会叠加。 | 空对象 |

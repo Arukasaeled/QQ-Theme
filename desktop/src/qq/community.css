@@ -237,6 +237,70 @@ body:has(.qq-social) [data-slot=dialog-overlay] { background: var(--qq-social-sc
     select { font-size: var(--qq-label); }
     .qq-meta p { white-space: pre-wrap; }
   }
+  .qq-share-fields {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+    input, select { width: 100%; min-width: 0; }
+  }
+  .qq-share-destinations button {
+    border: 1px solid var(--qq-line);
+    padding-inline: 14px;
+    &[aria-pressed=true] { border-color: var(--qq-focus); }
+  }
+  .qq-share-source { overflow-wrap: anywhere; }
+  .qq-share-choices {
+    min-height: min(116px,24dvh);
+    overflow-wrap: anywhere;
+    border: 1px solid var(--qq-line);
+    border-radius: var(--qq-radius);
+    label > span { min-width: 0; }
+  }
+  .qq-share-actions {
+    padding-bottom: var(--qq-inset);
+    > small { flex-shrink: 0; }
+  }
+  .qq-session-card {
+    width: max-content;
+    max-width: 100%;
+    min-width: min(240px,100%);
+    margin-block: 5px;
+    border: 1px solid var(--qq-line);
+    border-radius: var(--qq-radius);
+    background: var(--qq-card);
+    color: var(--qq-text);
+    overflow-wrap: anywhere;
+    summary {
+      padding: 9px 11px;
+      list-style: none;
+      color: var(--qq-text);
+      &::after { margin-inline-start: auto; color: var(--qq-blue); }
+    }
+    .qq-session-card-icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 34px;
+      height: 34px;
+      border-radius: var(--qq-radius);
+      background: var(--qq-selected);
+      color: var(--qq-blue);
+      svg { width: 18px; height: 18px; }
+    }
+    .qq-session-card-title {
+      min-width: 0;
+      small, strong { display: block; }
+    }
+    .qq-session-card-rows {
+      max-height: 38dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-top: 1px solid var(--qq-line);
+      user-select: text;
+      > div { padding: 8px 11px; }
+      > div + div { border-top: 1px solid var(--qq-line); }
+      p { margin-top: 3px; white-space: pre-wrap; }
+    }
+  }
   @media (width < 680px) {
     grid-template-columns: 52px minmax(0,1fr);
     background: linear-gradient(to right,var(--qq-rail-fill) 52px,var(--qq-card) 52px);
@@ -250,6 +314,7 @@ body:has(.qq-social) [data-slot=dialog-overlay] { background: var(--qq-social-sc
       }
     }
     .qq-social-body { padding: 10px 10px 0; }
+    .qq-share-fields { grid-template-columns: minmax(0,1fr); }
     .qq-chat-log { padding-inline: 8px; }
     .qq-thread-head { padding-inline: 6px; }
     .qq-chat-compose { padding-inline: 6px; }

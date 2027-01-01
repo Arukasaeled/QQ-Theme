@@ -30,7 +30,7 @@ function RoomList({ feed, enter }: Pick<Props,'feed'|'enter'>) {
       <button aria-pressed={archive} onClick={()=>setArchive(!archive)}>{archive?'显示最近':'查看归档'}</button></div>
     {failed && <p role="alert">本地偏好保存失败</p>}
     <div className="qq-scroll">
-      {!rooms.length && <p className="qq-empty">{archive ? '暂无归档' : '在会话顶部点击协作，选择好友与可见的消息。'}</p>}
+      {!rooms.length && <p className="qq-empty">{archive ? '暂无归档' : '在会话顶部点击「分享」，再选择「限时协作共享」。'}</p>}
       {rooms.map(r=><div className="qq-person-row" key={r.id}>
         <button className="qq-room-link" onClick={()=>{save(r.id,{at:Date.now()});enter(r.id)}}>
           <strong>{r.title}</strong><small>{labels[r.role]} · {r.name} · 至 {time(r.expires)}</small></button>

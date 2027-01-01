@@ -1,8 +1,9 @@
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { createStore } from './core.mjs'
+import { schema } from './schema.mjs'
 export { Rejected, requireValue } from './core.mjs'
-export const schema = 4
+export { schema } from './schema.mjs'
 
 export function openStore(path, clock = Date.now) {
   const db = new DatabaseSync(path)

@@ -26,7 +26,7 @@ Node 服务至少 TLS 1.2。登录来源每分钟最多 60 次，`search` 和 `r
 
 | action | 输入 | 结果与事务规则 |
 | --- | --- | --- |
-| `state` | `{}` | 返回 `me`、`friends`（含 presence）、`blocked`、待处理 `requests`、待收 `invitations`、有效 `rooms`、`chats`、`groupInvites`、`tasks`、`paired/devices`。读取时重算当前期限。 |
+| `state` | `{}` | 返回 `me`、`friends`（含 presence）、`blocked`、待处理 `requests`、待收 `invitations`、有效 `rooms`、`chats`、`groupInvites`、`tasks`、`paired/devices`。返回 `sessionSnapshots: true` 时桌面可发送会话卡片，旧服务可省略该字段。读取时重算当前期限。 |
 | `profile` | `{name}`，最多 32 | 更新本人公开名称。 |
 | `search` | `{peer}` | 返回公开 ID 与名称。被拉黑对象按 404 隐藏。 |
 | `request` | `{peer}` | 创建或幂等返回好友申请 ID。双方必须非好友且未拉黑。 |
@@ -50,6 +50,8 @@ Node 服务至少 TLS 1.2。登录来源每分钟最多 60 次，`search` 和 `r
 
 ## 聊天、群组、附件与空间
 
+`sharechat` 和 `sharepost` 接收严格字段的会话文字快照。请求会在好友服务事务中重新核对好友和可见范围。卡片不包含原生 Session ID、文件附件、工具内容、运行权限或后续增量。普通社交正文由服务端可读。私聊的发送者可以撤回整条含卡片的消息，动态作者可以删除动态。动态当前只允许 `friends` 或 `private` 范围。
+
 聊天 API 由 `community.mjs` 实现，表结构见 [002.sql](002.sql)。所有需要聊天访问的 action 都要求当前 `thread` 与本人 `membership`，旧 membership 在退出、移除或重新加入后不可复用。
 
 | action | 输入 | 结果与边界 |
@@ -64,6 +66,7 @@ Node 服务至少 TLS 1.2。登录来源每分钟最多 60 次，`search` 和 `r
 | `renamegroup` | `{thread,membership,title}` | Owner 改名。 |
 | `history` | `{thread,membership,after?|before?}` | 二选一分页。默认最近 50 条，最多 50 条。返回 rows、members、Owner 可见 pending 和 more。 |
 | `message` | `{thread,membership,request,body,reply?,file?,roster?}` | 普通文字最多 8000 UTF-16 单元。附件单份最多 300 KiB，期限 30 秒至 7 天，每上传者有效附件合计 16 MiB。文件与消息同一事务提交。加密信件还必须提交当前成员代次 `roster`。 |
+| `sharechat` | `{peer,request,body,snapshot:{title,rows}}` | 对当前好友创建或复用私聊，并在同一事务发送选定快照。卡片 1–40 条消息，总文字最多 8000 UTF-16 单元，最多 32 KiB UTF-8。条目仅 `human/agent` 文字，不支持附件、工具或其他身份字段。配文最多 2000 单元，可留空。相同请求与内容幂等。 |
 | `delivered` / `receipt` | `{thread,membership,seq}` | 分别推进送达和已读游标，只增不减。回执是客户端声明，不证明真人阅读。 |
 | `unsend` | `{thread,membership,seq}` | 仅作者可撤回消息，保留 seq，清除正文、引用和附件。 |
 | `chatprefs` | `{thread,membership,muted?,archived?}` | 更新本人免打扰和归档偏好。 |
@@ -74,6 +77,7 @@ Node 服务至少 TLS 1.2。登录来源每分钟最多 60 次，`search` 和 `r
 | `space` | `{peer?,kind?,before?}` | 返回 profile、hidden、最多 20 条可见动态和 more。kind 为 `status/result/ability`。 |
 | `hideposts` | `{peer,hidden}` | 仅影响本人动态流。 |
 | `publish` | `{request,kind,body,visibility,ability?}` | 发布 `status/result/ability`。可见性为 `private/friends/public`，body 最多 2000。能力模板仅允许 version/source/tools/workflow 字段，tools 为 read/edit/test 子集。 |
+| `sharepost` | `{request,body,visibility,snapshot:{title,rows}}` | 作为状态动态发布静态会话快照。条目、字数和编码上限与 `sharechat` 相同，可见范围仅 `friends/private`。相同请求与内容幂等。 |
 | `unpublish` | `{id}` | 作者撤架并清理正文、能力、赞和评论。 |
 | `visibility` | `{id,visibility}` | 作者变更可见性。 |
 | `like` | `{id,liked}` | 按当前可见性幂等增删赞。 |
@@ -111,6 +115,6 @@ HTTPS API 只处理服务身份、关系、消息、共享、空间、委托和�
 
 ## 迁移、备份与成本
 
-本机 SQLite 当前 schema v4。`maintenance.mjs` 的备份是未加密 SQLite，恢复只能写入新路径，并撤销恢复副本中全部尚未撤销的设备。旧备份可能带回当时的联系人和内容，切换前需检查时间点差异及后来撤权。`cloud/migrate.mjs` 只支持 Node SQLite 与本机 Miniflare Durable Object 之间的离线迁移，单份 JSON 快照和输入库各限 8 MiB。迁移不携带 bearer 会话、桌面 Profile、签发私钥、TLS 私钥或加密信件解密私钥。
+本机 SQLite 当前 schema v5。`005.sql` 为私聊和动态增加会话快照列，既有行迁移后读为无卡片。`maintenance.mjs` 的备份是未加密 SQLite，恢复只能写入新路径，并撤销恢复副本中全部尚未撤销的设备。旧备份可能带回当时的联系人和内容，切换前需检查时间点差异及后来撤权。`cloud/migrate.mjs` 只支持 Node SQLite 与本机 Miniflare Durable Object 之间的离线迁移，单份 JSON 快照和输入库各限 8 MiB。迁移不携带 bearer 会话、桌面 Profile、签发私钥、TLS 私钥或加密信件解密私钥。
 
 Cloudflare Workers、Durable Objects、D1、R2 的最新额度、开通条件、超额行为和迁移限制集中记录在 [CLOUD.md](CLOUD.md)，官方来源摘录在 [`Local/QA/QQ-Beta9/checks/cloudflare-sources.md`](../../Local/QA/QQ-Beta9/checks/cloudflare-sources.md)。当前工作区没有登录 Cloudflare、部署公网服务、启用 D1/R2 或产生付费资源。免费额度不构成零费用保证，Workers/DO 支出上限和 R2 订阅也不是同一开关。

@@ -28,8 +28,10 @@ export type Detail = {
   more: boolean
 }
 export type Source = { local: string; title: string; status: string; rows: SharedText[] }
-export function openSocial(source?: Source) {
-  window.dispatchEvent(new CustomEvent(socialEvent, { detail: source }))
+export type SocialPage = 'chats' | 'people' | 'inbox' | 'space' | 'rooms' | 'tasks' | 'capabilities' | 'send' | 'devices'
+export type SocialOpenRequest = { source?: Source; page?: SocialPage; thread?: string }
+export function openSocial(request?: SocialOpenRequest) {
+  window.dispatchEvent(new CustomEvent(socialEvent, { detail: request }))
 }
 
 export const explanations: Record<string,string> = {

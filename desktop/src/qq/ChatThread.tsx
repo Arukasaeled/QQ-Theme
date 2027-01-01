@@ -5,6 +5,7 @@ import { community, cursor, failure, send, type Feed } from './social-client'
 import { chatTitle, ChatFace } from './ChatList'
 import { time, type Run } from './SocialDialog'
 import type { Chat, ChatMessage, ChatPage } from './community-types'
+import { SessionShareCard } from './SessionShareCard'
 
 import { drafts, type Draft } from './chat-drafts'
 const Letter = lazy(()=>import('./SealedLetter').then(m=>({ default:m.SealedLetter })))
@@ -247,6 +248,7 @@ export function ChatThread(props: Props) {
             <div className="qq-bubble">
               {m.reply && <blockquote>{m.reply.name}　{m.reply.body}</blockquote>}
               {m.body && <p>{m.body}</p>}
+              {m.snapshot && <SessionShareCard snapshot={m.snapshot}/>}
               {m.file && (m.file.available && m.file.expires>Date.now()
                 ? <div>{m.file.name==='orca-letter.jwe' && m.body==='🔒 加密信件'
                   ? <button onClick={()=>setLetter({seq:m.seq})}><LockKeyhole/>打开加密信件</button>
@@ -278,7 +280,7 @@ export function ChatThread(props: Props) {
       input.current?.focus()
     }}><ArrowDown/>回到最新{chat.unread ? ' · '+chat.unread+' 条未读':''}</button>}
     <div className="qq-chat-compose">
-      {draft.reply && <div className="qq-line"><span className="flex-1 truncate">引用 · {quoting ? quoting.body || '附件' : '较早消息'}</span>
+      {draft.reply && <div className="qq-line"><span className="flex-1 truncate">引用 · {quoting ? quoting.snapshot ? '会话快照' : quoting.body || '附件' : '较早消息'}</span>
         <button aria-label="取消引用" disabled={busy} onClick={()=>edit({reply:undefined})}><X/></button></div>}
       {draft.file && <div className="qq-line"><span className="flex-1 truncate">{draft.file.name}</span>
         <select aria-label="附件有效期" disabled={busy} value={draft.file.seconds}

@@ -128,6 +128,65 @@ function setup(t) {
   return { store,a,b,c,d,call,join,chats,cursor,message,advance:ms => { now += ms } }
 }
 
+test('session snapshot sends atomically to one friend and is cleared on withdrawal', t => {
+  const { a,b,c,d,call,cursor,chats } = setup(t)
+  assert.equal(call(a,'state').sessionSnapshots,true)
+  const snapshot = { title:'界面讨论', rows:[{kind:'human',body:'先看浅色版。'},{kind:'agent',body:'已准备。'}] }
+  const input = { peer:b,request:randomUUID(),body:'这里是选中的讨论。',snapshot }
+  assert.throws(() => call(a,'sharechat',{ ...input,body:'authorization: fixture' }),/invalid/)
+  assert.equal(chats(a).length,0,'a failed send must not create an empty chat')
+  assert.throws(() => call(a,'sharechat',{ ...input,peer:d }),/denied/)
+  assert.throws(() => call(a,'sharechat',{ ...input,snapshot:{...snapshot,local:'fixture-session'} }),/invalid/)
+  const sent = call(a,'sharechat',input)
+  assert.deepEqual(call(a,'sharechat',input),sent)
+  assert.throws(() => call(a,'sharechat',{ ...input,snapshot:{...snapshot,title:'另一份'} }),/conflict/)
+  const owner = cursor(a,sent), receiver = cursor(b,sent)
+  const history = user => call(user,'history',user===a?owner:receiver).rows
+  assert.equal(chats(b)[0].unread,1)
+  assert.equal(chats(b)[0].preview,'[会话快照]')
+  assert.equal(history(b).length,1)
+  assert.deepEqual(history(b)[0].snapshot,snapshot)
+  assert.equal(history(b)[0].file,null)
+  assert.equal(call(b,'state').rooms.length,0)
+  assert.throws(() => call(c,'history',receiver),/denied/)
+  assert.throws(() => call(b,'unsend',{ ...receiver,seq:sent.seq }),/denied/)
+  call(a,'unsend',{ ...owner,seq:sent.seq })
+  assert.equal(history(b)[0].snapshot,null)
+  assert.equal(history(b)[0].body,'')
+  assert.throws(() => call(a,'sharechat',input),/conflict/)
+})
+
+test('session snapshot post follows its current audience and cannot be made public', t => {
+  const { a,b,c,d,call } = setup(t)
+  const snapshot = { title:'完成的设计', rows:[{kind:'agent',body:'已经整理好浅色和深色方案。'}] }
+  const input = { request:randomUUID(),body:'',visibility:'friends',snapshot }
+  const feed = user => call(user,'space',{peer:a}).rows
+  assert.throws(() => call(a,'sharepost',{ ...input,visibility:'public' }),/invalid/)
+  assert.throws(() => call(a,'sharepost',{ ...input,snapshot:{...snapshot,rows:[]} }),/invalid/)
+  assert.throws(() => call(a,'sharepost',{ ...input,snapshot:{...snapshot,rows:[
+    {kind:'human',body:'甲'.repeat(8000)}, {kind:'agent',body:'乙'}
+  ]} }),/too_large/)
+  const { id } = call(a,'sharepost',input)
+  assert.deepEqual(call(a,'sharepost',input),{id})
+  assert.equal(feed(d).length,0)
+  assert.equal(feed(b).length,1)
+  assert.deepEqual(feed(b)[0].snapshot,snapshot)
+  assert.throws(() => call(b,'visibility',{ id,visibility:'private' }),/denied/)
+  assert.throws(() => call(a,'visibility',{ id,visibility:'public' }),/invalid/)
+  call(a,'visibility',{ id,visibility:'private' })
+  assert.equal(feed(b).length,0)
+  assert.equal(feed(c).length,0)
+  assert.deepEqual(feed(a)[0].snapshot,snapshot)
+  call(a,'visibility',{ id,visibility:'friends' })
+  call(c,'block',{peer:a})
+  assert.throws(() => feed(c),/not_found/)
+  assert.deepEqual(feed(b)[0].snapshot,snapshot)
+  call(a,'unpublish',{id})
+  assert.equal(feed(b).length,0)
+  assert.equal(feed(a).length,0)
+  assert.throws(() => call(a,'sharepost',input),/conflict/)
+})
+
 test('exclusive page cursors, cross-chat isolation, mute, archive and receipt bounds', t => {
   const { a,b,c,call,chats,message,store } = setup(t)
   const ab = call(a,'direct',{ peer:b })

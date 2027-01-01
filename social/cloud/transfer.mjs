@@ -1,5 +1,7 @@
 // Offline only. Explicit dependency order and parameter binding; source data
 // never supplies identifiers, SQL, roles, session tokens or executable code.
+import { schema } from '../schema.mjs'
+
 const tables = [
   'identities', 'requests', 'friends', 'blocks', 'rooms', 'invitations', 'members',
   'events', 'revocations', 'proofs', 'chats', 'chat_members', 'chat_invites',
@@ -14,13 +16,13 @@ export function snapshot(db) {
   const data = {}
   for (const name of tables) data[name] = db.all('SELECT * FROM ' + name + ' ORDER BY rowid').map(Object.values)
   const cursors = db.all('SELECT name,seq FROM sqlite_sequence').filter(({ name }) => tables.includes(name))
-  const result = { version: 4, data, cursors }
+  const result = { version: schema, data, cursors }
   if (new TextEncoder().encode(JSON.stringify(result)).length > sizeLimit) throw Error('Snapshot exceeds local size limit')
   return result
 }
 
 export function restore(db, image) {
-  if (image.version !== 4) throw Error('Unsupported social schema')
+  if (image.version !== schema) throw Error('Unsupported social schema')
   return db.atomic(() => {
     let count = 0
     for (const name of tables) {

@@ -23,7 +23,7 @@ import { useQQProfileId } from './appearance'
 import { openQQDirectory, QQ_DIRECTORY_OPEN, type QQDirectoryRequest } from './qq-directory'
 import type { ConversationFilter } from './use-conversation-list'
 
-import { SocialHub, FriendsButton } from './SocialHub'
+import { SocialHub, FriendsButton, MomentsButton } from './SocialHub'
 import { spaceEvent, type SpaceRequest } from './workspaces'
 const QQSpaces = lazy(() => import('./QQSpaces').then(({ QQSpaces }) => ({ default: QQSpaces })))
 const QQPeople = lazy(() => import('./QQPeople').then(({ QQPeople }) => ({ default: QQPeople })))
@@ -143,6 +143,7 @@ export function QQNavigationRail({ listVisible }: { listVisible: boolean }) {
         <MessageCircle />
       </Button>
       <FriendsButton />
+      <MomentsButton />
       <Button variant="ghost" size="icon-sm" aria-label="联系人" title="智能体联系人"
         aria-haspopup="dialog" onClick={() => openQQDirectory('contacts')}>
         <UsersRound />

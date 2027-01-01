@@ -2,14 +2,14 @@ import { DatabaseSync } from 'node:sqlite'
 import { closeSync, mkdirSync, openSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { openStore } from '../store.mjs'
+import { openStore, schema } from '../store.mjs'
 import { emulator } from './local.mjs'
 import { snapshot, restore, sizeLimit } from './transfer.mjs'
 
 function local(path, readOnly, operation) {
   const db = new DatabaseSync(path, { readOnly })
   try {
-    if (db.prepare('PRAGMA user_version').get().user_version !== 4) throw Error('Expected v4 SQLite')
+    if (db.prepare('PRAGMA user_version').get().user_version !== schema) throw Error('Expected SQLite schema v' + schema)
     db.exec('PRAGMA foreign_keys=ON')
     const sql = {
       one: (query, ...args) => db.prepare(query).get(...args),

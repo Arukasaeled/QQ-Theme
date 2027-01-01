@@ -2,10 +2,11 @@ import first from '../001.sql'
 import community from '../002.sql'
 import tasks from '../003.sql'
 import devices from '../004.sql'
+import shares from '../005.sql'
 
 // DO SQLite rejects PRAGMA user_version and SQL BEGIN / COMMIT. Keep DO-only
 // state separate from the domain tables shared with the self-hosted backend.
-const migrations = [first.replace(/PRAGMA user_version=1;\s*$/, ''), community, tasks, devices]
+const migrations = [first.replace(/PRAGMA user_version=1;\s*$/, ''), community, tasks, devices, shares]
 export function connect(storage) {
   const exec = (query, ...values) => storage.sql.exec(query, ...values)
   const one = (...args) => exec(...args).toArray()[0]

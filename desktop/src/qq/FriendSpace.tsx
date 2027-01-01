@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Heart, MessageSquare, Plus, Trash2, UserRound } from 'lucide-react'
 import { community, failure, type Feed } from './social-client'
 import { Face, time, type Run } from './SocialDialog'
+import { SessionShareCard } from './SessionShareCard'
 import type { Ability, Entry, Space, Visibility } from './community-types'
 
 const kinds = { status:'动态', result:'项目成果', ability:'Agent 能力' }
 const scopes = { private:'仅自己', friends:'仅好友', public:'全站可见' }
 const tools = { read:'读取', edit:'编辑', test:'测试' }
-function Scope({value,change}:{value:Visibility; change:(v:Visibility)=>void}) {
+function Scope({value,change,friendsOnly=false}:{value:Visibility; change:(v:Visibility)=>void; friendsOnly?:boolean}) {
   return <select aria-label="可见范围" value={value} onChange={e=>change(e.target.value as Visibility)}>
-    {Object.entries(scopes).map(([id,title])=><option value={id} key={id}>{title}</option>)}
+    {Object.entries(scopes).filter(([id])=>!friendsOnly || id!=='public').map(([id,title])=><option value={id} key={id}>{title}</option>)}
   </select>
 }
 function Compose({run,close}:{run:Run;close:()=>void}) {
@@ -61,13 +62,14 @@ function Post({entry:e,feed,run,visit}:{entry:Entry;feed:Feed;run:Run;visit:(pee
   return <article className="qq-post">
     <div className="qq-line">
       <button onClick={()=>visit(e.actor)}><strong>{e.name}</strong></button>
-      <small>{time(e.at)} · {kinds[e.kind]}</small>
-      {own ? <><Scope value={e.visibility} change={visibility=>run('visibility',{id,visibility},'已更新可见范围')}/>
+      <small>{time(e.at)} · {e.snapshot ? '会话分享' : kinds[e.kind]}</small>
+      {own ? <><Scope value={e.visibility} friendsOnly={!!e.snapshot} change={visibility=>run('visibility',{id,visibility},'已更新可见范围')}/>
         <button aria-label="删除动态" className="danger ml-auto" onClick={()=>setConfirm(!confirm)}><Trash2/></button>
         {confirm && <button className="danger" onClick={()=>run('unpublish',{id},'已删除')}>确认删除</button>}</>
         : <small>{scopes[e.visibility]}</small>}
     </div>
-    <p>{e.body}</p>
+    {e.body && <p>{e.body}</p>}
+    {e.snapshot && <SessionShareCard snapshot={e.snapshot}/>}
     {e.ability && <details className="qq-meta">
       <summary>查看能力 · {e.ability.source} · {e.ability.version}</summary>
       <small>作者声明 · {e.ability.tools.map(t=>tools[t]).join('、')||'无工具'} · 请自行核对来源</small>
@@ -131,7 +133,7 @@ export function FriendSpace({feed,run,revision,initial}:{feed:Feed;run:Run;revis
       <button aria-pressed={kind==='result'} onClick={()=>view(peer,'result')}>成果</button>
       <button aria-pressed={kind==='ability'} onClick={()=>view(peer,'ability')}>能力发现</button>
       <button aria-pressed={peer===feed.me.id} onClick={()=>view(feed.me.id)}><UserRound/>我的空间</button>
-      <button className="ml-auto primary" onClick={()=>setCompose(!compose)}><Plus/>发布</button>
+      <button className="ml-auto primary" aria-expanded={compose} onClick={()=>setCompose(!compose)}><Plus/>发动态</button>
     </div>
     <div className="qq-scroll scrollbar-sleek" key={peer+':'+kind}>
       {compose && <Compose run={run} close={()=>{setCompose(false);view(feed.me.id)}}/>}

@@ -18,5 +18,5 @@ export function shareSession(tab: Tab, title: string, status: string) {
   const rows = ready && snapshot ? agentSessionCurrentContextRows(snapshot.state.items, snapshot.state.submissions) : null
   const messages = rows ? projectStructuredAgentSessionMessages(rows.items, [], rows.submissions) : []
   const local = JSON.stringify([state.activeOrcaProfileId, tab.worktreeId, tab.entityId])
-  openSocial({ local, title, status, rows: projectText(messages) })
+  openSocial({ source: { local, title, status, rows: projectText(messages) }, page: 'send' })
 }

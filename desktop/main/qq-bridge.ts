@@ -46,7 +46,7 @@ const operations = new Set([
   'tasklocal','taskoffer','taskget','taskact','taskresult','taskapply','taskfinish',
   'direct','group','groupinvite','groupanswer','groupremove','groupleave','groupclose','renamegroup',
   'history','message','delivered','unsend','usage','receipt','chatprefs','download','withdraw','savefile','bio','space','hideposts','publish',
-  'unpublish','visibility','like','comment','uncomment',
+  'sharechat','sharepost','unpublish','visibility','like','comment','uncomment',
   'state', 'profile', 'search', 'request', 'answer', 'note', 'block', 'unblock', 'delete', 'erase',
   'create', 'invite', 'respond', 'read', 'post', 'revoke', 'leave', 'close', 'role'])
 let session: Connection | undefined

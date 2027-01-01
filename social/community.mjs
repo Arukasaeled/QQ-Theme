@@ -4,10 +4,10 @@ import { createHash } from 'node:crypto'
 // subject's service ID, never a value selected by the caller. WSS carries no body.
 const operations = new Set([
   'direct', 'group', 'groupinvite', 'groupanswer', 'groupremove', 'groupleave', 'groupclose',
-  'renamegroup', 'history', 'message', 'delivered', 'receipt', 'unsend', 'usage', 'chatprefs', 'download', 'withdraw',
-  'bio', 'space', 'hideposts', 'publish', 'unpublish', 'visibility', 'like', 'comment', 'uncomment'
+  'renamegroup', 'history', 'message', 'sharechat', 'delivered', 'receipt', 'unsend', 'usage', 'chatprefs', 'download', 'withdraw',
+  'bio', 'space', 'hideposts', 'publish', 'sharepost', 'unpublish', 'visibility', 'like', 'comment', 'uncomment'
 ])
-const spaceOperations = new Set(['bio', 'space', 'hideposts', 'publish', 'unpublish', 'visibility', 'like', 'comment', 'uncomment'])
+const spaceOperations = new Set(['bio', 'space', 'hideposts', 'publish', 'sharepost', 'unpublish', 'visibility', 'like', 'comment', 'uncomment'])
 const week = 7 * 24 * 3600
 const pageSize = 50
 const fileLimit = 300 * 1024
@@ -34,7 +34,8 @@ export function community({ one, all, run, friend, blocked, person, requireValue
         CASE WHEN v.owner IS NULL THEN 'direct' ELSE 'group' END kind,
         CASE WHEN v.owner IS NULL THEN coalesce(nullif(f.note,''),i.name) ELSE v.title END title,
         coalesce(v.latest,0) latest, coalesce(m.at,v.created) at,
-        CASE WHEN m.removed IS NOT NULL THEN '[消息已撤回]' WHEN m.body='' THEN '[附件]' ELSE coalesce(substr(m.body,1,80),'') END preview
+        CASE WHEN m.removed IS NOT NULL THEN '[消息已撤回]' WHEN m.snapshot IS NOT NULL THEN '[会话快照]'
+          WHEN m.body='' THEN '[附件]' ELSE coalesce(substr(m.body,1,80),'') END preview
       FROM visible v LEFT JOIN messages m ON m.seq=v.latest
       LEFT JOIN identities i ON i.id=v.peer LEFT JOIN friends f ON f.peer=v.peer AND f.user=?
       WHERE v.owner IS NOT NULL OR f.peer IS NOT NULL ORDER BY at DESC, latest DESC, v.thread`, user, user)
@@ -43,6 +44,7 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       JOIN friends f ON f.user=i.user AND f.peer=c.owner
       WHERE i.user=? AND i.state='Pending' AND i.expires>? AND c.closed IS NULL ORDER BY i.expires`, user, now)
     return {
+      sessionSnapshots: true,
       chats: chats.map(c => ({ ...c, muted: !!c.muted, archived: !!c.archived })),
       groupInvites: groupInvites.map(i => ({ ...i, history: !!i.history }))
     }
@@ -216,8 +218,8 @@ export function community({ one, all, run, friend, blocked, person, requireValue
     const forward = data.after !== undefined
     const after = data.after === undefined || data.after === 0 ? 0 : number(data.after)
     const before = data.before === undefined ? Number.MAX_SAFE_INTEGER : number(data.before)
-    const rows = all(`SELECT m.seq,m.actor,p.name,m.body,m.at,m.removed,CASE WHEN m.actor=? THEN m.request END request,
-      r.seq quotedSeq,rp.name quotedName,substr(r.body,1,160) quotedBody,
+    const rows = all(`SELECT m.seq,m.actor,p.name,m.body,m.at,m.removed,m.snapshot,CASE WHEN m.actor=? THEN m.request END request,
+      r.seq quotedSeq,rp.name quotedName,CASE WHEN r.snapshot IS NOT NULL THEN '[会话快照]' ELSE substr(r.body,1,160) END quotedBody,
       f.name filename,f.bytes,f.expires,f.base64 IS NOT NULL AND f.expires>? available
       FROM messages m JOIN identities p ON p.id=m.actor
       LEFT JOIN messages r ON r.thread=m.thread AND r.seq=m.reply AND r.seq>=? AND r.removed IS NULL
@@ -237,8 +239,8 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       : []
     return {
       members:members.map(({membership,...member})=>({...member,generation:tag(membership)})),pending,more,
-      rows: rows.map(({ quotedSeq,quotedName,quotedBody,filename,bytes,expires,available,...msg }) => ({
-        ...msg, removed:msg.removed !== null,
+      rows: rows.map(({ quotedSeq,quotedName,quotedBody,filename,bytes,expires,available,snapshot,...msg }) => ({
+        ...msg, removed:msg.removed !== null, snapshot: snapshot === null ? null : JSON.parse(snapshot),
         reply: quotedSeq === null ? null : { seq:quotedSeq, name:quotedName, body:quotedBody || '[附件]' },
         file: bytes === null ? null : {
           name: available ? filename : '', bytes:available ? bytes : 0, expires, available:!!available
@@ -259,16 +261,16 @@ export function community({ one, all, run, friend, blocked, person, requireValue
     const bytes = base64.length * 3 / 4 - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0)
     return { name,base64,bytes,seconds }
   }
-  function message(user, thread, membership, current, data, now, notify) {
+  function message(user, thread, membership, current, data, now, notify, snapshot = null) {
     const file = parseFile(data.file)
-    const body = string(data.body,8000,!!file)
+    const body = snapshot === null ? string(data.body,8000,!!file) : description(data.body,2000,true)
     const request = string(data.request)
     const reply = data.reply === undefined ? null : number(data.reply)
     if (reply !== null) requireValue(one('SELECT 1 FROM messages WHERE thread=? AND seq=? AND seq>=? AND removed IS NULL',thread,reply,current.first))
-    const previous = one(`SELECT m.seq,m.reply,m.body,m.at,m.removed,f.name,f.base64,f.expires FROM messages m
+    const previous = one(`SELECT m.seq,m.reply,m.body,m.at,m.removed,m.snapshot,f.name,f.base64,f.expires FROM messages m
       LEFT JOIN chat_files f ON f.seq=m.seq WHERE m.membership=? AND m.request=?`,membership,request)
     if (previous) {
-      consistent(previous.removed === null && previous.body === body && previous.reply === reply &&
+      consistent(previous.removed === null && previous.body === body && previous.reply === reply && previous.snapshot === snapshot &&
         (file ? previous.name === file.name && previous.base64 === file.base64 && previous.expires > now &&
           previous.expires === previous.at + file.seconds * 1000 : previous.name === null))
       notify.clear()
@@ -279,8 +281,8 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       const roster = JSON.stringify(live.map(m=>[m.user,m.start,tag(m.membership)]).sort())
       requireValue(data.roster === roster,'sealed_members',409)
     }
-    const { seq } = one(`INSERT INTO messages(thread,actor,membership,request,body,at,reply)
-      VALUES(?,?,?,?,?,?,?) RETURNING seq`,thread,user,membership,request,body,now,reply)
+    const { seq } = one(`INSERT INTO messages(thread,actor,membership,request,body,at,reply,snapshot)
+      VALUES(?,?,?,?,?,?,?,?) RETURNING seq`,thread,user,membership,request,body,now,reply,snapshot)
     if (file) {
       requireValue(storage(user,now).bytes + file.bytes <= storageLimit, 'too_large',413)
       run('INSERT INTO chat_files(seq,name,bytes,expires,base64) VALUES(?,?,?,?,?)',
@@ -320,6 +322,22 @@ export function community({ one, all, run, friend, blocked, person, requireValue
     valid(!sensitive.test(value))
     return value
   }
+  function sessionSnapshot(input) {
+    const record = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) &&
+      Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value,k))
+    valid(record(input,['title','rows']) && Array.isArray(input.rows) && input.rows.length > 0 && input.rows.length <= 40)
+    const title = description(input.title,80)
+    let units = 0
+    const rows = input.rows.map(row => {
+      valid(record(row,['kind','body']) && ['human','agent'].includes(row.kind))
+      const body = description(row.body,8000)
+      units += body.length
+      return { kind:row.kind,body }
+    })
+    const snapshot = JSON.stringify({ title,rows })
+    requireValue(units <= 8000 && new TextEncoder().encode(snapshot).length <= 32768,'too_large',413)
+    return snapshot
+  }
   function abilitySpec(ability) {
     valid(ability && typeof ability === 'object' && !Array.isArray(ability) &&
       Object.keys(ability).every(k => ['version','source','tools','workflow'].includes(k)))
@@ -331,24 +349,25 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       tools, workflow: description(ability.workflow,1000)
     })
   }
-  function publish(user, data, now, notify) {
+  function publish(user, data, now, notify, snapshot = null) {
     const request = string(data.request)
-    const body = description(data.body,2000)
+    const body = description(data.body,2000,snapshot !== null)
     const scope = visibility(data.visibility)
     const kind = data.kind
     valid(['ability','status','result'].includes(kind))
+    if (snapshot !== null) valid(kind === 'status' && scope !== 'public')
     valid(kind === 'ability' || data.ability === undefined)
     const ability = kind === 'ability' ? abilitySpec(data.ability) : null
     const previous = one('SELECT * FROM posts WHERE actor=? AND request=?', user,request)
     if (previous) {
       consistent(previous.deleted === null && previous.kind === kind && previous.body === body &&
-        previous.ability === ability && previous.visibility === scope)
+        previous.ability === ability && previous.visibility === scope && previous.snapshot === snapshot)
       notify.clear()
       return { id:previous.id }
     }
     if (scope !== 'private') notifyFriends(user,notify)
-    return one(`INSERT INTO posts(actor,request,at,kind,body,ability,visibility)
-      VALUES(?,?,?,?,?,?,?) RETURNING id`,user,request,now,kind,body,ability,scope)
+    return one(`INSERT INTO posts(actor,request,at,kind,body,ability,visibility,snapshot)
+      VALUES(?,?,?,?,?,?,?,?) RETURNING id`,user,request,now,kind,body,ability,scope,snapshot)
   }
 
   // An interaction made on a friends-only post must not become public if the
@@ -366,7 +385,7 @@ export function community({ one, all, run, friend, blocked, person, requireValue
         ? one('SELECT bio FROM bios WHERE user=?',peer)?.bio || '' : '' }
     }
     const hidden = all('SELECT peer FROM hidden_posts WHERE user=?',user).map(h => h.peer)
-    const rows = all(`SELECT p.id,p.actor,i.name,p.at,p.kind,p.body,p.ability,p.visibility,
+    const rows = all(`SELECT p.id,p.actor,i.name,p.at,p.kind,p.body,p.ability,p.visibility,p.snapshot,
         (p.actor=? OR f.peer IS NOT NULL) closeToAuthor
       FROM posts p JOIN identities i ON i.id=p.actor
       LEFT JOIN friends f ON f.user=? AND f.peer=p.actor
@@ -393,6 +412,7 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       for (const row of rows) {
         delete row.closeToAuthor
         row.ability = row.ability === null ? null : JSON.parse(row.ability)
+        row.snapshot = row.snapshot === null ? null : JSON.parse(row.snapshot)
         row.likes = 0
         row.liked = false
         row.comments = []
@@ -423,6 +443,7 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       return {}
     }
     if (action === 'publish') return publish(user,data,now,notify)
+    if (action === 'sharepost') return publish(user,{...data,kind:'status'},now,notify,sessionSnapshot(data.snapshot))
     const id = number(data.id)
     if (action === 'uncomment') {
       const comment = one(`SELECT c.actor,p.actor owner,p.visibility,c.deleted FROM comments c JOIN posts p ON p.id=c.post
@@ -435,11 +456,11 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       }
       return {}
     }
-    const post = one('SELECT actor,visibility,deleted FROM posts WHERE id=?',id)
+    const post = one('SELECT actor,visibility,deleted,snapshot IS NOT NULL AS hasSnapshot FROM posts WHERE id=?',id)
     if (action === 'unpublish') {
       requireValue(post && post.actor === user)
       if (post.deleted === null) {
-        run("UPDATE posts SET body='',ability=NULL,deleted=? WHERE id=?",now,id)
+        run("UPDATE posts SET body='',ability=NULL,snapshot=NULL,deleted=? WHERE id=?",now,id)
         run('DELETE FROM reactions WHERE post=?',id)
         run("UPDATE comments SET body='',deleted=? WHERE post=? AND deleted IS NULL",now,id)
         if (post.visibility !== 'private') notifyFriends(user,notify)
@@ -450,6 +471,7 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       (post.actor === user || post.visibility === 'public' || (post.visibility === 'friends' && friend(user,post.actor))))
     if (action === 'visibility') {
       requireValue(post.actor === user)
+      valid(!post.hasSnapshot || data.visibility !== 'public')
       run('UPDATE posts SET visibility=? WHERE id=?',visibility(data.visibility),id)
       if (post.visibility !== data.visibility) notifyFriends(user,notify)
       return {}
@@ -492,6 +514,12 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       }
     }
     if (action === 'direct') return startDirect(user,string(data.peer),now,notify)
+    if (action === 'sharechat') {
+      const snapshot = sessionSnapshot(data.snapshot)
+      const { thread,membership } = startDirect(user,string(data.peer),now,notify)
+      const current = grant(thread,user,membership)
+      return { thread,...message(user,thread,membership,current,{body:data.body,request:data.request},now,notify,snapshot) }
+    }
     if (action === 'group') return startGroup(user,data,now,notify)
     if (action === 'groupanswer') return answer(user,data,now,notify)
     const thread = string(data.thread)
@@ -523,7 +551,7 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       requireValue(original && original.actor === user)
       if (original.removed !== null) notify.clear()
       else {
-        run("UPDATE messages SET body='',reply=NULL,removed=? WHERE seq=?",now,seq)
+        run("UPDATE messages SET body='',reply=NULL,snapshot=NULL,removed=? WHERE seq=?",now,seq)
         run('DELETE FROM chat_files WHERE seq=?',seq)
         audit(thread,user,user,'unsend',now,seq)
         touch(thread,notify)

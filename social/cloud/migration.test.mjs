@@ -10,7 +10,7 @@ import { issueProof } from '../../desktop/main/qq-transport.ts'
 import { emulator } from './local.mjs'
 import { migrate } from './migrate.mjs'
 
-test('Node v1 → v4 → local SQLite DO, restart and issuer rotation → new Node', async t => {
+test('Node v1 → current schema → local SQLite DO, restart and issuer rotation → new Node', async t => {
   const root = mkdtempSync(join(tmpdir(), 'qq-do-move-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const source = join(root, 'source.sqlite'), persist = join(root, 'cloud'), restored = join(root, 'restored.sqlite')
@@ -37,6 +37,8 @@ test('Node v1 → v4 → local SQLite DO, restart and issuer rotation → new No
   A('close', { room })
   const chat = A('direct', { peer: b })
   const { seq } = A('message', { ...chat, body: 'before', request: randomUUID() })
+  const snapshot = { title:'design', rows:[{kind:'human',body:'preview'}] }
+  A('sharepost',{visibility:'friends',body:'',request:randomUUID(),snapshot})
   const peer = B('direct', { peer: a })
   old.close()
   assert.ok(await migrate('to-do', source, persist) > 0)
@@ -69,6 +71,7 @@ test('Node v1 → v4 → local SQLite DO, restart and issuer rotation → new No
     assert.equal(state.chats[0].unread, 1)
     assert.equal(state.devices[0].active, false)
     assert.equal(state.friends[0].id, a)
+    assert.deepEqual((await call(login.token,'space',{peer:a})).rows[0].snapshot,snapshot)
     await call(login.token, 'read', { room }, 403)
     await call(login.token, 'receipt', { ...peer, seq })
     return login.token
@@ -76,6 +79,7 @@ test('Node v1 → v4 → local SQLite DO, restart and issuer rotation → new No
   await boot(async call => {
     assert.equal((await call(token, 'state')).chats[0].unread, 0)
     await call(token, 'message', { ...peer, body: 'after', request: randomUUID(), reply: seq })
+    await call(token, 'sharechat', { peer:a,body:'card',request:randomUUID(),snapshot })
     await call(token, 'read', { room }, 403)
   })
   const replacement = generateKeyPairSync('ed25519')
@@ -90,7 +94,10 @@ test('Node v1 → v4 → local SQLite DO, restart and issuer rotation → new No
   assert.ok(await migrate('to-node', persist, restored) > 0)
   const active = openStore(restored)
   try {
-    assert.deepEqual(active.dispatch(a, 'history', chat).value.rows.map(row => row.body), ['before', 'after'])
+    const rows = active.dispatch(a, 'history', chat).value.rows
+    assert.deepEqual(rows.map(row => row.body), ['before', 'after', 'card'])
+    assert.deepEqual(rows.at(-1).snapshot,snapshot)
+    assert.deepEqual(active.dispatch(b,'space',{peer:a}).value.rows[0].snapshot,snapshot)
     assert.equal(active.dispatch(b, 'state').value.chats[0].unread, 0)
     assert.throws(() => active.dispatch(b, 'read', { room }), /denied/)
   } finally { active.close() }

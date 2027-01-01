@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { appStoreActions } from '@/store/actions'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
-  pendingTasks, inboxCount, send, failure, invitationId, labels, roles, type Role, type Feed, type Friend, type Source, type Person
+  pendingTasks, inboxCount, send, failure, invitationId, labels, roles, type Role, type Feed, type Friend, type Source, type Person, type SocialPage
 } from './social-client'
 import { Pairing, SocialDevices } from './SocialDevices'
 import { ChatList } from './ChatList'
@@ -13,14 +13,15 @@ import { FriendSpace } from './FriendSpace'
 import { CapabilityDirectory } from './CapabilityDirectory'
 import { Delegation } from './Delegation'
 import { SocialRoom } from './SocialRoom'
+import { ShareSession } from './ShareSession'
 
 type Props = {
-  close: () => void; rememberThread?: (id?:string) => void; thread?: string; feed?: Feed; source?: Source; live: boolean; revision: number
+  close: () => void; rememberThread?: (id?:string) => void; thread?: string; feed?: Feed; source?: Source; initialPage?: SocialPage; live: boolean; revision: number
   error: string; busy: boolean; connect: () => void; refresh: () => Promise<void>
 }
 export type Run = (action: string, payload: object, text: string, success?: (result: unknown) => void) => Promise<void>
 const presence = { online: '在线', offline: '离线', away: '离开' }
-const tabs = { chats:'消息', people:'好友', inbox:'通知', space:'空间', rooms:'共享会话', tasks:'委托', capabilities:'能力目录', send:'共享当前会话', devices:'设备' }
+const tabs = { chats:'消息', people:'好友', inbox:'通知', space:'空间', rooms:'共享会话', tasks:'委托', capabilities:'能力目录', send:'发送会话快照', devices:'设备' }
 const icons = {chats:MessageCircle,people:Users,inbox:Bell,space:Images,rooms:MessagesSquare,tasks:Handshake,capabilities:Blocks,send:Share2,devices:Laptop}
 type Navigate = { chat:(id:string)=>void; visit:(peer:string)=>void }
 type Page = keyof typeof tabs
@@ -161,7 +162,7 @@ export function GrantFields({ friends, submit }: {
   </div>
 }
 
-function Compose({ feed, source, run, enter }: { feed: Feed; source: Source; run: Run; enter: (id: string) => void }) {
+function ShareRoomCompose({ feed, source, run, enter }: { feed: Feed; source: Source; run: Run; enter: (id: string) => void }) {
   const [title, setTitle] = useState('共享会话')
   const [target, setTarget] = useState('')
   const link = (room: string) => 'qq-source-v1-' + feed.me.id + '-' + room
@@ -219,7 +220,7 @@ function Compose({ feed, source, run, enter }: { feed: Feed; source: Source; run
   </>
 }
 
-export default function SocialDialog({ feed, rememberThread, thread, source, live, busy, error, connect, close, refresh, revision }: Props) {
+export default function SocialDialog({ feed, rememberThread, thread, source, initialPage, live, busy, error, connect, close, refresh, revision }: Props) {
   const count = feed ? inboxCount(feed) : 0
   const taskCount = feed ? pendingTasks(feed).length : 0
   const unread = feed?.chats.reduce((n,c)=>n+(c.muted?0:c.unread),0) ?? 0
@@ -228,12 +229,14 @@ export default function SocialDialog({ feed, rememberThread, thread, source, liv
   const current=feed?.chats.find(c=>c.thread===selected)
   const chat=(id:string)=>{rememberThread?.(id);setPage('chats');setSelected(id);setNotice('');setProblem('')}
   const visit=(id:string)=>{setPeer(id);setPage('space')}
-  const [page, setPage] = useState<Page>(thread!==undefined ? 'chats' : source ? 'send' : count ? 'inbox' : taskCount ? 'tasks' : unread ? 'chats' : 'people')
+  const [page, setPage] = useState<Page>(thread !== undefined ? 'chats' : initialPage ?? (source ? 'send' : 'chats'))
+  const [advancedShare, setAdvancedShare] = useState(false)
   const [room, setRoom] = useState('')
   const [working, setWorking] = useState('')
   const [notice, setNotice] = useState('')
   const [problem, setProblem] = useState('')
   const lock = useRef(false)
+  const showPublished = () => { rememberThread?.(); setPeer(feed?.me.id); setPage('space') }
   const enter = (id: string) => { setPage('rooms'); setRoom(id) }
   const run: Run = async (action, payload, text, success) => {
     if (!feed || lock.current) return
@@ -248,7 +251,8 @@ export default function SocialDialog({ feed, rememberThread, thread, source, liv
       await refresh()
       success?.(result.value)
     } catch (reason) {
-      setProblem(failure(reason))
+      setProblem((action === 'sharechat' || action === 'sharepost') && reason instanceof Error && reason.message === 'invalid'
+        ? '无法分享这段文字。请核对卡片标题、配文和所选内容是否包含凭据、路径或不支持的字符。' : failure(reason))
       await refresh()
     } finally {
       clearTimeout(timer)
@@ -265,7 +269,7 @@ export default function SocialDialog({ feed, rememberThread, thread, source, liv
   return <Dialog open onOpenChange={value=>{ if (!value) close() }}>
     <DialogContent className="qq-panel qq-social" data-live={live} data-connected={!!feed} data-page={page}>
       <DialogHeader>
-        <DialogTitle><Users size={19} />{feed?'好友与协作':'好友与共享会话'}</DialogTitle>
+        <DialogTitle><Users size={19} />{page === 'send' ? '分享会话' : page === 'space' ? '好友动态' : '好友与消息'}</DialogTitle>
         <DialogDescription>{feed ? live ? '已连接 · 实时同步' : '实时连接恢复中 · 定时刷新' : '通过 Orca 账号连接独立好友服务'}</DialogDescription>
       </DialogHeader>
       {!feed ? <div className="qq-stack">
@@ -298,7 +302,7 @@ export default function SocialDialog({ feed, rememberThread, thread, source, liv
             const Icon=icons[t]
             const n=t==='inbox'?count:t==='tasks'?taskCount:t==='chats'?unread:0
             return <button key={t} title={tabs[t]} aria-label={tabs[t]} aria-pressed={page===t} onClick={()=>{
-              rememberThread?.(t==='chats'?'':undefined);setPage(t);setRoom('');setSelected('');setPeer(undefined);setProblem('');setNotice('')
+              rememberThread?.(t==='chats'?'':undefined);setPage(t);setRoom('');setSelected('');setPeer(undefined);setProblem('');setNotice('');setAdvancedShare(false)
             }}>
               <Icon/><span>{tabs[t]}</span>{!!n && <b>{n>99?'99+':n}</b>}
             </button>
@@ -314,7 +318,11 @@ export default function SocialDialog({ feed, rememberThread, thread, source, liv
             page==='space' ? <FriendSpace feed={feed} run={run} revision={revision} initial={peer}/> :
             page==='capabilities' ? <CapabilityDirectory feed={feed} run={run} revision={revision}/> :
             page==='tasks' ? <Delegation feed={feed} source={source} revision={revision} refresh={refresh} close={close}/> :
-            page==='send' && source ? <Compose source={source} feed={feed} run={run} enter={enter} /> :
+            page==='send' && source ? advancedShare ? <>
+              <div className="qq-line"><button onClick={()=>setAdvancedShare(false)}><ArrowLeft/>返回发送会话卡片</button></div>
+              <ShareRoomCompose source={source} feed={feed} run={run} enter={enter} />
+            </> : <ShareSession source={source} feed={feed} run={run} chat={thread => { rememberThread?.(thread); setSelected(thread); setPage('chats') }}
+              space={showPublished} advanced={() => setAdvancedShare(true)} /> :
             <SocialRoom close={close} key={room} room={room} feed={feed} enter={enter} revision={revision} run={run} />}
         </fieldset>
         <div className="qq-receipt" role={problem ? 'alert' : 'status'} aria-busy={!!working}>
