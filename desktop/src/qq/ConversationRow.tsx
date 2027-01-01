@@ -20,11 +20,11 @@ import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { useConversationPresentation } from './conversation-presentation'
 import { QQNumber } from './QQNumber'
 import { needsAttention } from './use-conversation-list'
-import { structuredAgentSessionDraftScopeKey } from '@/store/native-chat/drafts/native-chat-draft-scope'
 import {
-  readNativeChatComposerDraft,
-  subscribeToNativeChatComposerDraft
-} from '@/store/native-chat/drafts/native-chat-composer-draft-store'
+  hasNativeSessionDraft,
+  nativeSessionDraftScope,
+  subscribeNativeSessionDraft
+} from './host/native-session-draft'
 import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
 import {
   ContextMenu,
@@ -50,11 +50,8 @@ const attentionLabels = { approval: '[等你批准]', reply: '[等你回复]', p
 
 function DraftLabel({ scope }: { scope: string }) {
   const hasDraft = useSyncExternalStore(
-    useCallback((notify) => subscribeToNativeChatComposerDraft(scope, notify), [scope]),
-    () => {
-      const draft = readNativeChatComposerDraft(scope)
-      return Boolean(draft.text.trim() || draft.images.length)
-    }
+    useCallback((notify) => subscribeNativeSessionDraft(scope, notify), [scope]),
+    () => hasNativeSessionDraft(scope)
   )
   return hasDraft ? <b className="qq-draft">[草稿]</b> : null
 }
@@ -103,7 +100,7 @@ export const ConversationRow = memo(function ConversationRow({
   const draftScope =
     row.kind === 'terminal'
       ? row.paneKey
-      : row.sessionId && structuredAgentSessionDraftScopeKey(row.sessionId)
+      : row.sessionId && nativeSessionDraftScope(row.sessionId)
   const waiting = needsAttention(row)
   const attention = useQQAttention(row, waiting)
   return (

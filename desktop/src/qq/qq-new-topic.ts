@@ -57,6 +57,10 @@ function activeProfile() {
   return useAppStore.getState().activeOrcaProfileId || 'local-default'
 }
 
+function botSessionId(chat: string | { sessionId: string }) {
+  return typeof chat === 'string' ? chat : chat.sessionId
+}
+
 export async function startQQTopic(row: ConversationItem, profile: string) {
   const { hostId, workspaceId, sessionId } = row
   if (!offersNewTopic(row) || !sessionId || activeProfile() !== profile) return
@@ -96,8 +100,8 @@ export async function startQQTopic(row: ConversationItem, profile: string) {
         !resolveWorkspaceAction(bot, workspaceId).isOwnWorkspace) {
         throw new Error('请在原生智能体视图中检查侧聊权限和可用 Agent')
       }
-      const id = await startWorkspaceAgentSession(bot, { agent }, workspaceId)
-      if (remember(id) && !intent.moved()) await openBotChatTab(bot, id, intent)
+      const chat = await startWorkspaceAgentSession(bot, { agent }, workspaceId)
+      if (remember(botSessionId(chat)) && !intent.moved()) await openBotChatTab(bot, chat, intent)
       return
     }
     const tab = currentTab(row, true)

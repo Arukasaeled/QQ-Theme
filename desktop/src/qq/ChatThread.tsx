@@ -186,9 +186,11 @@ export function ChatThread(props: Props) {
       setAtEnd(true)
       await refresh()
     } catch(reason) {
+      // History, account changes or a newer attempt may have settled this draft already.
+      if (drafts.get(chat.membership) !== attempt) return
+      const next = {...draft,uncertain:!!draft.uncertain || (reason instanceof Error && reason.message==='unknown')}
+      drafts.set(chat.membership,next)
       if (alive.current) {
-        const next = {...draft,uncertain:reason instanceof Error && reason.message==='unknown'}
-        drafts.set(chat.membership,next)
         setDraft(next)
         setProblem(failure(reason))
       }

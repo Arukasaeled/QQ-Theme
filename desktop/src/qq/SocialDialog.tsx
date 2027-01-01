@@ -19,7 +19,14 @@ type Props = {
   close: () => void; rememberThread?: (id?:string) => void; thread?: string; feed?: Feed; source?: Source; initialPage?: SocialPage; live: boolean; revision: number
   error: string; busy: boolean; connect: () => void; refresh: () => Promise<void>
 }
-export type Run = (action: string, payload: object, text: string, success?: (result: unknown) => void) => Promise<void>
+export type Run = (
+  action: string,
+  payload: object,
+  text: string,
+  success?: (result: unknown) => void,
+  onUnknown?: () => void,
+  onFailure?: () => void
+) => Promise<void>
 const presence = { online: '在线', offline: '离线', away: '离开' }
 const tabs = { chats:'消息', people:'好友', inbox:'通知', space:'空间', rooms:'共享会话', tasks:'委托', capabilities:'能力目录', send:'发送会话快照', devices:'设备' }
 const icons = {chats:MessageCircle,people:Users,inbox:Bell,space:Images,rooms:MessagesSquare,tasks:Handshake,capabilities:Blocks,send:Share2,devices:Laptop}
@@ -238,22 +245,43 @@ export default function SocialDialog({ feed, rememberThread, thread, source, ini
   const lock = useRef(false)
   const showPublished = () => { rememberThread?.(); setPeer(feed?.me.id); setPage('space') }
   const enter = (id: string) => { setPage('rooms'); setRoom(id) }
-  const run: Run = async (action, payload, text, success) => {
-    if (!feed || lock.current) return
+  const run: Run = async (action, payload, text, success, onUnknown, onFailure) => {
+    if (!feed || lock.current) { onFailure?.(); return }
+    const sharesSession = action === 'sharechat' || action === 'sharepost'
     lock.current = true
     setProblem('')
     setNotice('')
     setWorking('已发起')
     const timer = setTimeout(() => setWorking('等待服务端确认…'),180)
     try {
-      const result = await send(action,feed.me.id,payload)
-      setNotice(text)
-      await refresh()
-      success?.(result.value)
-    } catch (reason) {
-      setProblem((action === 'sharechat' || action === 'sharepost') && reason instanceof Error && reason.message === 'invalid'
-        ? '无法分享这段文字。请核对卡片标题、配文和所选内容是否包含凭据、路径或不支持的字符。' : failure(reason))
-      await refresh()
+      let result: Awaited<ReturnType<typeof send>>
+      try {
+        result = await send(action,feed.me.id,payload)
+      } catch (reason) {
+        if (reason instanceof Error && reason.message === 'unknown') onUnknown?.()
+        else onFailure?.()
+        setProblem(sharesSession && reason instanceof Error && reason.message === 'invalid'
+          ? '无法分享这段文字。请核对卡片标题、配文和所选内容是否包含凭据、路径或不支持的字符。' : failure(reason))
+        try {
+          await refresh()
+        } catch {
+          // Keep the original operation error visible if refresh is also unavailable.
+        }
+        return
+      }
+      // Refresh may replace the connected dialog. Keep a confirmed share receipt visible outside it.
+      if (sharesSession) toast.success(text)
+      else setNotice(text)
+      try {
+        await refresh()
+      } catch (reason) {
+        setProblem('服务端已确认操作，但界面状态刷新失败。' + failure(reason))
+      }
+      try {
+        success?.(result.value)
+      } catch (reason) {
+        setProblem('服务端已确认操作，但结果无法在界面显示。' + failure(reason))
+      }
     } finally {
       clearTimeout(timer)
       setWorking('')

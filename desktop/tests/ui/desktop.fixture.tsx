@@ -111,7 +111,6 @@ function Settings() {
       <div data-settings-row=""><QQUpdateRows state={state} /></div>
     </SettingsGroup>
     <QQMobileHelp lan addressMissing />
-    <Toaster />
   </>
 }
 
@@ -140,6 +139,7 @@ export const workedTurnFolded = defineFixture({
         {window.scene === 'settings' ? <Settings /> :
           ['contacts','spaces'].includes(window.scene) ? <Conversation /> : <Transcript />}
       </div>
+      <Toaster />
     </QQNavigationProvider>
   </QQChatLayoutContext>,
   interact: async () => { await setRendererUiLanguage('zh') }

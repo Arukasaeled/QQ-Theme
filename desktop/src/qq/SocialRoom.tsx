@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Archive, ArrowLeft, Star, Users } from 'lucide-react'
 import { failure, labels, roles, send, type Detail, type Feed, type RoomEvent } from './social-client'
-import { SessionJump } from './SessionJump'
+import { SessionDraft, SessionJump } from './SessionJump'
 import { GrantFields, time, type Run } from './SocialDialog'
 
 type Props = { close:()=>void; room: string; feed: Feed; enter: (id: string) => void; revision: number; run: Run }
@@ -9,6 +9,10 @@ type Shelf = Record<string, { favorite?: boolean; archived?: boolean; at?: numbe
 const sources: Record<string,string> = {
   agent: 'Agent · 快照', human: '真人 · 快照', status: '系统 · 状态快照', task: '协作任务', comment: '评论', message: '发言'
 }
+const canQuote = (row: RoomEvent) => row.kind==='comment' || row.kind==='message'
+const quote = (row: RoomEvent) => `【共享协作 · ${sources[row.kind]} #${row.seq}】\n` +
+  `${row.name}：${row.body}`.split(/\r\n?|\n/).map(line=>`> ${line}`).join('\n')
+
 function RoomList({ feed, enter }: Pick<Props,'feed'|'enter'>) {
   const key = 'qq-room-shelf-v1-' + feed.me.id
   const [shelf,setShelf] = useState<Shelf>(() => {
@@ -53,9 +57,11 @@ function Timeline({ room, feed, enter, revision, run, close }: Props) {
   const [draft,setDraft] = useState('')
   const [history,setHistory] = useState(false)
   const [comment,setComment] = useState(true)
+  const [quoted,setQuoted] = useState<number>()
   const [confirm,setConfirm] = useState(false)
   const [loading,setLoading] = useState(true)
   const scroller = useRef<HTMLDivElement>(null)
+  const quoteTrigger = useRef<HTMLButtonElement | null>(null)
   const recent = useRef<RoomEvent[]>([])
   const bottom = useRef(true)
   const pending = useRef({ request:crypto.randomUUID(), body:'' })
@@ -69,6 +75,7 @@ function Timeline({ room, feed, enter, revision, run, close }: Props) {
       setDetail(undefined)
       setProblem(message)
       setDraft('')
+      setQuoted(undefined)
     }
     async function load() {
       try {
@@ -102,12 +109,25 @@ function Timeline({ room, feed, enter, revision, run, close }: Props) {
   },[detail?.rows.length])
   if (!access) return null
   const role = detail?.grant.role ?? 'Viewer'
-  const owner = role==='Owner'
+  const user = feed.me.id
+  const owner = role==='Owner' && detail?.grant.owner===user
+  const sourceKey = 'qq-source-v1-' + user + '-' + room
   let local: string | null = null
   if (owner) {
-    try { local=localStorage.getItem('qq-source-v1-' + feed.me.id + '-' + room) }
+    try { local=localStorage.getItem(sourceKey) }
     catch { local=null }
   }
+  const quoteDraft = (row: RoomEvent, source: string) => ({
+    text: quote(row),
+    verify: async () => {
+      const {value} = await send<Detail>('read',user,{room,membership:access.membership,after:row.seq-1})
+      const current = value.rows.find(event=>event.seq===row.seq)
+      return value.grant.id===room && value.grant.membership===access.membership &&
+        value.grant.role==='Owner' && value.grant.owner===user && value.grant.expires>Date.now() &&
+        current?.actor===row.actor && current.kind===row.kind && current.name===row.name && current.body===row.body &&
+        localStorage.getItem(sourceKey)===source
+    }
+  })
   const submit = () => {
     const body = draft.trim()
     if (!body) return
@@ -157,6 +177,16 @@ function Timeline({ room, feed, enter, revision, run, close }: Props) {
         {!detail.rows.length && <p className="qq-empty">尚无获准查看的消息</p>}
         {detail.rows.map(row=><article key={row.seq} data-kind={row.kind}>
           <small>{sources[row.kind]} · {row.name} · {time(row.at)}</small><p>{row.body}</p>
+          {local && canQuote(row) && <>
+            <button aria-expanded={quoted===row.seq} onClick={e=>{
+              quoteTrigger.current = e.currentTarget
+              setQuoted(quoted===row.seq ? undefined : row.seq)
+            }}>引用到来源草稿</button>
+            {quoted===row.seq && <SessionDraft local={local} draft={quoteDraft(row,local)} cancel={()=>{
+              setQuoted(undefined)
+              quoteTrigger.current?.focus()
+            }} />}
+          </>}
         </article>)}
       </div>
       {role==='Viewer' ? <small>只读 · 仅显示已授权内容，无法操作对方的 Agent。</small> :

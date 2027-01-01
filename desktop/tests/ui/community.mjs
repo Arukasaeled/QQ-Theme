@@ -31,9 +31,27 @@ export async function checkCommunity({page,render,shot}) {
     const scope=await B('direct',{peer:a.user})
     for (let i=1;i<54;i++) await B('message',{...scope,request:randomUUID(),body:'第 '+i+' 条 · 阅读位置检查'})
     const msg=await B('message',{...scope,request:randomUUID(),body:'我把首页的排版又调了一遍。你想先看哪个版本？'})
+    const cardAttempts=[], messageAttempts=[]
+    let failRefresh=false
     await page.exposeFunction('qqTestTransport',async (action,{payload,as})=>{
       if(action==='deviceinfo') return {ok:true,value:null}
       if (['login','logout'].includes(action)|| (as && as!==a.user)) return {error:'identity'}
+      if(action==='sharechat'){
+        cardAttempts.push(payload)
+        if(cardAttempts.length===1){ await A(action,payload); return {error:'unknown'} }
+        if(cardAttempts.length===2) return {error:'offline'}
+      }
+      if(action==='message'){
+        messageAttempts.push(payload)
+        if(messageAttempts.length===1) return {error:'unknown'}
+        if(messageAttempts.length===2) return {error:'offline'}
+      }
+      if(action==='sharepost'){
+        const value=await A(action,payload)
+        failRefresh=true
+        return {ok:true,live:false,value}
+      }
+      if(action==='state' && failRefresh){ failRefresh=false; return {error:'offline'} }
       try {return {ok:true,live:false,value:await A(action==='connect'?'state':action,payload)}}
       catch (e) { return {error:e.message} }
     })
@@ -128,11 +146,21 @@ export async function checkCommunity({page,render,shot}) {
     await input.press('Enter')
     await input.dispatchEvent('compositionend')
     assert.equal((await B('state')).chats[0].latest,seq)
+    assert.equal(messageAttempts.length,0,'IME composition must not attempt a write')
     await input.press('Enter')
+    await btn('重试').waitFor().catch(error=>{
+      console.error('Direct-message transport attempts:',messageAttempts.length)
+      throw error
+    })
+    await btn('重试').click()
+    await panel.getByRole('alert').filter({hasText:'连接失败'}).waitFor()
+    assert.equal(await input.isEditable(),false)
+    await btn('重试').click()
     await log.getByText(/先看浅色/).waitFor()
     const rows=(await B('history',scope)).rows
     assert.equal(rows.at(-1).reply.seq,seq)
     assert.equal(rows.filter(r=>r.actor===a.user).length,1)
+    assert.deepEqual(messageAttempts,[messageAttempts[0],messageAttempts[0],messageAttempts[0]])
     await B('receipt',{...scope,seq:rows.at(-1).seq})
     await btn('刷新好友与会话').click()
     await log.getByText('已读',{exact:true}).waitFor()
@@ -213,12 +241,28 @@ export async function checkCommunity({page,render,shot}) {
     await panel.getByLabel('配文（可选）').fill('分享我选中的一条。')
     await panel.getByRole('checkbox',{name:/先看浅色版本/}).check()
     await btn('发送会话卡片').click()
+    await btn('重试原请求').waitFor()
+    await page.keyboard.press('Escape')
+    await panel.waitFor({state:'hidden'})
+    await openShare('重新读取的会话', [{kind:'human',body:'分享后才出现的内容。'}])
+    assert.equal(await panel.getByLabel('卡片标题').inputValue(),'浅色版设计讨论')
+    assert.equal(await panel.getByLabel('收件人').inputValue(),b.user)
+    assert.equal(await panel.getByRole('checkbox',{name:/先看浅色版本/}).isChecked(),true)
+    assert.equal(await panel.getByText('分享后才出现的内容。').count(),0)
+    await btn('重试原请求').click()
+    await panel.getByRole('alert').filter({hasText:'连接失败'}).waitFor()
+    await btn('结束重试…').click()
+    await btn('继续保留').click()
+    await btn('重试原请求').click()
     await showPage('chats')
     const card=log.locator('.qq-session-card').filter({hasText:'浅色版设计讨论'})
     await card.locator('summary').click()
     await card.getByText('先看浅色版本。').waitFor()
     assert.equal(await card.getByText('这条先留在本机。').count(),0)
-    const sent=(await B('history',scope)).rows.at(-1)
+    const received=(await B('history',scope)).rows.filter(row=>row.snapshot?.title==='浅色版设计讨论')
+    assert.equal(received.length,1)
+    assert.deepEqual(cardAttempts,[cardAttempts[0],cardAttempts[0],cardAttempts[0]])
+    const sent=received[0]
     assert.deepEqual(sent.snapshot,{title:'浅色版设计讨论',rows:[{kind:'human',body:'先看浅色版本。'}]})
     assert.ok(!JSON.stringify(sent).includes('fixture-session'))
     assert.equal((await B('state')).invitations.length,0)
@@ -231,6 +275,11 @@ export async function checkCommunity({page,render,shot}) {
     await panel.getByRole('checkbox',{name:/先看浅色版本/}).check()
     assert.equal(await panel.getByLabel('可见范围').inputValue(),'friends')
     await btn('发布到好友动态').click()
+    await page.getByText('会话已发布到动态',{exact:true}).waitFor()
+    await panel.getByRole('status').filter({hasText:'连接失败'}).waitFor()
+    assert.equal((await B('space',{peer:a.user})).rows.filter(p=>p.snapshot?.title==='这周的排版讨论').length,1)
+    await btn('连接好友服务').click()
+    await btn('空间').click()
     await showPage('space')
     const post=panel.locator('.qq-post').filter({hasText:'这周的排版讨论'})
     await post.locator('summary').click()
@@ -247,7 +296,7 @@ export async function checkCommunity({page,render,shot}) {
     await B('block',{peer:a.user})
     await btn('刷新好友与会话').click()
     await log.waitFor({state:'hidden'})
-    console.log('PASS browser via HTTPS with isolated protocol subjects: direct session card, friends-only moment card, private audience, explicit selection, regular space and chat, group, history and receipts, narrowing, block')
+    console.log('PASS browser via HTTPS with isolated protocol subjects: direct chat and session card retries, share receipt after refresh failure, friends-only and private audiences, explicit selection, group, history and receipts, narrowing, block')
   } catch(error) {
     await shot('community-diagnostic','body')
     throw error

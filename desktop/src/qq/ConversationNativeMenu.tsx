@@ -4,8 +4,6 @@ import { toast } from 'sonner'
 import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { buildMarkdownExportHtml } from '@/components/editor/markdown/export/markdown-export-html'
 import { pdfExportErrorText } from '@/components/editor/markdown/export/pdf-export-error-copy'
-import { projectStructuredAgentSessionMessages } from '@/runtime/native-chat/session-read/structured-agent-session-message-projection'
-import { findStructuredAgentSessionReadOwner } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner-registry'
 import { openWorktreePath } from '@/components/sidebar/workspace-actions/open/WorktreeOpenInMenu'
 import {
   canMoveTabToNewPaneColumn,
@@ -39,15 +37,14 @@ import { findRegisteredTerminalTab } from '@/runtime/hosted-terminals/mounted-su
 import { useAppStore } from '@/store'
 import { findKnownWorktreeById } from '@/store/slices/worktrees/listing/detected-worktree-meta'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
-import { agentSessionCurrentContextRows } from '../../../shared/agent-session/conversation-context/agent-session-context-clear'
 import { buildBoundedSessionTranscript } from '../../../shared/agent-session/conversation-context/agent-session-fork-context'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { isRuntimePathAbsolute } from '../../../shared/file-access/cross-platform-path'
-import { buildAgentSessionHandoffContext } from '../../../shared/native-chat/transcript/agent-session-handoff-context'
 import { isPersonWorkspaceKey } from '../../../shared/workspace/identity/person-workspace-key'
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import { isWorktreeRetiredByRemoval } from '../../../shared/worktree/removal/removal-visibility'
 import { currentTab } from './conversation-actions'
+import { nativeSessionHandoffReader } from './host/native-session-share'
 import {
   conversationWindowTransferState,
   currentLayoutTab,
@@ -96,25 +93,7 @@ function contextReader(row: Conversation, tab: Tab): (() => string) | undefined 
       : undefined
   }
   const target = structuredAgentSessionTargetForTab(state, tab)
-  const snapshot =
-    target && findStructuredAgentSessionReadOwner(tab.entityId, target)?.getSnapshot()
-  if (
-    !snapshot?.current ||
-    snapshot.state.status !== 'ready' ||
-    !snapshot.state.epoch ||
-    !snapshot.state.items.length
-  ) {
-    return undefined
-  }
-  return () => {
-    const { items, submissions } = agentSessionCurrentContextRows(
-      snapshot.state.items,
-      snapshot.state.submissions
-    )
-    return buildAgentSessionHandoffContext(
-      projectStructuredAgentSessionMessages(items, [], submissions)
-    )
-  }
+  return target ? nativeSessionHandoffReader(tab.entityId, target) : undefined
 }
 
 async function exportExcerpt(row: Conversation, read: () => string): Promise<void> {

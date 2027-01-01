@@ -231,21 +231,51 @@ try {
   assert.deepEqual(after.images,before.images)
   assert.deepEqual(after.owner,before.owner)
   const {room}=db.dispatch(b,'create',{request:randomUUID(),peer:a,title:'本机来源检验',seconds:3600,
-    role:'Viewer',rows:[{kind:'human',body:'只读快照'}]}).value
+    role:'Commenter',rows:[{kind:'human',body:'只读快照'}]}).value
   db.dispatch(a,'respond',{id:db.dispatch(a,'state').value.invitations[0].id,accept:true})
+  const note='补充验收说明\n检查原件内容'
+  const {seq}=db.dispatch(a,'post',{room,kind:'comment',body:note,request:randomUUID()}).value
+  const other='无需带回的讨论'
+  db.dispatch(a,'post',{room,kind:'comment',body:other,request:randomUUID()})
+  const openRoom=page=>page.getByRole('button',{name:/本机来源检验/}).click()
+  const quote=page=>button(page,'引用到来源草稿')
   for(const [page,user] of [[owner,b],[executor,a]]){
     await page.evaluate(([user,room])=>localStorage.setItem('qq-source-v1-'+user+'-'+room,window.sourceKey),[user,room])
     await button(page,'刷新好友与会话').click()
     await button(page,'共享会话').click()
-    await page.getByRole('button',{name:/本机来源检验/}).click()
+    await openRoom(page)
     await page.getByText('只读快照',{exact:true}).waitFor()
     assert.equal(await button(page,'返回来源会话').count(),user===b?1:0)
+    assert.equal(await quote(page).count(),user===b?2:0)
   }
   await valid('elsewhere')
   await valid('local')
+  const commentAction=body=>owner.locator('article[data-kind="comment"]').filter({hasText:body})
+    .getByRole('button',{name:'引用到来源草稿',exact:true})
+  const quoteText=`【共享协作 · 评论 #${seq}】\n> 执行方：补充验收说明\n> 检查原件内容`
+  await commentAction('补充验收说明').click()
+  assert.equal(await owner.locator('article pre').textContent(),quoteText)
+  await button(owner,'取消').click()
+  assert.deepEqual(await owner.evaluate(()=>window.qaDraft()),after)
+  for(let i=0;i<2;i++){
+    await commentAction('补充验收说明').click()
+    await button(owner,'确认追加到来源草稿').click()
+    await owner.getByText('来源草稿中已有此引用，尚未发送。').waitFor()
+    await button(owner,'返回共享列表').click()
+    await openRoom(owner)
+  }
+  const quoted=await owner.evaluate(()=>window.qaDraft())
+  assert.equal(quoted.text,after.text+'\n\n'+quoteText)
+  assert.deepEqual(quoted.images,after.images)
+  assert.deepEqual(quoted.owner,after.owner)
+  await commentAction(other).click()
+  db.dispatch(b,'close',{room})
+  await button(owner,'确认追加到来源草稿').click()
+  await owner.getByRole('alert').filter({hasText:'无法确认授权或写入状态'}).waitFor()
+  assert.deepEqual(await owner.evaluate(()=>window.qaDraft()),quoted)
   assert.deepEqual(await executor.evaluate(()=>window.qaDraft().text),'保留现有草稿')
   assert.deepEqual(errors,[])
-  console.log('PASS local component/SQLite/file fixture: scoped templates, explicit accept/run, review/apply, owner-only room link, Profile/window/host/session checks, append once with draft and attachment preserved. No official identity or model.')
+  console.log('PASS local component/SQLite/file fixture: scoped templates, explicit accept/run, review/apply, owner-only room link and quotes, Profile/window/host/session checks, append once with draft and attachment preserved, no append after room close. No official identity or model.')
 } finally {
   await browser?.close()
   await server?.close()

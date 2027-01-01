@@ -175,7 +175,7 @@ export function SocialHub({ children, profile, enabledHere }: { children: ReactN
     <Data value={feed}>{children}</Data>
     {open && <Suspense fallback={null}>
       <Dialog key={`${feed?.me.id ?? 'disconnected'}:${open.requestId}`} thread={open.thread} source={open.source} initialPage={open.page} feed={feed} live={live} revision={revision}
-        rememberThread={thread=>setOpen(prev=>prev && {...prev,thread})}
+        rememberThread={thread=>setOpen(prev=>prev?.requestId===open.requestId ? {...prev,thread} : prev)}
         connect={() => refresh(true)} busy={connecting} error={error} close={() => setOpen(undefined)}
         refresh={() => refresh()} />
     </Suspense>}

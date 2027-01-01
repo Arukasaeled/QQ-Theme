@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Eye } from 'lucide-react'
-import { projectStructuredAgentSessionMessages } from '@/runtime/native-chat/session-read/structured-agent-session-message-projection'
-import { findStructuredAgentSessionReadOwner } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner-registry'
-import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import { needsAttention } from './use-conversation-list'
 import { currentTab } from './conversation-actions'
 import { conversationHost } from './conversation-model'
 import { findRegisteredTerminalTab } from '@/runtime/hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
 import { useAppStore } from '@/store'
 import { useWindowOwnershipSnapshot } from './host/ownership'
-import type { AgentSessionHistoryPage, AgentSessionHistoryResult, AgentSessionStatusSummary } from '../../../shared/agent-session/agent-session-wire'
-import { agentSessionCurrentContextRows } from '../../../shared/agent-session/conversation-context/agent-session-context-clear'
-import { nativeChatMessageCopyText } from '../../../shared/native-chat/transcript/messages/native-chat-message-copy-text'
+import type { AgentSessionStatusSummary } from '../../../shared/agent-session/agent-session-wire'
 import { qqSessionReader } from './qq-session-summary'
+import {
+  findNativeSessionReadOwner,
+  requestNativeSessionHistoryTail,
+  type NativeSessionPreview
+} from './host/native-session-read'
 import { runningActivity } from './conversation-model'
 import type { Conversation } from './conversation-service'
 
@@ -26,7 +26,6 @@ type Preview = {
   tool?: string
   status?: string
 }
-type Tail = Pick<AgentSessionHistoryPage, 'items' | 'submissions'>
 type Anchor = { element: HTMLButtonElement; key: string }
 
 function clip(text: string, max: number) {
@@ -34,16 +33,11 @@ function clip(text: string, max: number) {
   return chars.length > max ? chars.slice(0, max).join('') + '…' : chars.join('')
 }
 
-export function conversationTailPreview(tail: Tail, active: boolean): Preview {
-  const { items, submissions } = agentSessionCurrentContextRows(tail.items.slice(-TAIL_LIMIT), tail.submissions)
-  const output = projectStructuredAgentSessionMessages(items, [], submissions).flatMap((message) => {
-    if (message.role !== 'assistant') return []
-    // Use the message's prose and code. Tool output belongs on its own line.
-    const text = nativeChatMessageCopyText(message).trim()
-    return text ? [clip(text, 430)] : []
-  }).slice(-2)
-  const tool = active && items.findLast(({ body }) => body.kind === 'tool-call' && body.state === 'running')?.body
-  return { output, tool: tool && tool.kind === 'tool-call' ? clip(tool.name, 90) : undefined }
+export function conversationTailPreview(tail: NativeSessionPreview, active: boolean): Preview {
+  return {
+    output: tail.output.map((text) => clip(text, 430)),
+    tool: active && tail.runningToolName ? clip(tail.runningToolName, 90) : undefined
+  }
 }
 
 function terminalPreview(row: Conversation): string[] | null {
@@ -79,7 +73,7 @@ function usePeekPreview(row: Conversation) {
   const workspaceId = row.workspaceId
   const [result, setResult] = useState<{
     source: typeof feed
-    tail?: Tail
+    tail?: NativeSessionPreview
     failed?: boolean
   }>()
   const [observation, setObservation] = useState<{ source: typeof feed; summary: AgentSessionStatusSummary }>()
@@ -94,23 +88,20 @@ function usePeekPreview(row: Conversation) {
     const unsubscribeStatus = feed.subscribeSession(sessionId, syncStatus)
     const release = feed.activate()
     syncStatus()
-    const owner = findStructuredAgentSessionReadOwner(sessionId, target)
+    const owner = findNativeSessionReadOwner(sessionId, target)
     function syncOwner() {
-      const snapshot = owner?.getSnapshot()
-      if (snapshot?.current && snapshot.state.status === 'ready' && snapshot.state.epoch) {
-        setResult({ source: feed, tail: snapshot.state })
+      const tail = owner?.tailPreview(TAIL_LIMIT)
+      if (tail) {
+        setResult({ source: feed, tail })
         return true
       }
       return false
     }
     const unsubscribeOwner = owner?.subscribe(syncOwner)
     if (!syncOwner()) {
-      void callStructuredAgentSession<AgentSessionHistoryResult>(
-        target, 'agentSession.history', { sessionId, direction: 'tail', limit: TAIL_LIMIT },
-        { signal: controller.signal }
-      ).then(({ page }) => {
+      void requestNativeSessionHistoryTail(target, sessionId, TAIL_LIMIT, controller.signal).then((page) => {
         if (controller.signal.aborted || syncOwner()) return
-        setResult(page.sessionId === sessionId ? { source: feed, tail: page } : { source: feed, failed: true })
+        setResult(page.sessionId === sessionId ? { source: feed, tail: page.preview } : { source: feed, failed: true })
       }).catch(() => {
         if (!controller.signal.aborted) setResult({ source: feed, failed: true })
       })
