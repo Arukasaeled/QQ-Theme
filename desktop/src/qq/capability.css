@@ -1,0 +1,42 @@
+.qq-cap-notice { color: var(--qq-success); }
+:root[data-qq-motion] .qq-social .qq-cap {
+  padding: 2px 4px 12px 2px;
+  > .qq-line { margin-block-end: var(--qq-inset); }
+  input[type=search] { flex: 1 1 200px; }
+  select, input { max-width: 100%; }
+  .qq-cap-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: var(--qq-inset) 12px;
+    label { min-width: 0; }
+  }
+  .qq-cap-preview {
+    display: grid;
+    gap: var(--qq-gap);
+    margin-block: var(--qq-inset);
+    padding: 12px;
+    background: var(--qq-chat-sheet);
+    border-radius: var(--qq-radius-lg);
+    user-select: text;
+    strong { color: var(--qq-chat-quote); }
+    svg { width: 16px; height: 16px; }
+    p { white-space: pre-wrap; line-height: 1.7; }
+    p + strong, small { margin-block-start: var(--qq-gap); }
+  }
+  details, .qq-cap-import {
+    padding-block: 12px;
+    border-block-end: 1px solid var(--qq-hairline);
+  }
+  details > p, details > small { user-select: text; }
+  summary {
+    font-size: var(--qq-reading);
+    padding: var(--qq-gap);
+    border-radius: var(--qq-radius);
+    &:hover { background: var(--qq-hover); }
+    &::after { margin-inline-start: auto; }
+    > span { min-width: 0; }
+    small { display: block; }
+    strong { font-weight: 600; color: var(--qq-text); white-space: pre-wrap; }
+  }
+  details[open] summary { margin-block-end: var(--qq-inset); }
+}

@@ -102,8 +102,8 @@ export function QQSessionHeading({ tab }: { tab: Tab }) {
       <Folder size={15} /><span>{space ? space.name : '工作区'}</span>
     </button>}
     {host === LOCAL_EXECUTION_HOST_ID && !bot && tab.contentType === 'agent-session' &&
-      <button type="button" className="qq-share titlebar-no-drag" title="共享此会话" aria-label="共享此会话"
-        onClick={() => shareSession(tab, title, task)}><Share2 size={15} /></button>}
+      <button type="button" className="qq-share titlebar-no-drag" title="共享会话或委托好友" aria-label="共享此会话"
+        onClick={() => shareSession(tab, title, task)}><Share2 size={15} /><span>协作</span></button>}
     </>
   )
 }

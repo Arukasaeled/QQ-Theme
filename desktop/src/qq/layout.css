@@ -8,6 +8,7 @@
 @import './interactions.css';
 @import './controls.css';
 @import './evolution.css';
+@import './community.css';
 
 /* Preserve the host's thin scrollbar and stable chat gutters in both window states. */
 :root[data-qq-windowed] :is([data-qq-chat] [data-native-chat-scroll], .qq-conversations > .scrollbar-sleek):not([data-scrolling='true']) {

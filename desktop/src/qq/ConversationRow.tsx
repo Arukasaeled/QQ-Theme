@@ -98,7 +98,8 @@ export const ConversationRow = memo(function ConversationRow({
   )
   const name = display?.name || row.name
   const title = row.title || '未命名会话'
-  const nameHint = [...new Set([name, row.name, display?.project, row.root].filter(Boolean))].join('\n')
+  const topic = row.kind==='chat' && !row.bot && !row.room && row.title && row.title!==name && !/^(?:New Chat|新会话|未命名会话)$/i.test(row.title)
+  const nameHint = [...new Set([title, name, row.name, display?.project, row.root].filter(Boolean))].join('\n')
   const draftScope =
     row.kind === 'terminal'
       ? row.paneKey
@@ -152,7 +153,7 @@ export const ConversationRow = memo(function ConversationRow({
                     className="truncate text-sm font-semibold"
                     title={nameHint}
                   >
-                    {name}
+                    {topic && !display?.name ? title : name}
                   </strong>
                   {favorite && (
                     <span className="shrink-0" title="已收藏">
@@ -186,10 +187,11 @@ export const ConversationRow = memo(function ConversationRow({
                   <b className={`qq-${attention}`}>{attentionLabels[attention]}</b>
                 )}
                 {draftScope && <DraftLabel scope={draftScope} />}
+                {topic && !display?.name && <span className="qq-row-agent">{name}{row.preview ? ' · ' : ''}</span>}
                 {working ? (
-                  <span className="qq-activity">{row.preview || title}</span>
+                  <span className="qq-activity">{row.preview || (topic && !display?.name ? '' : title)}</span>
                 ) : (
-                  row.preview || title
+                  row.preview || (topic && !display?.name ? '' : title)
                 )}
               </span>
             </span>

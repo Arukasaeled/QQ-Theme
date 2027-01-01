@@ -1,23 +1,12 @@
 import { createServer } from 'node:https'
 import { readFileSync } from 'node:fs'
-import { createPublicKey, randomBytes, verify } from 'node:crypto'
+import { createPublicKey, randomBytes } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer, WebSocket } from 'ws'
 import { openStore, Rejected, requireValue } from './store.mjs'
 
-function authenticate(proof, issuer, audience) {
-  requireValue(typeof proof === 'string' && proof.length < 2048, 'invalid_proof',401)
-  const [payload, signature, extra] = proof.split('.')
-  requireValue(!extra && signature && verify(null, Buffer.from(payload), issuer, Buffer.from(signature,'base64url')), 'invalid_proof',401)
-  const claims = JSON.parse(Buffer.from(payload,'base64url').toString())
-  const now = Date.now()
-  requireValue(claims.iss==='orca-qq:managed' && claims.aud===audience &&
-    typeof claims.sub==='string' && claims.sub.length>0 && claims.sub.length<=256 &&
-    typeof claims.nonce==='string' && /^[0-9a-f-]{36}$/.test(claims.nonce) &&
-    Number.isSafeInteger(claims.exp) && claims.exp>now && claims.exp<=now+60000, 'invalid_proof',401)
-  return claims
-}
+import { authenticate } from './authenticate.mjs'
 
 async function readBody(req) {
   requireValue(req.headers['content-type']==='application/json','json_only',415)
@@ -44,11 +33,12 @@ export function createSocial({ database, key, cert, issuer, audience }) {
     const key = req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1]
     const session = sessions.get(key)
     requireValue(session && session.expires>Date.now(),'sign_in',401)
+    requireValue(store.isActive(session.user,session.device),'unpaired',401)
     return session
   }
   function notify(ids) {
     for (const ws of sockets.clients) {
-      if (ws.readyState===WebSocket.OPEN && ws.session.expires>Date.now() && ids.has(ws.session.user)) {
+      if (ws.readyState===WebSocket.OPEN && ws.session.expires>Date.now() && ids.has(ws.session.user) && store.isActive(ws.session.user,ws.session.device)) {
         if (ws.bufferedAmount > 4096) ws.terminate()
         else ws.send('changed')
       }
@@ -65,7 +55,7 @@ export function createSocial({ database, key, cert, issuer, audience }) {
     return result
   }
   function friendsChanged(user) {
-    notify(new Set(store.dispatch(user,'state').value.friends.map(f=>f.id)))
+    notify(new Set(store.peers(user)))
   }
   function limit(id, cap) {
     const slot = limits.get(id)
@@ -84,12 +74,13 @@ export function createSocial({ database, key, cert, issuer, audience }) {
       if (action==='login') {
         limit('login:'+req.socket.remoteAddress,60)
         const proof = await readBody(req)
-        const { sub,nonce,exp } = authenticate(proof?.proof, publicKey, audience)
-        const user = store.identify(sub,nonce,exp)
+        const { sub,nonce,exp,resume } = authenticate(proof?.proof, publicKey, audience, proof?.device)
+        const device = proof.device ?? null
+        const user = store.identify(sub,nonce,exp,device,resume)
         const token = randomBytes(32).toString('base64url')
         const expires = Date.now()+15*60000
-        sessions.set(token,{ user,expires })
-        return send(200,{ token, expires, user })
+        sessions.set(token,{ user,expires,device })
+        return send(200,{ token, expires, user, device })
       }
       const session = validSession(req)
       if (action==='search' || action==='request') limit(session.user+action,30)
@@ -101,7 +92,18 @@ export function createSocial({ database, key, cert, issuer, audience }) {
         for (const ws of sockets.clients) if (ws.session===session) ws.close(1000)
         return send(200,{})
       }
-      const { value,notify:ids } = store.dispatch(session.user,action,data)
+      const { value,notify:ids } = store.dispatch(session.user,action,data,session.device)
+      if (action === 'erase') {
+        // Account erasure commits domain data and then immediately invalidates
+        // every in-memory bearer session and live socket for that identity.
+        // The next request cannot observe a deleted identity even before the
+        // five-second cleanup interval runs.
+        for (const entry of sessions.values()) if (entry.user===session.user) entry.expires=0
+        for (const ws of sockets.clients) if (ws.session.user===session.user) ws.close(1008)
+      } else if (action === 'unpair') {
+        for (const entry of sessions.values()) if (entry.user===session.user && entry.device===data.device) entry.expires=0
+        for (const ws of sockets.clients) if (!ws.session.expires) ws.close(1008)
+      }
       if (action==='state') {
         for (const friend of value.friends) friend.presence=presence(friend.id)
       }
@@ -127,6 +129,7 @@ export function createSocial({ database, key, cert, issuer, audience }) {
         ws.on('error',()=>ws.terminate())
         ws.on('message',data=>{
           const value = data.toString()
+          if (value === 'ping' && session.expires>Date.now()) return ws.send('pong')
           if (!['away','online'].includes(value) || session.expires<=Date.now()) return ws.close(1008)
           if (ws.away !== (value==='away')) {
             ws.away=value==='away'
@@ -141,7 +144,10 @@ export function createSocial({ database, key, cert, issuer, audience }) {
   const cleanup = setInterval(()=>{
     const now=Date.now()
     for (const [key,slot] of limits) if (slot.until<=now) limits.delete(key)
-    for (const [key,session] of sessions) if (session.expires<=now) sessions.delete(key)
+    for (const [key,session] of sessions) if (session.expires<=now || !store.isActive(session.user, session.device)) {
+      session.expires=0
+      sessions.delete(key)
+    }
     for (const ws of sockets.clients) if (ws.session.expires<=now) ws.close(1008)
     notify(store.sweep())
   },5000)

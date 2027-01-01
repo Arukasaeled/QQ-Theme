@@ -1,0 +1,6 @@
+.wrangler/
+.scratch/
+.dev.vars*
+.env*
+local/
+*.log

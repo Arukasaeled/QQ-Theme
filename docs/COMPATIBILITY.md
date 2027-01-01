@@ -1,13 +1,30 @@
 # 版本兼容与验证范围
 
-| 项目 | 桌面 Beta 1.0.0-beta.8 |
+## Beta 9 本地候选
+
+| 项目 | 桌面 Beta 1.0.0-beta.9 |
 | --- | --- |
 | 系统 | Windows x64 |
 | 原版 Orca | 1.4.326，提交 `27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2`，注册表、默认目录或手选原版程序 |
 | 发行包运行时 | 复用本机原版的 Electron 45.8.2 x64 |
 | 开发预览 | 使用独立的 Electron 45.8.2 和隔离 Profile。 |
-| Profile | 使用原版 `%APPDATA%\orca` 下的 Profile 选择和持久化。请退出一个版本后再启动另一个。 |
+| Profile | 日常使用沿用原版 `%APPDATA%\orca` 下的 Profile 选择和持久化，原版与 Beta 依次启动。双账号验收另用两个全新隔离 Profile、工作区、Agent 配置与凭据存储，不复制 Beta 8 登录态。 |
 | 安装与升级 | 解压安装。原版负责自身的自动更新。Beta 失配时从开始菜单启动原版。 |
+
+Beta 9 目标构建树为 `Local/Build/orca-qq-beta9`。当前 Git HEAD 仍为 `0ef4cd5f`，Beta 9 源码尚未提交或打独立包。1.4.328 的源码预移植与桌面候选分离，当前不支持该版本运行时。
+
+## Beta 9 证据边界
+
+- **已实现**　工作区包含 QQ 桌面改动、普通聊天/群组/空间、能力目录、可选加密信件、委托审核、设备证明、销户、服务 API 与迁移入口。
+- **本地已验证**　2027-01-01 最新日志通过服务 23/23、桌面 Node 98/98、Cloudflare 本地 5/5、重连竞态 26/26，以及 Node/Web 类型复查。它们只覆盖日志生成时的源码和指定夹具，最终 Electron 构建与独立包仍待复核。
+- **双账号已验证**　没有 Beta 9 新版真实 Orca 双账号记录。Beta 8 的账号记录只作历史对照。
+- **跨设备已验证**　没有跨物理设备记录。单机双实例和 WSL 只说明本地隔离环境可运行。
+- **需要外部配置**　真实官方账号、Cloudflare 公网资源、证书、受信身份代理、模型许可和供应商账单核对。Cloudflare Free 额度与超额风险见 [social/CLOUD.md](../social/CLOUD.md)。
+- **尚未实现**　面向公众的受信身份代理登录、线上 DO 批量导入导出和大库分块迁移。
+
+真实离线补收/服务重启/撤权、B→A→B 委托闭环、实际动效录屏、同尺寸对照、最终架构图与独立包、本地提交仍待当前版本验收。
+
+普通社交内容可由服务端读取。可选加密信件只保护客户端正文和附件，元数据仍由服务处理。受管端持有 `issuer.key` 并签发短时证明，普通设备只使用独立设备私钥和批准公钥。签发私钥不得放入普通客户端、Profile、同步盘或发行 ZIP。
 
 Orca 1.4.323（`d0ea8932dcc60124d16507afa9c7b3b31a541d27`）请使用 [Beta 3 和校验文件](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3)。新旧包不能互换。
 
@@ -66,6 +83,8 @@ Beta 2 已验证首次发送前从 Codex 改为 Gemini 时的头像和名称。�
 真实个人 Profile、真实模型收发、跨机部署和远程会话未纳入本地验收。Windows ARM64、macOS 和 Linux 尚无桌面发行包。市场版沿用插件清单中的 Orca 版本范围，独立于桌面 Beta。
 
 ## English
+
+Beta 9 is an unpublished worktree candidate for the same exact Orca 1.4.326 and Electron 45.8.2 pairing. Latest local logs cover 23 service tests, 98 desktop Node tests, 5 local Cloudflare tests, 26 reconnect tests and Node/Web type checks. These results apply to the source at each run. A final Electron build, independent package, new real-account loop, physical cross-device run, public deployment and billing evidence remain unverified.
 
 The desktop Beta pairs a Windows x64 build of Orca 1.4.326 at `27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2` with Electron 45.8.2. The original app and the Beta share Orca's profile and should run sequentially. If the original auto-updates, quit the Beta and open Orca from the Start menu.
 

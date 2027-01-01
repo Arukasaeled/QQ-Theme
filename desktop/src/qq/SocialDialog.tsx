@@ -1,20 +1,28 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, Check, Clipboard, Link, RefreshCw, Search, UserPlus, Users } from 'lucide-react'
+import { ArrowLeft, Bell, Blocks, Handshake, Images, Laptop, MessageCircle, MessagesSquare, Share2, Check, Clipboard, Link, RefreshCw, Search, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { appStoreActions } from '@/store/actions'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
-  send, failure, invitationId, labels, roles, type Role, type Feed, type Friend, type Source, type Person
+  pendingTasks, inboxCount, send, failure, invitationId, labels, roles, type Role, type Feed, type Friend, type Source, type Person
 } from './social-client'
+import { Pairing, SocialDevices } from './SocialDevices'
+import { ChatList } from './ChatList'
+import { ChatThread } from './ChatThread'
+import { FriendSpace } from './FriendSpace'
+import { CapabilityDirectory } from './CapabilityDirectory'
+import { Delegation } from './Delegation'
 import { SocialRoom } from './SocialRoom'
 
 type Props = {
-  close: () => void; feed?: Feed; source?: Source; live: boolean; revision: number
+  close: () => void; rememberThread?: (id?:string) => void; thread?: string; feed?: Feed; source?: Source; live: boolean; revision: number
   error: string; busy: boolean; connect: () => void; refresh: () => Promise<void>
 }
 export type Run = (action: string, payload: object, text: string, success?: (result: unknown) => void) => Promise<void>
 const presence = { online: '在线', offline: '离线', away: '离开' }
-const tabs = { people: '好友', inbox: '通知', rooms: '共享会话', send: '共享当前会话' }
+const tabs = { chats:'消息', people:'好友', inbox:'通知', space:'空间', rooms:'共享会话', tasks:'委托', capabilities:'能力目录', send:'共享当前会话', devices:'设备' }
+const icons = {chats:MessageCircle,people:Users,inbox:Bell,space:Images,rooms:MessagesSquare,tasks:Handshake,capabilities:Blocks,send:Share2,devices:Laptop}
+type Navigate = { chat:(id:string)=>void; visit:(peer:string)=>void }
 type Page = keyof typeof tabs
 export const time = (at: number) => new Date(at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -30,32 +38,36 @@ async function copy(value: string) {
   catch { toast.error('无法写入剪贴板，请手动复制') }
 }
 
-function FriendCard({ friend, run, close }: { friend: Friend; run: Run; close: () => void }) {
+function FriendCard({ friend, run, close, chat, visit }: Navigate & { friend: Friend; run: Run; close: () => void }) {
   const [note, setNote] = useState(friend.note)
   const [category, setCategory] = useState(friend.category)
   const [confirm, setConfirm] = useState('')
   return <section className="qq-stack">
     <div className="qq-line"><button onClick={close} aria-label="返回好友"><ArrowLeft /></button>
       <Face person={friend}><small>{friend.id} · {presence[friend.presence]}</small></Face></div>
+    <div className="qq-line">
+      <button className="primary" onClick={()=>run('direct',{peer:friend.id},'',result=>chat((result as {thread:string}).thread))}><MessageCircle/>发消息</button>
+      <button onClick={()=>visit(friend.id)}><Images/>好友空间</button>
+    </div>
     <label>备注<input value={note} maxLength={40} onChange={e => setNote(e.target.value)} /></label>
     <label>分组<input value={category} maxLength={24} onChange={e => setCategory(e.target.value)} /></label>
     <div className="qq-line"><button className="primary" onClick={() => run('note', { peer: friend.id, note, category }, '已保存', close)}>保存</button>
       <button className="danger" onClick={() => setConfirm('delete')}>删除好友</button>
       <button className="danger" onClick={() => setConfirm('block')}>拉黑</button></div>
-    {confirm && <div className="qq-meta"><p>同时撤销双方互发的邀请和访问权限。已下载的内容无法追回。</p>
+    {confirm && <div className="qq-meta"><p>双方私聊和附件会从服务删除，互发的邀请和授权也会撤销。{confirm==='block' && '你还会退出双方共处的第三方群。'}已下载的内容无法追回。</p>
       <button onClick={() => setConfirm('')}>取消</button>
       <button className="danger" onClick={() => run(confirm, { peer: friend.id }, '已解除好友关系', close)}>
         确认{confirm === 'block' ? '拉黑' : '删除'}</button></div>}
   </section>
 }
 
-function People({ feed, run }: { feed: Feed; run: Run }) {
+function People({ feed, run, chat, visit }: Navigate & { feed: Feed; run: Run }) {
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Person>()
   const [card, setCard] = useState('')
   const [name, setName] = useState(feed.me.name)
   const friend = feed.friends.find(f => f.id === card)
-  if (friend) return <FriendCard friend={friend} run={run} close={() => setCard('')} />
+  if (friend) return <FriendCard chat={chat} visit={visit} friend={friend} run={run} close={() => setCard('')} />
   const peer = invitationId(query)
   const pending = feed.requests.some(r => r.recipient === found?.id)
   const list = feed.friends.filter(f => [f.name, f.note, f.category, f.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
@@ -70,7 +82,7 @@ function People({ feed, run }: { feed: Feed; run: Run }) {
           <button disabled={!name.trim()} onClick={() => run('profile',{name},'已更改公开名称')}>更新</button></div>
         {feed.blocked.map(f => <div className="qq-line" key={f.id}>{f.name}
           <button onClick={() => run('unblock',{peer:f.id},'已解除拉黑')}>解除拉黑</button></div>)}
-        <button onClick={() => window.dispatchEvent(new Event('qq:disconnect'))}>断开好友服务</button>
+        <button onClick={() => window.dispatchEvent(new CustomEvent('qq:disconnect',{detail:{user:feed.me.id}}))}>断开好友服务</button>
       </details>
     </div>
     <div className="qq-line">
@@ -88,23 +100,33 @@ function People({ feed, run }: { feed: Feed; run: Run }) {
       {!list.length && !found && <p className="qq-empty">{query ? '没有匹配的好友' : '还没有好友。复制自己的 ID 或链接发给对方。'}</p>}
       {list.map((f,i) => <div key={f.id}>
         {list[i-1]?.category !== f.category && <h3>{f.category || '我的好友'}</h3>}
-        <button className="qq-person-row" onClick={() => setCard(f.id)}>
+        <div className="qq-person-row"><button className="qq-name" onClick={() => setCard(f.id)}>
           <Face person={{...f, name: f.note || f.name}}><small>{f.note ? f.name + ' · ' : ''}{f.id}</small></Face>
           <small data-presence={f.presence}>{presence[f.presence]}</small>
         </button>
+        <button aria-label={'发消息给 '+(f.note||f.name)} title="发消息"
+          onClick={()=>run('direct',{peer:f.id},'',r=>chat((r as {thread:string}).thread))}><MessageCircle/></button></div>
       </div>)}
     </div>
   </>
 }
 
-function Inbox({ feed, run, enter }: { feed: Feed; run: Run; enter: (room: string) => void }) {
+function Inbox({ feed, run, enter, chat }: Pick<Navigate,'chat'> & { feed: Feed; run: Run; enter: (room: string) => void }) {
   return <div className="qq-scroll">
-    {!feed.requests.length && !feed.invitations.length && <p className="qq-empty">没有待处理的申请或邀请</p>}
+    {!feed.requests.length && !feed.invitations.length && !feed.groupInvites.length && <p className="qq-empty">没有待处理的申请或邀请</p>}
     {feed.requests.map(r => <section className="qq-person-row" key={r.id}>
       <Face person={r}><small>{r.sender === feed.me.id ? '已发出好友申请' : '请求添加你为好友'} · {r.sender === feed.me.id ? r.recipient : r.sender}</small></Face>
       {r.recipient === feed.me.id && <><button onClick={() => run('block',{peer:r.sender},'已拉黑')}>拉黑</button>
         <button onClick={() => run('answer',{id:r.id,accept:false},'已拒绝')}>拒绝</button>
         <button className="primary" onClick={() => run('answer',{id:r.id,accept:true},'已成为好友')}>接受</button></>}
+    </section>)}
+    {feed.groupInvites.map(g=><section key={g.id} className="qq-meta">
+      <strong>{g.name} 邀请你加入群聊「{g.title}」</strong>
+      <p>{g.history?'包含入群前的历史':'仅入群后消息'} · 至 {time(g.expires)}</p>
+      <div className="qq-line justify-end">
+        <button onClick={()=>run('groupanswer',{id:g.id,accept:false},'已拒绝')}>拒绝</button>
+        <button className="primary" onClick={()=>run('groupanswer',{id:g.id,accept:true},'已加入',()=>chat(g.thread))}>接受入群</button>
+      </div>
     </section>)}
     {feed.invitations.map(a => <section key={a.id} className="qq-meta">
       <strong>{a.name} 邀请你加入「{a.title}」</strong>
@@ -197,9 +219,16 @@ function Compose({ feed, source, run, enter }: { feed: Feed; source: Source; run
   </>
 }
 
-export default function SocialDialog({ feed, source, live, busy, error, connect, close, refresh, revision }: Props) {
-  const count = feed ? feed.invitations.length + feed.requests.filter(r => r.recipient === feed.me.id).length : 0
-  const [page, setPage] = useState<Page>(source ? 'send' : count ? 'inbox' : 'people')
+export default function SocialDialog({ feed, rememberThread, thread, source, live, busy, error, connect, close, refresh, revision }: Props) {
+  const count = feed ? inboxCount(feed) : 0
+  const taskCount = feed ? pendingTasks(feed).length : 0
+  const unread = feed?.chats.reduce((n,c)=>n+(c.muted?0:c.unread),0) ?? 0
+  const [peer,setPeer]=useState<string>()
+  const [selected,setSelected]=useState(thread ?? '')
+  const current=feed?.chats.find(c=>c.thread===selected)
+  const chat=(id:string)=>{rememberThread?.(id);setPage('chats');setSelected(id);setNotice('');setProblem('')}
+  const visit=(id:string)=>{setPeer(id);setPage('space')}
+  const [page, setPage] = useState<Page>(thread!==undefined ? 'chats' : source ? 'send' : count ? 'inbox' : taskCount ? 'tasks' : unread ? 'chats' : 'people')
   const [room, setRoom] = useState('')
   const [working, setWorking] = useState('')
   const [notice, setNotice] = useState('')
@@ -234,9 +263,9 @@ export default function SocialDialog({ feed, source, live, busy, error, connect,
     }
   }, [feed, room, revision])
   return <Dialog open onOpenChange={value=>{ if (!value) close() }}>
-    <DialogContent className="qq-panel qq-social">
+    <DialogContent className="qq-panel qq-social" data-live={live} data-connected={!!feed} data-page={page}>
       <DialogHeader>
-        <DialogTitle><Users size={19} />好友与共享会话</DialogTitle>
+        <DialogTitle><Users size={19} />{feed?'好友与协作':'好友与共享会话'}</DialogTitle>
         <DialogDescription>{feed ? live ? '已连接 · 实时同步' : '实时连接恢复中 · 定时刷新' : '通过 Orca 账号连接独立好友服务'}</DialogDescription>
       </DialogHeader>
       {!feed ? <div className="qq-stack">
@@ -250,22 +279,43 @@ export default function SocialDialog({ feed, source, live, busy, error, connect,
           </div>
           <small>连接后逐条核准。文件、工具及后续消息均不共享。</small>
         </details>}
+        <Pairing/>
         <p role="status" className="qq-meta">{busy ? '正在验证账号并连接…' : error || '正在检查服务…'}</p>
         <div className="qq-line"><button className="primary" disabled={busy} aria-busy={busy} onClick={connect}>连接好友服务</button>
           <button onClick={() => { close(); appStoreActions.openSettingsTarget({pane:'orca-account',repoId:null}); appStoreActions.openSettingsPage() }}>Orca 账号</button>
         </div>
       </div> : <>
-        <div className="qq-line qq-social-tabs">
-          {(Object.keys(tabs) as Page[]).filter(t=>t!=='send' || source).map(t=>
-            <button key={t} aria-pressed={page===t} onClick={()=>{setPage(t);setRoom('');setProblem('');setNotice('')}}>
-              {tabs[t]}{t==='inbox' && !!count && <b>{count}</b>}</button>)}
-          <button aria-label="刷新好友与会话" onClick={refresh}><RefreshCw /></button>
-        </div>
-        <fieldset disabled={!!working} className="qq-social-body" key={page}>
-          {page==='people' ? <People feed={feed} run={run} /> :
-            page==='inbox' ? <Inbox feed={feed} run={run} enter={enter} /> :
+        <nav className="qq-social-tabs" aria-label="好友与协作" onKeyDown={e=>{
+          if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowUp','ArrowDown','Home','End'].includes(e.key)) return
+          const choices=Array.from(e.currentTarget.querySelectorAll('button'))
+          const i=choices.indexOf(e.target as HTMLButtonElement)
+          if(i<0) return
+          e.preventDefault()
+          const target=e.key==='Home'?0:e.key==='End'?choices.length-1:(i+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length
+          choices[target]?.focus()
+        }}>
+          {(Object.keys(tabs) as Page[]).filter(t=>t!=='send' || source).map(t=>{
+            const Icon=icons[t]
+            const n=t==='inbox'?count:t==='tasks'?taskCount:t==='chats'?unread:0
+            return <button key={t} title={tabs[t]} aria-label={tabs[t]} aria-pressed={page===t} onClick={()=>{
+              rememberThread?.(t==='chats'?'':undefined);setPage(t);setRoom('');setSelected('');setPeer(undefined);setProblem('');setNotice('')
+            }}>
+              <Icon/><span>{tabs[t]}</span>{!!n && <b>{n>99?'99+':n}</b>}
+            </button>
+          })}
+          <button aria-label="刷新好友与会话" title="刷新好友与会话" onClick={refresh}><RefreshCw/><span>刷新</span></button>
+        </nav>
+        <fieldset disabled={!!working} className="qq-social-body" key={page} data-thread={!!current && page==='chats'}>
+          {page==='people' ? <People feed={feed} run={run} chat={chat} visit={visit}/> :
+            page==='inbox' ? <Inbox feed={feed} run={run} enter={enter} chat={chat}/> :
+            page==='chats' ? current ? <ChatThread key={current.membership} chat={current} feed={feed} run={run} back={()=>chat('')} revision={revision} refresh={refresh}/> :
+              <ChatList feed={feed} run={run} enter={chat} people={()=>setPage('people')}/> :
+            page==='devices' ? <SocialDevices feed={feed} run={run} revision={revision}/> :
+            page==='space' ? <FriendSpace feed={feed} run={run} revision={revision} initial={peer}/> :
+            page==='capabilities' ? <CapabilityDirectory feed={feed} run={run} revision={revision}/> :
+            page==='tasks' ? <Delegation feed={feed} source={source} revision={revision} refresh={refresh} close={close}/> :
             page==='send' && source ? <Compose source={source} feed={feed} run={run} enter={enter} /> :
-            <SocialRoom key={room} room={room} feed={feed} enter={enter} revision={revision} run={run} />}
+            <SocialRoom close={close} key={room} room={room} feed={feed} enter={enter} revision={revision} run={run} />}
         </fieldset>
         <div className="qq-receipt" role={problem ? 'alert' : 'status'} aria-busy={!!working}>
           {working || problem || (notice && <><Check size={14} />{notice}</>)}

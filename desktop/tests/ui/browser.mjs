@@ -82,6 +82,7 @@ try {
   }
   const cases = [checkSettings, checkFeedback, checkConversation, checkTranscript, checkComposer, checkSpaces]
     .filter((test) => !process.argv[2] || process.argv[2] === test.name)
+  if (process.argv[2] === 'checkCommunity') cases.push((await import('./community.mjs')).checkCommunity)
   assert.ok(cases.length, 'Unknown browser scene')
   for (const test of cases) {
     try {

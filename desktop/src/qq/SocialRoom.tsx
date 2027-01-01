@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Archive, ArrowLeft, Star, Users } from 'lucide-react'
 import { failure, labels, roles, send, type Detail, type Feed, type RoomEvent } from './social-client'
+import { SessionJump } from './SessionJump'
 import { GrantFields, time, type Run } from './SocialDialog'
 
-type Props = { room: string; feed: Feed; enter: (id: string) => void; revision: number; run: Run }
+type Props = { close:()=>void; room: string; feed: Feed; enter: (id: string) => void; revision: number; run: Run }
 type Shelf = Record<string, { favorite?: boolean; archived?: boolean; at?: number }>
 const sources: Record<string,string> = {
   agent: 'Agent · 快照', human: '真人 · 快照', status: '系统 · 状态快照', task: '协作任务', comment: '评论', message: '发言'
@@ -29,7 +30,7 @@ function RoomList({ feed, enter }: Pick<Props,'feed'|'enter'>) {
       <button aria-pressed={archive} onClick={()=>setArchive(!archive)}>{archive?'显示最近':'查看归档'}</button></div>
     {failed && <p role="alert">本地偏好保存失败</p>}
     <div className="qq-scroll">
-      {!rooms.length && <p className="qq-empty">{archive ? '暂无归档' : '在会话顶部点击共享，选择好友与可见的消息。'}</p>}
+      {!rooms.length && <p className="qq-empty">{archive ? '暂无归档' : '在会话顶部点击协作，选择好友与可见的消息。'}</p>}
       {rooms.map(r=><div className="qq-person-row" key={r.id}>
         <button className="qq-room-link" onClick={()=>{save(r.id,{at:Date.now()});enter(r.id)}}>
           <strong>{r.title}</strong><small>{labels[r.role]} · {r.name} · 至 {time(r.expires)}</small></button>
@@ -46,7 +47,7 @@ export function SocialRoom(props: Props) {
   return props.room ? <Timeline key={access?.membership ?? props.room} {...props} /> : <RoomList feed={props.feed} enter={props.enter} />
 }
 
-function Timeline({ room, feed, enter, revision, run }: Props) {
+function Timeline({ room, feed, enter, revision, run, close }: Props) {
   const [detail,setDetail] = useState<Detail>()
   const [problem,setProblem] = useState('')
   const [draft,setDraft] = useState('')
@@ -102,6 +103,11 @@ function Timeline({ room, feed, enter, revision, run }: Props) {
   if (!access) return null
   const role = detail?.grant.role ?? 'Viewer'
   const owner = role==='Owner'
+  let local: string | null = null
+  if (owner) {
+    try { local=localStorage.getItem('qq-source-v1-' + feed.me.id + '-' + room) }
+    catch { local=null }
+  }
   const submit = () => {
     const body = draft.trim()
     if (!body) return
@@ -115,7 +121,7 @@ function Timeline({ room, feed, enter, revision, run }: Props) {
   return <>
     <div className="qq-line">
       <button aria-label="返回共享列表" onClick={()=>enter('')}><ArrowLeft /></button>
-      <strong>{access.title}</strong><small>{labels[access.role]} · 截至 {time(access.expires)}</small>
+      <strong>{access.title}</strong>{local && <SessionJump local={local} close={close}/>}<small>{labels[access.role]} · 截至 {time(access.expires)}</small>
     </div>
     {problem && <p role="alert">{problem}</p>}
     {loading && <p role="status">正在核对权限并读取…</p>}

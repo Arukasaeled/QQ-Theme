@@ -1,3 +1,4 @@
+import { SocialRows } from './SocialHub'
 import { useCallback, useMemo } from 'react'
 import { sessionDisplays } from './qq-contacts'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
@@ -207,6 +208,7 @@ export function QQConversationSidebar({
           <button onClick={() => { setSpace(''); select({ filter: 'all' }); clearSearch() }}>清除条件 <X size={13} /></button>
         </div>
       )}
+      {!space && (filter === 'all' || filter === 'unread') && <SocialRows query={query} unread={filter==='unread'}/>}
       <div
         className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto"
         aria-busy={!ready}

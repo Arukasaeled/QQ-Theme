@@ -1,9 +1,10 @@
 import { request } from 'node:https'
 import { randomUUID, sign } from 'node:crypto'
 
-export function issueProof(subject: string, origin: string, key: Buffer) {
+export function issueProof(subject: string, origin: string, key: Buffer, device = false, resume?: string) {
   const payload = Buffer.from(JSON.stringify({
-    iss: 'orca-qq:managed', sub: subject, aud: origin, nonce: randomUUID(), exp: Date.now() + 30000
+    iss: device ? 'orca-qq:device' : 'orca-qq:managed', sub: subject, aud: origin, nonce: randomUUID(), exp: Date.now() + 30000,
+    resume
   })).toString('base64url')
   return payload + '.' + sign(null, Buffer.from(payload), key).toString('base64url')
 }

@@ -1,8 +1,10 @@
-# QQ-Theme for Orca
+# QQ-Theme for Orca · Desktop Beta 9
 
 [简体中文](README.md) · [Install and restore](docs/INSTALL.md#english) · [Build from source](docs/BUILD.md#english) · [Compatibility](docs/COMPATIBILITY.md#english)
 
 A conversation-first Windows layout for Orca. The sidebar brings together the conversations available in your window. The two-level header keeps Orca's chat, terminal and split-pane actions within reach. The desktop Beta and the original Orca share a profile and are intended to run one at a time.
+
+Beta 9 two-account acceptance uses two fresh isolated instances with separate profiles, workspaces, Agent settings and credential stores. The user signs in to a different real Orca account in each instance. Beta 8 login state and everyday personal profiles stay untouched.
 
 ![The Windows desktop Beta showing the conversation sidebar, two-level header and native chat](images/desktop-dark.png)
 
@@ -10,10 +12,23 @@ The screenshots show a running Windows preview with sample conversations and mes
 
 | Edition | Features | Installation |
 | --- | --- | --- |
-| Desktop Beta 1.0.0-beta.8 | Optional workspace links, managed [friends and sharing](social/README.md), workspace announcements and members, quoted replies, pinned comparisons, split panes and detached chats | Extract the Windows x64 ZIP and run `Orca QQ.exe`. The matching installation of Orca 1.4.326 is required. |
+| Desktop Beta 1.0.0-beta.9 | Conversation-first QQ layout, ordinary chat, groups and spaces, optional sealed letters, capability templates, delegated file review and erasure entry points while retaining native workspaces, queues, mobile and Bot side chats | Unpublished local candidate. Requires Orca 1.4.326 and Electron 45.8.2. The working build tree is `Local/Build/orca-qq-beta9`. |
 | Marketplace theme 1.0.3 | QQ Dark and QQ Light in the standard Orca layout | Install QQ-Theme from Orca's plugin marketplace and select a theme under Settings → Appearance. |
 
-Beta 8 supports automatic and manual installation selection. It is an unpublished local build. Use [Beta 3 and its checksum](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3) with Orca 1.4.323. Prepare a matching ZIP, quit completely and back up the profile before updating Orca through the official channel.
+Beta 9 is still an unpublished local candidate. The working tree contains uncommitted source changes, and Beta 8 logs describe the older source. Ordinary QQ chat and the social service remain separate. A social room holds a time-limited projection with its own lifecycle. The service can read ordinary social content. Optional sealed letters encrypt body and attachments on client devices while metadata remains visible to the service. Only a managed issuer may read `issuer.key` and sign short-lived proofs. Ordinary devices use their own device key and approved public keys. The signing private key is never shipped in a client package.
+
+| Evidence boundary | Current status |
+| --- | --- |
+| Implemented | Beta 9 desktop changes, social chat/groups/spaces, capability directory, delegation UI and transactional service paths, sealed letters, API and local migration entry points exist in the worktree. |
+| Locally verified | Latest 2027-01-01 logs pass 23 service tests, 98 desktop Node tests, 5 local Cloudflare tests, 26 reconnect tests and Node/Web type checks. Results apply to the source at each run. Final Electron and package checks remain pending. |
+| Verified with two accounts | No new Beta 9 real-Orca two-account record exists. Beta 8 records do not cover this version. |
+| Verified across devices | No physical cross-device record exists. Two instances on one machine and WSL are separate test environments. |
+| External configuration needed | Real accounts, Cloudflare public resources, certificates and a managed identity broker, plus model licensing and billing review. See [social/CLOUD.md](social/CLOUD.md). |
+| Not implemented | Public-client login through a trusted identity broker, online DO bulk import/export and chunked migration for large databases. |
+
+Offline catch-up, restart, revocation and the B→A→B delegation loop with real accounts, recordings, final architecture materials and an independent package remain pending acceptance.
+
+Session ownership, file ownership, execution identity and model cost attribution remain separate. B keeps the original file and path. A executes an approved copy on A's device. B reviews the Diff before applying it. Rule tools supply no evidence of a real model call or a billable usage event. Use [Beta 3 and its checksum](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3) with Orca 1.4.323. Prepare a matching ZIP, quit completely and back up the profile before updating Orca through the official channel.
 
 Build the [desktop ZIP](docs/BUILD.md#english) locally or get it from a Windows Beta workflow run where the workflow has been enabled. This project does not automatically publish Releases.
 
