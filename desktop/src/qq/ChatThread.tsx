@@ -98,6 +98,8 @@ export function ChatThread(props: Props) {
   const alive = useRef(true)
   const friend = feed.friends.find(f=>f.id===chat.peer)
   const edit = (patch: Partial<Draft>) => {
+    // Keep an ambiguous write's payload and idempotency key stable for retries.
+    if (draft.uncertain) return
     const next = {...draft,...patch,request:crypto.randomUUID(),uncertain:false}
     drafts.set(chat.membership,next)
     setDraft(next)
@@ -262,7 +264,7 @@ export function ChatThread(props: Props) {
             </div>
             <div className="qq-msg-actions">
               {mine && <small><CheckCheck size={13}/>{receipt(page,m)}</small>}
-              <button disabled={busy} aria-label="引用回复" title="引用回复" onClick={()=>{edit({reply:m.seq});input.current?.focus()}}><Reply/></button>
+              <button disabled={busy || draft.uncertain} aria-label="引用回复" title="引用回复" onClick={()=>{edit({reply:m.seq});input.current?.focus()}}><Reply/></button>
               {mine && (confirm===m.seq ? <>
                 <button onClick={()=>setConfirm(undefined)}>取消</button>
                 <button className="danger" onClick={()=>run('unsend',{...cursor(chat),seq:m.seq},'已撤回',()=>setConfirm(undefined))}>确认撤回</button>
@@ -281,14 +283,15 @@ export function ChatThread(props: Props) {
     }}><ArrowDown/>回到最新{chat.unread ? ' · '+chat.unread+' 条未读':''}</button>}
     <div className="qq-chat-compose">
       {draft.reply && <div className="qq-line"><span className="flex-1 truncate">引用 · {quoting ? quoting.snapshot ? '会话快照' : quoting.body || '附件' : '较早消息'}</span>
-        <button aria-label="取消引用" disabled={busy} onClick={()=>edit({reply:undefined})}><X/></button></div>}
+        <button aria-label="取消引用" disabled={busy || draft.uncertain} onClick={()=>edit({reply:undefined})}><X/></button></div>}
       {draft.file && <div className="qq-line"><span className="flex-1 truncate">{draft.file.name}</span>
-        <select aria-label="附件有效期" disabled={busy} value={draft.file.seconds}
+        <select aria-label="附件有效期" disabled={busy || draft.uncertain} value={draft.file.seconds}
           onChange={e=>draft.file && edit({file:{...draft.file,seconds:Number(e.target.value)}})}>
           <option value={3600}>1 小时</option><option value={86400}>1 天</option><option value={604800}>7 天</option>
         </select>
-        <button disabled={busy} aria-label="移除附件" onClick={()=>edit({file:undefined})}><X/></button></div>}
-      <textarea rows={2} ref={input} autoFocus aria-label="输入消息" value={draft.body} readOnly={busy} maxLength={8000}
+        <button disabled={busy || draft.uncertain} aria-label="移除附件" onClick={()=>edit({file:undefined})}><X/></button></div>}
+      <textarea rows={2} ref={input} autoFocus aria-label="输入消息" aria-describedby="qq-chat-send-status"
+        value={draft.body} readOnly={busy || draft.uncertain} maxLength={8000}
         onChange={e=>edit({body:e.target.value})} placeholder={'发给 '+title}
         onCompositionStart={()=>{composing.current=true}} onCompositionEnd={()=>{composing.current=false}}
         onKeyDown={e=>{
@@ -297,10 +300,10 @@ export function ChatThread(props: Props) {
           if (!e.repeat) void submit()
         }}/>
       <div className="qq-line">
-        <button disabled={busy} title="添加图片或文件，最多 300 KiB" aria-label="添加附件" onClick={e=>(e.currentTarget.nextElementSibling as HTMLInputElement).click()}><Paperclip/></button>
-        <input type="file" hidden aria-label="选择附件" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void attach(file)}}/>
-        <button disabled={busy} aria-label="写加密信件" title="写加密信件或管理密钥" onClick={()=>setLetter({})}><LockKeyhole/></button>
-        <small role="status" className="flex-1">{busy?'处理中…':draft.uncertain?'结果未知，可安全重试':<span className="qq-chat-hint">Enter 发送<span> · Shift + Enter 换行</span></span>}</small>
+        <button disabled={busy || draft.uncertain} title="添加图片或文件，最多 300 KiB" aria-label="添加附件" onClick={e=>(e.currentTarget.nextElementSibling as HTMLInputElement).click()}><Paperclip/></button>
+        <input type="file" hidden disabled={busy || draft.uncertain} aria-label="选择附件" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void attach(file)}}/>
+        <button disabled={busy || draft.uncertain} aria-label="写加密信件" title="写加密信件或管理密钥" onClick={()=>setLetter({})}><LockKeyhole/></button>
+        <small id="qq-chat-send-status" role="status" className="flex-1">{busy?'处理中…':draft.uncertain?'结果未知，内容已锁定。重试会沿用原请求。':<span className="qq-chat-hint">Enter 发送<span> · Shift + Enter 换行</span></span>}</small>
         <button className="primary" disabled={busy || !page || !(draft.body.trim() || draft.file)} onClick={submit}><Send/>{draft.uncertain?'重试':'发送'}</button>
       </div>
       {problem && <p role="alert">{problem}</p>}
