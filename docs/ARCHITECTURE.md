@@ -4,9 +4,11 @@
 
 ## Beta 9 的边界与归属
 
-Beta 9 继续精确匹配 Orca 1.4.326 与 Electron 45.8.2，目标构建目录为 `Local/Build/orca-qq-beta9`。保留 QQ 主界面、会话优先布局、原生 Runtime、IPC、Store、Session、账号、移动端、队列和 Bot 侧聊，不引入 Bots + Projects 导航。当前源码仍在未提交工作区，本文记录设计与实现边界，不能替代最终构建或真实账号验收。
+Beta 9 继续精确匹配 Orca 1.4.326 与 Electron 45.8.2，构建目录为 `Local/Build/orca-qq-beta9`。源码提交 `78f0c8168764f643e421078a2967c606d1b581c3` 已本地构建并生成独立便携包。保留 QQ 主界面、会话优先布局、原生 Runtime、IPC、Store、Session、账号、移动端、队列和 Bot 侧聊，不引入 Bots + Projects 导航。真实双账号和跨物理设备验收仍未完成。
 
 QQ 的普通会话仍由 Orca 原生 Runtime、Store 与 Profile 持有。社交服务单独运行，普通聊天、群组、空间、能力说明和委托通过受限 IPC 调用 HTTPS API。Social room 是经过用户检查建立的限时投影，不是原生 Session，不获得宿主工具、终端、文件系统或 Agent 控制权。普通社交内容由服务端可读。可选加密信件只在发件和收件设备加密正文与附件，服务端继续看到发送者、线程、大小、时序、设备列表和回执等元数据。
+
+原生会话标题栏的「分享」入口会将用户逐条勾选的已显示文字作为静态卡片发给好友，或附上配文发布到好友动态。卡片不携带原生 Session ID、未选择消息、文件、工具、后续更新或执行权限。卡片与普通社交消息一样由服务端读取。撤回私聊消息或删除动态会清空服务端卡片快照，但已下载、复制和截屏的内容无法追回。限时 Social room 继续使用独立的成员授权流程。
 
 ### 四种归属
 
@@ -23,7 +25,7 @@ QQ 的普通会话仍由 Orca 原生 Runtime、Store 与 Profile 持有。社交
 
 ### Beta 9 验证边界
 
-2027-01-01 最新日志通过服务 23/23、桌面 Node 98/98、Cloudflare 本地 5/5、重连竞态 26/26 及 Node/Web 类型复查。销户已接入公共事务分发，并由本机 HTTPS/WSS 与 DO 用例验证全会话失效、第三方数据保留和身份重建。结果只覆盖日志生成时源码，最终 Electron 与独立包仍待复核。尚无新版真实双账号、跨物理设备、公网、真实模型用量或计费证据。单机双实例与 WSL 只证明本地隔离路径。Cloudflare Free、R2、DO、D1 额度和超额风险见 [social/CLOUD.md](../social/CLOUD.md)，本轮未部署公网或付费资源。
+`78f0c816` 的会话分享服务测试 25/25、Cloudflare 本机测试 5/5、分享浏览器回归、Node/Web 类型检查、便携包校验及隔离 Profile 登录态检查通过。当前上游打包流程类型检查覆盖 6,773 个文件，完整 Node/Web 项目检查使用本地 TypeScript 7.0.2 原生编译器通过。尚无新版真实 Orca 双账号、跨物理设备、公网、真实模型用量或计费证据。单机隔离实例与 WSL 只证明本地路径。Cloudflare Free、R2、DO、D1 额度和超额风险见 [social/CLOUD.md](../social/CLOUD.md)，本轮未部署公网或付费资源。
 
 ## Beta 8 的会话关联与共享
 

@@ -50,7 +50,7 @@ Node 服务至少 TLS 1.2。登录来源每分钟最多 60 次，`search` 和 `r
 
 ## 聊天、群组、附件与空间
 
-`sharechat` 和 `sharepost` 接收严格字段的会话文字快照。请求会在好友服务事务中重新核对好友和可见范围。卡片不包含原生 Session ID、文件附件、工具内容、运行权限或后续增量。普通社交正文由服务端可读。私聊的发送者可以撤回整条含卡片的消息，动态作者可以删除动态。动态当前只允许 `friends` 或 `private` 范围。
+`sharechat` 和 `sharepost` 接收严格字段的会话文字快照。请求会在好友服务事务中重新核对好友和可见范围。卡片不包含原生 Session ID、文件附件、工具内容、运行权限或后续增量。普通社交正文由服务端可读。私聊发送者撤回消息或动态作者删除动态时，服务端会清空对应正文和卡片快照。把动态范围改成 `private` 会阻止好友之后读取，但不会收回已经下载、复制或截屏的内容。动态只允许 `friends` 或 `private` 范围。
 
 聊天 API 由 `community.mjs` 实现，表结构见 [002.sql](002.sql)。所有需要聊天访问的 action 都要求当前 `thread` 与本人 `membership`，旧 membership 在退出、移除或重新加入后不可复用。
 
@@ -78,7 +78,7 @@ Node 服务至少 TLS 1.2。登录来源每分钟最多 60 次，`search` 和 `r
 | `hideposts` | `{peer,hidden}` | 仅影响本人动态流。 |
 | `publish` | `{request,kind,body,visibility,ability?}` | 发布 `status/result/ability`。可见性为 `private/friends/public`，body 最多 2000。能力模板仅允许 version/source/tools/workflow 字段，tools 为 read/edit/test 子集。 |
 | `sharepost` | `{request,body,visibility,snapshot:{title,rows}}` | 作为状态动态发布静态会话快照。条目、字数和编码上限与 `sharechat` 相同，可见范围仅 `friends/private`。相同请求与内容幂等。 |
-| `unpublish` | `{id}` | 作者撤架并清理正文、能力、赞和评论。 |
+| `unpublish` | `{id}` | 作者删除动态并清理正文、会话卡片、能力、赞和评论。 |
 | `visibility` | `{id,visibility}` | 作者变更可见性。 |
 | `like` | `{id,liked}` | 按当前可见性幂等增删赞。 |
 | `comment` | `{id,request,body}` | 对有权帖子发表评论，body 最多 500，每帖最多 64 条未删除评论。 |
