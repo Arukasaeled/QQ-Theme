@@ -1,15 +1,61 @@
 use semver::Version;
 use serde_json::Value;
+use std::cmp::Ordering;
 use std::time::{Duration, Instant};
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 const RELEASES: &str = "https://api.github.com/repos/Arukasaeled/QQ-Theme/releases";
 const ATTACHMENTS: &str = "https://github.com/Arukasaeled/QQ-Theme/releases/download";
 const MANIFEST: &str = "qq-desktop.json";
+const ALPHA_BETA_OFFSET: u128 = 8;
 
 fn version(value: &str) -> Option<Version> {
     let parsed = Version::parse(value).ok()?;
     (parsed.to_string() == value).then_some(parsed)
+}
+
+fn release_track(version: &Version) -> Option<(bool, u64)> {
+    let mut parts = version.pre.as_str().split('.');
+    let channel = parts.next()?;
+    let number = parts.next()?.parse().ok()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    match channel {
+        "alpha" => Some((true, number)),
+        "beta" => Some((false, number)),
+        _ => None,
+    }
+}
+
+fn desktop_version_order(left: &Version, right: &Version) -> Ordering {
+    let core = (left.major, left.minor, left.patch).cmp(&(right.major, right.minor, right.patch));
+    if core != Ordering::Equal {
+        return core;
+    }
+    match (release_track(left), release_track(right)) {
+        (Some((left_alpha, left_number)), Some((right_alpha, right_number))) => {
+            let left_order = left_number as u128 + if left_alpha { ALPHA_BETA_OFFSET } else { 0 };
+            let right_order =
+                right_number as u128 + if right_alpha { ALPHA_BETA_OFFSET } else { 0 };
+            left_order
+                .cmp(&right_order)
+                .then_with(|| left_alpha.cmp(&right_alpha))
+        }
+        _ => left.cmp_precedence(right),
+    }
+}
+
+fn is_beta_track(version: &Version) -> bool {
+    release_track(version).is_some_and(|(alpha, _)| !alpha)
+}
+
+fn is_alpha_track(version: &Version) -> bool {
+    release_track(version).is_some_and(|(alpha, _)| alpha)
+}
+
+fn stable_release(version: &Version, prerelease: bool) -> bool {
+    !prerelease && (version.pre.is_empty() || is_alpha_track(version))
 }
 
 fn lower_hex(value: &str, len: usize) -> bool {
@@ -54,7 +100,7 @@ fn catalog(
             let Some(prerelease) = release["prerelease"].as_bool() else {
                 continue;
             };
-            if release["draft"] != false || (!beta && (prerelease || !parsed.pre.is_empty())) {
+            if release["draft"] != false || (!beta && !stable_release(&parsed, prerelease)) {
                 continue;
             }
             let Some(assets) = release["assets"].as_array() else {
@@ -79,7 +125,7 @@ fn catalog(
             break;
         }
     }
-    entries.sort_by(|a, b| b.0.cmp_precedence(&a.0));
+    entries.sort_by(|a, b| desktop_version_order(&b.0, &a.0));
     let Some((latest, ..)) = entries.first() else {
         return Err("未找到适用的公开 QQ 桌面包。".into());
     };
@@ -149,7 +195,7 @@ pub fn lookup(
     let beta = supported["desktopVersion"]
         .as_str()
         .and_then(version)
-        .is_some_and(|v| !v.pre.is_empty());
+        .is_some_and(|v| is_beta_track(&v));
     // The embedded version is authoritative only when the selected executable matches its pinned digest.
     let electron = installed_digest_matches
         .then(|| supported["electronVersion"].as_str())
@@ -214,6 +260,24 @@ pub fn lookup(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn stable_alpha_track_pairs_with_beta_and_sorts_after_its_counterpart() {
+        let beta9 = version("1.0.0-beta.9").unwrap();
+        let beta10 = version("1.0.0-beta.10").unwrap();
+        let alpha1 = version("1.0.0-alpha.1").unwrap();
+        let alpha2 = version("1.0.0-alpha.2").unwrap();
+        assert!(is_beta_track(&beta9));
+        assert!(is_alpha_track(&alpha1));
+        assert!(!is_beta_track(&alpha1));
+        assert!(stable_release(&alpha1, false));
+        assert!(!stable_release(&alpha1, true));
+        assert!(!stable_release(&beta9, true));
+        assert!(stable_release(&version("1.0.0").unwrap(), false));
+        assert_eq!(desktop_version_order(&alpha1, &beta9), Ordering::Greater);
+        assert_eq!(desktop_version_order(&beta10, &alpha1), Ordering::Greater);
+        assert_eq!(desktop_version_order(&alpha2, &beta10), Ordering::Greater);
+    }
 
     #[test]
     fn filters_draft_versions_and_checks_assets_before_matching() {

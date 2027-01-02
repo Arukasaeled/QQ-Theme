@@ -1,10 +1,10 @@
-# QQ-Theme for Orca · Desktop Beta 9
+# QQ-Theme for Orca · Desktop Alpha 1
 
 [English](README.en.md) · [安装与恢复](docs/INSTALL.md) · [从源码构建](docs/BUILD.md) · [版本兼容](docs/COMPATIBILITY.md)
 
-为 Orca 提供以会话为中心的 Windows 桌面布局。左栏集中展示当前窗口的会话，双层顶栏保留 Orca 的聊天、终端和分屏操作。桌面 Beta 与原版轮流打开同一个 Orca Profile，原版程序仍独立安装。
+为 Orca 提供以会话为中心的 Windows 桌面布局。左栏集中展示当前窗口的会话，双层顶栏保留 Orca 的聊天、终端和分屏操作。桌面 Alpha 1 是稳定发行通道，与实验 Beta 9 使用同一主版本序列。Alpha 1 对应 Beta 9，后续 Alpha N 对应 Beta N+8。桌面版与原版轮流打开同一个 Orca Profile，原版程序仍独立安装。
 
-Beta 9 双账号验收使用两个全新隔离实例，各自使用独立 Profile、工作区、Agent 配置和凭据存储，由用户亲自登录不同 Orca 账号。验收不复制 Beta 8 登录态，也不读取日常个人 Profile。
+双账号验收使用两个隔离实例，各自使用独立 Profile、工作区、Agent 配置和凭据存储，由用户亲自登录不同 Orca 账号。不读取日常个人 Profile。
 
 ![Windows 桌面 Beta 深色模式，显示会话侧栏、双层顶栏和原生聊天](images/desktop-dark.png)
 
@@ -24,18 +24,18 @@ Beta 9 双账号验收使用两个全新隔离实例，各自使用独立 Profil
 
 | 版本 | 功能 | 安装方式 |
 | --- | --- | --- |
-| 桌面 Beta 1.0.0-beta.9 | 会话优先 QQ 界面、好友私聊和动态、选定文字组成的原生会话卡片、群组、可选加密信件、能力模板、好友委托审核和销户入口，保留原生工作区、队列、移动端与 Bot 侧聊 | 未发布的本地候选。匹配 Orca 1.4.326 与 Electron 45.8.2，源码提交为 `78f0c816`。便携包与校验记录见 [`Local/QA/QQ-Beta9/beta9-78f0c81/`](../Local/QA/QQ-Beta9/beta9-78f0c81/)。 |
+| 桌面稳定 Alpha 1.0.0-alpha.1 | 会话优先 QQ 界面、好友私聊和动态、原生会话文字快照、群组、可选加密信件、能力模板、好友委托审核和销户入口，保留原生工作区、队列、移动端与 Bot 侧聊 | [GitHub Windows x64 发行包](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-alpha.1)。匹配 Orca 1.4.326 与 Electron 45.8.2。 |
 | 市场配色 1.0.3 | QQ Dark 和 QQ Light 两套配色，沿用原版布局 | 在 Orca 插件市场安装 QQ-Theme，再在「设置 → 外观」选择主题。 |
 
-Beta 9 仍是尚未发布的本地候选。普通 QQ 会话属于原生 Session。点会话顶栏「分享」后，可以选取部分可见文字发到好友私聊或好友动态。好友收到的是固定快照，不能沿链接读取原会话、附件、工具、后续消息或执行权限。动态仅限好友或仅自己可见。限时协作共享保留为另一条明确授权流程。普通社交内容由服务端可读，可选加密信件只在客户端加密正文与附件，服务端仍可见元数据。受管端才可读取 `issuer.key` 签发短时证明，普通设备只使用独立设备私钥和已批准公钥，签发私钥不得随包分发。
+Alpha 1 是稳定发行通道，Beta 9 是对应的实验通道序号。普通 QQ 会话属于原生 Session。点会话顶栏「分享」后，可以选取部分可见文字发到好友私聊或好友动态。收件方收到的是固定快照，不能沿链接读取原会话、附件、工具、后续消息或执行权限。动态仅限好友或仅自己可见。限时协作共享保留为另一条明确授权流程。普通社交内容由服务端可读，可选加密信件只在客户端加密正文与附件，服务端仍可见元数据。受管端才可读取 `issuer.key` 签发短时证明，普通设备只使用独立设备私钥和已批准公钥，签发私钥不得随包分发。
 
 当前状态按证据分列如下。
 
 | 范围 | 状态 |
 | --- | --- |
 | 已实现 | Beta 9 桌面改动、社交聊天/群组/空间、原生会话文字快照到私聊或好友动态、能力目录、委托界面与服务端事务、可选加密信件、服务 API 和本机迁移入口已在工作区实现。 |
-| 本地已验证 | 会话卡片私聊与动态的服务测试 25/25、Cloudflare 本机测试 5/5、浏览器分享回归、Node/Web 类型检查、便携 ZIP 校验及隔离 Profile 登录态检查通过。记录见 [本地验收页](../Local/QA/QQ-Beta9/README.md)。 |
-| 双账号已验证 | `78f0c816` 的两个隔离 Orca 账号已用固定测试文字验证好友卡片发送、接收和好友动态可见性。记录见 [双账号验收](../Local/QA/QQ-Beta9/accounts.md)。 |
+| 本次变更已验证 | Alpha/Beta 更新排序、稳定通道过滤和更新比较的定向 Node 测试 24/24 通过。Windows 发布工作流负责在干净 runner 构建并校验 ZIP、清单与原生启动器。 |
+| 双账号已验证 | 用户从隔离 A 账号发送普通好友消息 `hi`，隔离 B 账号在毫秒级收到。历史候选卡片与动态记录不代表本次 Session 分享已验收。 |
 | 跨设备已验证 | 尚无跨物理设备记录。单机双实例和 WSL 不能代表跨设备。 |
 | 需要外部配置 | 真实官方账号、Cloudflare 公网资源、证书与受信身份代理、模型许可及账单核对。Cloudflare Free 的额度与超额风险见 [social/CLOUD.md](social/CLOUD.md)。 |
 | 尚未实现 | 面向公众的受信身份代理登录、线上 DO 批量导入导出和大库分块迁移。 |
@@ -44,7 +44,7 @@ Beta 9 仍是尚未发布的本地候选。普通 QQ 会话属于原生 Session�
 
 受管部署必须分开会话所有权、文件所有权、执行身份和模型费用归属。B 保留原件和路径，A 在自己的设备执行获准副本，B 审核 Diff 后才应用。规则工具不构成真实模型调用或计费证据。原版仍在 1.4.323 时请使用 [Beta 3 及其校验文件](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-beta.3)。升级前先准备匹配包，完全退出并备份 Profile，再通过官方流程更新 Orca。
 
-桌面 ZIP 可通过[构建说明](docs/BUILD.md)在本地生成，也可在配置了对应工作流的仓库中从 Windows Beta 构建运行的 Artifacts 获取。当前项目不自动发布 GitHub Release。
+Alpha 1 的桌面 ZIP、SHA-256 和兼容清单随[公开发行记录](https://github.com/Arukasaeled/QQ-Theme/releases/tag/desktop-v1.0.0-alpha.1)提供。后续构建仍可从 Windows Desktop 工作流运行的 Artifacts 获取。
 
 ## 日常使用
 

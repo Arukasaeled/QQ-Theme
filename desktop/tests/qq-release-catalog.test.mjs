@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readDesktopReleases, readOrcaRelease } from '../main/qq-release-catalog.ts'
+import {
+  compareDesktopVersions, readDesktopReleases, readOrcaRelease
+} from '../main/qq-release-catalog.ts'
 
 const local = { version: '1.4.323', commit: 'a'.repeat(40), electronVersion: '45.8.1' }
 const next = { version: '1.4.326', commit: 'b'.repeat(40), electronVersion: '45.8.2' }
@@ -57,6 +59,29 @@ test('stable excludes prereleases by both tag and release flag', async () => {
   assert.deepEqual(await catalog(read, '1.0.0'), {
     latest: '1.0.0', required: local, compatible: '1.0.0', builds: [{ ...local, desktopVersion: '1.0.0' }]
   })
+})
+
+test('alpha is stable, pairs with beta numbering and stays ahead of its beta counterpart', async () => {
+  const alpha1 = { ...release('1.0.0-alpha.1'), prerelease: false }
+  const beta9 = release('1.0.0-beta.9')
+  const beta10 = release('1.0.0-beta.10')
+  const read = listings([[beta10, alpha1, beta9]], {
+    '1.0.0-alpha.1': manifest('1.0.0-alpha.1'),
+    '1.0.0-beta.9': manifest('1.0.0-beta.9', wrongCommit),
+    '1.0.0-beta.10': manifest('1.0.0-beta.10', next)
+  })
+  const stable = await catalog(read, '1.0.0-alpha.1')
+  assert.deepEqual(stable, {
+    latest: '1.0.0-alpha.1', required: local, compatible: '1.0.0-alpha.1',
+    builds: [{ ...local, desktopVersion: '1.0.0-alpha.1' }]
+  })
+  const beta = await catalog(read, '1.0.0-beta.9')
+  assert.equal(beta.latest, '1.0.0-beta.10')
+  assert.equal(beta.required?.version, next.version)
+  assert.equal(beta.compatible, '1.0.0-alpha.1')
+  assert.equal(compareDesktopVersions('1.0.0-alpha.1', '1.0.0-beta.9'), 1)
+  assert.equal(compareDesktopVersions('1.0.0-beta.10', '1.0.0-alpha.1'), 1)
+  assert.equal(compareDesktopVersions('1.0.0-alpha.2', '1.0.0-beta.10'), 1)
 })
 
 test('unreadable, missing, wrong-architecture and checksum-mismatched manifests stay unconfirmed', async () => {

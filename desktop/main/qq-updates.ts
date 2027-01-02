@@ -2,7 +2,9 @@ import { compare } from 'semver'
 import type {
   QQRelease, QQUpdateFailure, QQUpdateSource, QQUpdates, UpdateStatus
 } from '../../shared/updater/update-status-types'
-import { QQReleaseError, readDesktopReleases, readOrcaRelease } from './qq-release-catalog.ts'
+import {
+  compareDesktopVersions, QQReleaseError, readDesktopReleases, readOrcaRelease
+} from './qq-release-catalog.ts'
 
 type FetchReleaseJson = (url: string, signal: AbortSignal) => Promise<unknown>
 type UpdateTransport = {
@@ -73,7 +75,13 @@ export async function checkQQUpdates(
       const current = key === 'orca' ? state.version : state.desktopVersion
       state[key] = {
         phase: 'checked',
-        lastSuccess: { ...result, at: Date.now(), comparison: compare(result.latest, current) }
+        lastSuccess: {
+          ...result,
+          at: Date.now(),
+          comparison: key === 'orca'
+            ? compare(result.latest, current)
+            : compareDesktopVersions(result.latest, current)
+        }
       }
     } catch (error) {
       state[key] = { phase: 'failed', failure: failureCode(error, signal), lastSuccess }

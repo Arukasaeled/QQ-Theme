@@ -2,9 +2,9 @@
 
 [审计与设计](EVOLUTION-DESIGN.md) · [设计系统](DESIGN-SYSTEM.md) · [好友架构、授权、部署和诊断](../social/README.md) · [API 与数据模型](../social/API.md) · [委托流程](../social/TASKS.md)
 
-## Beta 9 的边界与归属
+## Alpha 1 的边界与归属
 
-Beta 9 继续精确匹配 Orca 1.4.326 与 Electron 45.8.2，构建目录为 `Local/Build/orca-qq-beta9`。源码提交 `78f0c8168764f643e421078a2967c606d1b581c3` 已本地构建并生成独立便携包。保留 QQ 主界面、会话优先布局、原生 Runtime、IPC、Store、Session、账号、移动端、队列和 Bot 侧聊，不引入 Bots + Projects 导航。真实双账号和跨物理设备验收仍未完成。
+桌面 Alpha 1 是稳定发行通道，与实验 Beta 9 配对，目标精确匹配 Orca 1.4.326 与 Electron 45.8.2。Alpha 1 对应 Beta 9，后续 Alpha N 对应 Beta N+8。保留 QQ 主界面、会话优先布局、原生 Runtime、IPC、Store、Session、账号、移动端、队列和 Bot 侧聊，不引入 Bots + Projects 导航。用户已在隔离 A/B 账号间验证普通好友消息实时送达。原生 Session 文字选取到卡片发送、跨物理设备及委托闭环仍需单独验收。
 
 QQ 的普通会话仍由 Orca 原生 Runtime、Store 与 Profile 持有。社交服务单独运行，普通聊天、群组、空间、能力说明和委托通过受限 IPC 调用 HTTPS API。Social room 是经过用户检查建立的限时投影，不是原生 Session，不获得宿主工具、终端、文件系统或 Agent 控制权。普通社交内容由服务端可读。可选加密信件只在发件和收件设备加密正文与附件，服务端继续看到发送者、线程、大小、时序、设备列表和回执等元数据。
 
@@ -23,9 +23,9 @@ QQ 的普通会话仍由 Orca 原生 Runtime、Store 与 Profile 持有。社交
 
 受管端负责官方账号核验，并在管理员控制的环境中使用 `issuer.key` 签发短时证明。服务端验证签发方、受众、用途、时效和 nonce。普通设备只使用独立设备私钥与已批准的公钥。签发私钥不能写入桌面 ZIP、普通 Profile、同步盘或客户端设置。开放网络需要受信身份代理或官方面向该服务的凭据，当前实现没有面向公众的公网登录路径。WSS 只提示数据变化，客户端重新走 HTTPS 授权读取。
 
-### Beta 9 验证边界
+### Alpha 1 验收范围
 
-`78f0c816` 的会话分享服务测试 25/25、Cloudflare 本机测试 5/5、分享浏览器回归、Node/Web 类型检查、便携包校验及隔离 Profile 登录态检查通过。当前上游打包流程类型检查覆盖 6,773 个文件，完整 Node/Web 项目检查使用本地 TypeScript 7.0.2 原生编译器通过。尚无新版真实 Orca 双账号、跨物理设备、公网、真实模型用量或计费证据。单机隔离实例与 WSL 只证明本地路径。Cloudflare Free、R2、DO、D1 额度和超额风险见 [social/CLOUD.md](../social/CLOUD.md)，本轮未部署公网或付费资源。
+Alpha/Beta 更新排序、稳定通道过滤与更新比较的定向 Node 测试 24/24 通过。Windows Desktop 工作流在干净 runner 上构建便携 ZIP、运行原生启动器测试并检查外部兼容清单。`78f0c816` 的会话分享服务测试、Cloudflare 本机测试、浏览器回归、类型检查和便携包结果仅适用于当时的候选。普通私聊 A→B 实时送达已有用户确认，原生 Session 分享、离线补收、撤权和 B→A→B 委托闭环仍需新版真实双账号验收。没有跨物理设备、公网、真实模型用量或计费证据。Cloudflare Free、R2、DO、D1 额度和超额风险见 [social/CLOUD.md](../social/CLOUD.md)，本轮未部署公网或付费资源。
 
 ## Beta 8 的会话关联与共享
 

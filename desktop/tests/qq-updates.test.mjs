@@ -127,3 +127,24 @@ test('an empty QQ catalog yields its own no-release result with no Orca request'
   assert.equal(state.qq.failure, 'no-release')
   assert.equal(state.orca.phase, 'unchecked')
 })
+
+test('the stable alpha.1 release is newer than its beta.9 counterpart', async () => {
+  const { state, run } = fixture()
+  state.desktopVersion = '1.0.0-beta.9'
+  const alpha = '1.0.0-alpha.1'
+  const alphaZip = 'Orca-QQ-Theme-' + alpha + '-win-x64.zip'
+  await run(async (url) => {
+    if (url.includes('/QQ-Theme/releases?')) return Response.json([{
+      draft: false, prerelease: false, tag_name: 'desktop-v' + alpha,
+      assets: [
+        { name: alphaZip, state: 'uploaded', digest: 'sha256:' + sha256 },
+        { name: 'qq-desktop.json', state: 'uploaded' }
+      ]
+    }])
+    assert.ok(url.endsWith('/qq-desktop.json'), url)
+    return Response.json({ ...local, desktopVersion: alpha, zip: alphaZip,
+      sha256, platform: 'win32', arch: 'x64' })
+  }, 'qq')
+  assert.equal(state.qq.lastSuccess.latest, alpha)
+  assert.equal(state.qq.lastSuccess.comparison, 1)
+})

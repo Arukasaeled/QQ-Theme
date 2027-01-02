@@ -42,7 +42,7 @@ node "$qq/desktop/package-portable.mjs" $source $original $dist "$out/portable"
 
 如需单独验证补丁，在固定提交的干净 Orca 源码中，按文件名顺序执行 `git apply`。重复构建时，`desktop/build.mjs` 从最后一份补丁向前检查，把每份补丁和已确认的后续补丁一起交给 `git apply --reverse --check`，再按原顺序应用缺少的补丁。06 和 07 修改了 02 的代码，单独反查 02 可能失败。反查不会改写源码。
 
-Windows Beta 工作流由手动触发，在临时 Windows runner 安装固定版本的原版 Orca，编译并依次检查 Node、Renderer 类型，再将 ZIP、SHA-256 校验文件和外部兼容清单 `qq-desktop.json` 上传为 CI artifact。工作流不会启动 QQ 版或发布 GitHub Release。检查工作流由 PR 或手动触发，验证补丁、市场插件清单和主题 JSON，并检查打包与入口脚本的语法。
+Windows Desktop 工作流由手动触发，在临时 Windows runner 安装固定版本的原版 Orca，编译并依次检查 Node、Renderer 类型，再将 ZIP、SHA-256 校验文件和外部兼容清单 `qq-desktop.json` 上传为 CI artifact。工作流不会启动桌面版或自动发布 GitHub Release。检查工作流由 PR 或手动触发，验证补丁、市场插件清单和主题 JSON，并检查打包与入口脚本的语法。
 
 ## 定向验证
 
@@ -82,4 +82,4 @@ Beta 8 继续从用户指定或自动发现的同构建目录读取资源。只�
 
 On Windows x64 install Git, Node 24, pnpm 12.18.0, stable Rust for x64 MSVC, C++ Build Tools, the Windows SDK and a matching directory extracted from the verified Orca 1.4.326 Windows x64 installer. Run the PowerShell commands above from the QQ-Theme checkout. The paths are examples. The build applies the overlay and patches to a dedicated Orca checkout. It produces the workspace packages, CLI, Main, Preload and Renderer. The commands create the output root. Its parent must exist, and its `portable` child must be new when staging begins.
 
-Stage from an x64 Developer PowerShell. Cargo builds a native launcher with a static CRT. The ZIP reuses the installed Electron 45.8.2 runtime and matching Orca resources. The `--preview` build keeps its data in a separate `preview` directory. Use `--renderer-only` after a matching full build for UI changes. The manual Windows Beta workflow installs the pinned original Orca on a disposable Windows runner, builds the overlay, typechecks Node and Renderer sequentially, and uploads the ZIP, SHA-256 checksum and qq-desktop.json as a CI artifact. It does not launch the Beta or publish a GitHub Release. The check workflow runs on pull requests or manually and checks patch application, the Marketplace manifest and theme JSON, and the syntax of the build and entry scripts.
+Stage from an x64 Developer PowerShell. Cargo builds a native launcher with a static CRT. The ZIP reuses the installed Electron 45.8.2 runtime and matching Orca resources. The `--preview` build keeps its data in a separate `preview` directory. Use `--renderer-only` after a matching full build for UI changes. The manual Windows Desktop workflow installs the pinned original Orca on a disposable Windows runner, builds the overlay, typechecks Node and Renderer sequentially, and uploads the ZIP, SHA-256 checksum and qq-desktop.json as a CI artifact. It does not launch the desktop app or automatically publish a GitHub Release. The check workflow runs on pull requests or manually and checks patch application, the Marketplace manifest and theme JSON, and the syntax of the build and entry scripts.

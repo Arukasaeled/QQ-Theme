@@ -1,4 +1,4 @@
-import { compare, prerelease, valid } from 'semver'
+import { compare, parse, prerelease, valid } from 'semver'
 import type {
   QQBuild, QQCompatibilityIssue, QQRelease, QQUpdateFailure
 } from '../../shared/updater/update-status-types'
@@ -31,6 +31,44 @@ function record(value: unknown): Record<string, unknown> {
 
 function isVersion(value: unknown): value is string {
   return typeof value === 'string' && valid(value) === value
+}
+
+const alphaBetaOffset = 8
+
+function releaseTrack(version: string): { channel: 'alpha' | 'beta'; number: number } | undefined {
+  const parts = prerelease(version)
+  if (!parts || parts.length !== 2 || (parts[0] !== 'alpha' && parts[0] !== 'beta') ||
+      typeof parts[1] !== 'number') return undefined
+  return { channel: parts[0], number: parts[1] }
+}
+
+export function compareDesktopVersions(a: string, b: string): number {
+  const left = parse(a)
+  const right = parse(b)
+  if (!left || !right) return compare(a, b)
+  for (const [x, y] of [
+    [left.major, right.major], [left.minor, right.minor], [left.patch, right.patch]
+  ]) {
+    if (x !== y) return x < y ? -1 : 1
+  }
+
+  const leftTrack = releaseTrack(a)
+  const rightTrack = releaseTrack(b)
+  if (leftTrack && rightTrack) {
+    const leftOrder = leftTrack.number + (leftTrack.channel === 'alpha' ? alphaBetaOffset : 0)
+    const rightOrder = rightTrack.number + (rightTrack.channel === 'alpha' ? alphaBetaOffset : 0)
+    if (leftOrder !== rightOrder) return leftOrder < rightOrder ? -1 : 1
+    if (leftTrack.channel !== rightTrack.channel) return leftTrack.channel === 'alpha' ? 1 : -1
+    return 0
+  }
+  if (!left.prerelease.length || !right.prerelease.length) {
+    return !left.prerelease.length ? (right.prerelease.length ? 1 : 0) : -1
+  }
+  return compare(a, b)
+}
+
+function isBetaTrack(version: string): boolean {
+  return releaseTrack(version)?.channel === 'beta'
 }
 
 export async function readOrcaRelease(read: ReadJson): Promise<QQRelease> {
@@ -98,7 +136,7 @@ export async function readDesktopReleases(
   desktopVersion: string,
   signal: AbortSignal
 ): Promise<QQRelease> {
-  const beta = prerelease(desktopVersion) !== null
+  const beta = isBetaTrack(desktopVersion)
   const listings: Listing[] = []
   for (let page = 1; ; page++) {
     signal.throwIfAborted()
@@ -109,7 +147,9 @@ export async function readDesktopReleases(
       if (release.draft !== false || typeof release.prerelease !== 'boolean' ||
           typeof release.tag_name !== 'string' || !release.tag_name.startsWith(tagPrefix)) continue
       const version = release.tag_name.slice(tagPrefix.length)
-      if (!isVersion(version) || (!beta && (release.prerelease || prerelease(version)))) continue
+      const releasePrerelease = isVersion(version) ? prerelease(version) : null
+      if (!isVersion(version) || (!beta && (release.prerelease ||
+          (releasePrerelease && releaseTrack(version)?.channel !== 'alpha')))) continue
       if (!Array.isArray(release.assets)) continue
       const assets = release.assets.filter((a): a is Asset => {
         const asset = record(a)
@@ -120,7 +160,7 @@ export async function readDesktopReleases(
     }
     if (releases.length < 100) break
   }
-  listings.sort((a, b) => compare(b.version, a.version))
+  listings.sort((a, b) => compareDesktopVersions(b.version, a.version))
   if (!listings.length) throw new QQReleaseError('no-release')
 
   const builds: (QQBuild & { desktopVersion: string })[] = []
