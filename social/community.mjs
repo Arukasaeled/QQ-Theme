@@ -14,6 +14,7 @@ const fileLimit = 300 * 1024
 const storageLimit = 16 * 1024 * 1024
 const maxGroup = 32
 const sensitive = /-----BEGIN [\w ]*PRIVATE KEY-----|(?:api[_-]?key|password|secret|token|authorization)["']?\s*[:=]|bearer\s+\S+|\b(?:sk-|gh[pousr]_|github_pat_)[\w-]{12,}|(?:[a-z]:[\\/]|\\\\|file:\/\/|\/(?:home|Users|root|etc|mnt)\/)|\b[A-Z_][A-Z_0-9]{3,}=\S|data:\w+\/|<environment_context>|<system-reminder>|:\/\/[^\s/]+@/i
+const fileFingerprint = (name, base64) => createHash('sha256').update(name).update('\0').update(base64).digest('hex')
 
 export function community({ one, all, run, friend, blocked, person, requireValue, string, randomUUID }) {
   const valid = value => requireValue(value, 'invalid', 400)
@@ -118,7 +119,7 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       thread,user)
     requireValue(removed.changes || revoked.changes)
     if (removed.changes) {
-      run(`UPDATE chat_files SET name='',base64=NULL WHERE base64 IS NOT NULL AND seq IN
+      run(`UPDATE chat_files SET name='',base64=NULL,content_hash=NULL WHERE base64 IS NOT NULL AND seq IN
         (SELECT seq FROM messages WHERE thread=? AND actor=?)`,thread,user)
     }
     audit(thread, actor, user, reason, now)
@@ -152,6 +153,10 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       notify.add(i.owner)
     }
     run("UPDATE chat_invites SET state='Expired' WHERE state='Pending' AND expires<=?",now)
+    for (const file of all(`SELECT seq,name,base64 FROM chat_files
+      WHERE content_hash IS NULL AND base64 IS NOT NULL AND expires<=?`,now)) {
+      run('UPDATE chat_files SET content_hash=? WHERE seq=?',fileFingerprint(file.name,file.base64),file.seq)
+    }
     for (const row of all(`SELECT DISTINCT m.thread FROM chat_files f JOIN messages m ON m.seq=f.seq
       WHERE f.base64 IS NOT NULL AND f.expires<=?`,now)) touch(row.thread,notify)
     run("UPDATE chat_files SET name='',base64=NULL WHERE base64 IS NOT NULL AND expires<=?",now)
@@ -259,23 +264,31 @@ export function community({ one, all, run, friend, blocked, person, requireValue
     requireValue(base64.length <= fileLimit * 4 / 3, 'too_large', 413)
     valid(/^[A-Za-z0-9+/]+={0,2}$/.test(base64) && !/\s/.test(base64))
     const bytes = base64.length * 3 / 4 - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0)
-    return { name,base64,bytes,seconds }
+    const contentHash = fileFingerprint(name,base64)
+    return { name,base64,bytes,seconds,contentHash }
   }
   function message(user, thread, membership, current, data, now, notify, snapshot = null) {
     const file = parseFile(data.file)
     const body = snapshot === null ? string(data.body,8000,!!file) : description(data.body,2000,true)
     const request = string(data.request)
     const reply = data.reply === undefined ? null : number(data.reply)
-    if (reply !== null) requireValue(one('SELECT 1 FROM messages WHERE thread=? AND seq=? AND seq>=? AND removed IS NULL',thread,reply,current.first))
-    const previous = one(`SELECT m.seq,m.reply,m.body,m.at,m.removed,m.snapshot,f.name,f.base64,f.expires FROM messages m
+    // Confirm a committed request before revalidating a reply target that may since have been withdrawn.
+    const previous = one(`SELECT m.seq,m.reply,m.body,m.at,m.removed,m.snapshot,f.name,f.base64,f.expires,f.content_hash FROM messages m
       LEFT JOIN chat_files f ON f.seq=m.seq WHERE m.membership=? AND m.request=?`,membership,request)
     if (previous) {
+      // After expiry or withdrawal, match the original request by its retained attachment fingerprint.
+      const sameFile = file
+        ? previous.expires === previous.at + file.seconds * 1000 &&
+          (previous.base64 !== null
+            ? previous.name === file.name && previous.base64 === file.base64
+            : previous.content_hash === file.contentHash)
+        : previous.name === null
       consistent(previous.removed === null && previous.body === body && previous.reply === reply && previous.snapshot === snapshot &&
-        (file ? previous.name === file.name && previous.base64 === file.base64 && previous.expires > now &&
-          previous.expires === previous.at + file.seconds * 1000 : previous.name === null))
+        sameFile)
       notify.clear()
       return { seq:previous.seq }
     }
+    if (reply !== null) requireValue(one('SELECT 1 FROM messages WHERE thread=? AND seq=? AND seq>=? AND removed IS NULL',thread,reply,current.first))
     if (data.roster !== undefined || (file?.name==='orca-letter.jwe' && body==='🔒 加密信件')) {
       const live = all('SELECT user,membership,max(first,?) AS start FROM chat_members WHERE thread=?',current.first,thread)
       const roster = JSON.stringify(live.map(m=>[m.user,m.start,tag(m.membership)]).sort())
@@ -285,8 +298,8 @@ export function community({ one, all, run, friend, blocked, person, requireValue
       VALUES(?,?,?,?,?,?,?,?) RETURNING seq`,thread,user,membership,request,body,now,reply,snapshot)
     if (file) {
       requireValue(storage(user,now).bytes + file.bytes <= storageLimit, 'too_large',413)
-      run('INSERT INTO chat_files(seq,name,bytes,expires,base64) VALUES(?,?,?,?,?)',
-        seq,file.name,file.bytes,now + file.seconds * 1000,file.base64)
+      run('INSERT INTO chat_files(seq,name,bytes,expires,base64,content_hash) VALUES(?,?,?,?,?,?)',
+        seq,file.name,file.bytes,now + file.seconds * 1000,file.base64,file.contentHash)
       audit(thread,user,null,'attach',now,seq)
     }
     run('UPDATE chat_members SET archived=0 WHERE thread=? AND (user=? OR muted=0) AND archived=1',thread,user)
@@ -295,7 +308,7 @@ export function community({ one, all, run, friend, blocked, person, requireValue
   }
 
   function fileAction(user, action, thread, current, seq, now, notify) {
-    const item = one(`SELECT f.name,f.expires,f.base64,m.actor FROM chat_files f JOIN messages m ON m.seq=f.seq
+    const item = one(`SELECT f.name,f.expires,f.base64,f.content_hash,m.actor FROM chat_files f JOIN messages m ON m.seq=f.seq
       WHERE m.thread=? AND m.seq=? AND m.seq>=?`,thread,seq,current.first)
     requireValue(item)
     if (action === 'download') {
@@ -306,7 +319,8 @@ export function community({ one, all, run, friend, blocked, person, requireValue
     }
     requireValue(item.actor === user || current.owner === user)
     if (item.base64 !== null) {
-      run("UPDATE chat_files SET name='',base64=NULL WHERE seq=?",seq)
+      const contentHash = item.content_hash || fileFingerprint(item.name,item.base64)
+      run("UPDATE chat_files SET name='',base64=NULL,content_hash=? WHERE seq=?",contentHash,seq)
       audit(thread,user,item.actor,'withdraw',now,seq)
       touch(thread,notify)
     } else notify.clear()

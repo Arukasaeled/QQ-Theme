@@ -340,7 +340,9 @@ test('per-request file authorization, expiry before sweep, download, revocation 
   assert.equal(call(b,'history',viewer).rows[0].file.name,'')
   assert.equal(call(a,'usage').bytes,0)
   assert.ok(store.sweep().has(b))
-  assert.throws(() => message(a,owner,'',input),/conflict/)
+  assert.throws(() => message(a,owner,'',{ ...input,file:{ ...file,name:'renamed.png' } }),/conflict/)
+  assert.throws(() => message(a,owner,'',{ ...input,file:{ ...file,base64:'YWJj' } }),/conflict/)
+  assert.equal(message(a,owner,'',input).seq,seq)
   const another = message(b,viewer,'附件',{ file })
   assert.equal(download(c,later,another.seq).name,file.name)
   revoke(a,owner,another.seq)
@@ -367,7 +369,8 @@ test('delivery and read are monotone, unsend erases quotes, attachment, preview 
   const file = { name:'note.txt',base64:'YQ==',seconds:3600 }
   const original = { file,request:randomUUID() }
   const first = message(a,sender,'已撤回的内容',original)
-  const quoted = message(a,sender,'引用',{ reply:first.seq })
+  const quotedRequest = { request:randomUUID(),reply:first.seq }
+  const quoted = message(a,sender,'引用',quotedRequest)
   const delivered = { ...reader,seq:first.seq }
   const member = () => call(a,'history',sender).members.find(m => m.id === b)
   assert.equal(member().delivered,0)
@@ -381,6 +384,8 @@ test('delivery and read are monotone, unsend erases quotes, attachment, preview 
   call(a,'unsend',erase)
   assert.equal(store.dispatch(a,'unsend',erase).notify.size,0)
   assert.equal(chats(b)[0].unread,1)
+  assert.equal(message(a,sender,'引用',quotedRequest).seq,quoted.seq)
+  assert.throws(() => message(a,sender,'新引用',{ reply:first.seq }),/denied/)
   assert.equal(call(a,'usage').files,0)
   assert.throws(() => message(a,sender,'已撤回的内容',original),/conflict/)
   assert.throws(() => call(b,'download',delivered),/denied/)

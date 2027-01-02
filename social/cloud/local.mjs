@@ -11,7 +11,7 @@ export function emulator(bindings, { persist, maintenance = false, tls } = {}) {
   const modules = {}
   for (const file of [
     'cloud/worker.mjs', 'cloud/sql.mjs', 'core.mjs', 'authenticate.mjs', 'devices.mjs',
-    'community.mjs', 'tasks.mjs', 'erasure.mjs', '001.sql', '002.sql', '003.sql', '004.sql', '005.sql',
+    'community.mjs', 'tasks.mjs', 'erasure.mjs', '001.sql', '002.sql', '003.sql', '004.sql', '005.sql', '006.sql',
     ...(maintenance ? ['cloud/offline.mjs', 'cloud/transfer.mjs', 'schema.mjs'] : [])
   ]) {
     modules[file] = { type: file.endsWith('.sql') ? 'text' : 'esm', contents: readFileSync(join(root, file), 'utf8') }
