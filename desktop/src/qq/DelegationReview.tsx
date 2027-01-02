@@ -41,6 +41,14 @@ export function Review({ task, report, decide, busy }: {
   task: TaskDetail; report: Report; decide?: (op: DecisionOp,item: number) => void; busy: boolean
 }) {
   const [confirm,setConfirm] = useState(-1)
+  const [,refreshDeadline] = useState(0)
+  const nextDeadline = task.decisions.reduce((next,decision)=>
+    decision.outcome==='pending' && decision.deadline>Date.now() ? Math.min(next,decision.deadline) : next,Infinity)
+  useEffect(()=>{
+    if (!Number.isFinite(nextDeadline)) return
+    const timer=setTimeout(()=>refreshDeadline(value=>value+1),Math.max(0,nextDeadline-Date.now())+1)
+    return ()=>clearTimeout(timer)
+  },[nextDeadline])
   const failed = report.tests.some(t=>t.failed.length)
   return <div className="qq-stack">
     <div className="qq-meta">
