@@ -48,7 +48,7 @@ function fixture(t) {
   for (const file of config.helpers) put(join(resourcesPath, file))
   for (const file of config.nativePackages) put(join(portable, 'out', file))
   put(join(portable, config.releaseManifest), JSON.stringify(metadata))
-  const mobileBundle = join(original, 'resources', mobileWeb.installedBundleRelativePath)
+  const mobileBundle = join(realpathSync.native(original), 'resources', mobileWeb.installedBundleRelativePath)
   const mobileFile = join(mobileBundle, 'manifest.json')
   const fixtureManifest = '{"schemaVersion":1}'
   put(mobileFile, fixtureManifest)
