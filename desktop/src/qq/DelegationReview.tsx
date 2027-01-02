@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { diffLines } from 'diff'
 import { CheckCircle2, CircleAlert } from 'lucide-react'
 import type { Check, Report, TaskDetail, TaskFile } from './delegation-types'
